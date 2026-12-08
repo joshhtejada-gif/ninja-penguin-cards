@@ -634,6 +634,3 @@ try { renderer.compile(scene, camera); } catch (e) {}
 if (window.__fast) goMenu(); else showTitle();
 tick();
 setTimeout(() => showLoading(false), window.__fast ? 0 : 400);
-</script>
-</body>
-</html>

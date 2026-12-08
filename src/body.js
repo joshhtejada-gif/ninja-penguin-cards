@@ -65,23 +65,22 @@ function buildFighter(p, L) {
   const skeleton = new THREE.Skeleton(bones);
   const mk = (geo, mat) => { const m = new THREE.SkinnedMesh(geo, mat); m.castShadow = true; m.frustumCulled = false; wrap.add(m); m.bind(skeleton); return m; };
   mk(SH.geo, skinned(charMat({ map: modelSkinTex(L.sex, L.skin), shininess: 24, specular: 0x302822 })));
-  const PA = SH.geo.attributes.position.array, nm = i => M.bones[SH.main[i]].n, Y = i => PA[i * 3 + 1], AL = i => SH.along[i];
-  const isTorso = i => /pelvis|spine|clavicle|neck/.test(nm(i)), isArm = i => /upperarm|lowerarm/.test(nm(i)), isLow = i => /lowerarm/.test(nm(i)), isHand = i => /hand|index|middle|ring|pinky|thumb/.test(nm(i));
-  const isLeg = i => /thigh|calf/.test(nm(i));
+  const PA = SH.geo.attributes.position.array, C = SH.cls, Y = i => PA[i * 3 + 1], AL = i => SH.along[i];
+  const isTorso = i => C[i] <= 1, isArm = i => C[i] === 2 || C[i] === 3, isLow = i => C[i] === 3, isHand = i => C[i] === 4, isLeg = i => C[i] === 5 || C[i] === 6;
   const collar = i => Y(i) - D.neckY - 1.4 * Math.max(0, Math.hypot(PA[i * 3], PA[i * 3 + 2] + .03) - D.neck * 1.25); // low at the neck, high over the shoulders
   const NO = 9, sleeveT = top.sleeves === 'long' ? 1.02 : top.sleeves === 'none' ? 0 : top.boxy ? .34 : .26;
   const topLow = top.crop ? D.chestY - .07 : top.long ? D.hipY - .1 : D.waistY - .09;
-  mk(garmentGeo(SH, isTorso, [[collar, -NO, -.035], [Y, topLow, NO]], top.boxy ? .022 : .009, 'torso'), skinned(clothMat('top:' + L.top + ':' + L.skin, top, L)));
-  if (sleeveT > 0) mk(garmentGeo(SH, isArm, [[AL, -NO, sleeveT]], top.boxy ? .02 : .008), skinned(clothMat('slv:' + L.top + ':' + L.skin, top, L, false, true)));
+  mk(garmentGeo(SH, isTorso, [[collar, -NO, -.035], [Y, topLow, NO]], top.boxy ? .022 : .009, 'torso', `top${topLow.toFixed(3)}${top.boxy ? 'b' : ''}`), skinned(clothMat('top:' + L.top + ':' + L.skin, top, L)));
+  if (sleeveT > 0) mk(garmentGeo(SH, isArm, [[AL, -NO, sleeveT]], top.boxy ? .02 : .008, null, `slv${sleeveT}${top.boxy ? 'b' : ''}`), skinned(clothMat('slv:' + L.top + ':' + L.skin, top, L, false, true)));
   const baggy = (bot.baggy || 1) > 1.2, legEnd = bot.shorts ? .42 : 1.02;
-  mk(garmentGeo(SH, i => (isTorso(i) && Y(i) < D.chestY) || isLeg(i), [[Y, -NO, D.waistY + .015], [AL, -NO, legEnd]], baggy ? (i => .028 + .045 * clamp(AL(i) - .4, 0, 1)) : .011, 'legs'), skinned(clothMat('leg:' + L.bottom + ':' + L.skin, bot, L, true)));
-  if (gloveCol !== null) mk(garmentGeo(SH, i => isHand(i) || isLow(i), [[AL, .9, NO]], .005), skinned(charMat({ color: gloveCol })));
+  mk(garmentGeo(SH, i => (isTorso(i) && Y(i) < D.chestY) || isLeg(i), [[Y, -NO, D.waistY + .015], [AL, -NO, legEnd]], baggy ? (i => .028 + .045 * clamp(AL(i) - .4, 0, 1)) : .011, 'legs', `pants${legEnd}${baggy ? 'b' : ''}`), skinned(clothMat('leg:' + L.bottom + ':' + L.skin, bot, L, true)));
+  if (gloveCol !== null) mk(garmentGeo(SH, i => isHand(i) || isLow(i), [[AL, .9, NO]], .005, null, 'gloves'), skinned(charMat({ color: gloveCol })));
   if (J) {
     const jm = charMat({ shininess: J.gloss || 8, specular: J.gloss ? 0x777777 : 0x111111, alphaTest: .5, side: THREE.DoubleSide });
     jm.map = ptex('jk:' + L.jacket, g => { J.paint(g, L); const keep = g.getImageData(0, 0, 256, 256); bakeCloth(g, 'top'); const now = g.getImageData(0, 0, 256, 256); for (let i = 3; i < now.data.length; i += 4) now.data[i] = keep.data[i]; g.putImageData(now, 0, 0); });
     const big = J.big ? .05 : .03, low = J.long ? D.hipY - .45 : D.hipY - .06;
-    mk(garmentGeo(SH, i => isTorso(i) || (J.long && isLeg(i)), [[collar, -NO, -.02], [Y, low, NO]], big, 'torso'), skinned(jm));
-    if (!J.noSleeves) mk(garmentGeo(SH, isArm, [[AL, -NO, .97]], big * .75), skinned(charMat({ color: J.color, map: ptex('jks:' + L.jacket, g => { fill(g, css(J.color)); bakeCloth(g, 'sleeve'); }), shininess: J.gloss || 8 })));
+    mk(garmentGeo(SH, i => isTorso(i) || (J.long && isLeg(i)), [[collar, -NO, -.02], [Y, low, NO]], big, 'torso', `jk${big}${J.long ? 'l' : ''}`), skinned(jm));
+    if (!J.noSleeves) mk(garmentGeo(SH, isArm, [[AL, -NO, .97]], big * .75, null, `jks${big}`), skinned(charMat({ color: J.color, map: ptex('jks:' + L.jacket, g => { fill(g, css(J.color)); bakeCloth(g, 'sleeve'); }), shininess: J.gloss || 8 })));
     if (J.hood) { const h = add(body, new THREE.SphereGeometry(.12, 10, 6, 0, Math.PI * 2, 0, Math.PI * .6), ghost(charMat({ color: J.color, side: THREE.DoubleSide })), 0, D.neckY * sc - .01, -.11); h.rotation.x = -2.5; h.scale.set(1.05, .55, .85); }
   }
   // the driver rig every animation poses (invisible), placed on the model's joints

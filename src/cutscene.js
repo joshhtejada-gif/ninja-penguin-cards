@@ -166,7 +166,7 @@ async function ultimate(el, c) {
   hitstop(.22); gradeFlash(1, .3);
   SND.play('ultimate');
   bars(true);
-  $('skipBtn').classList.toggle('hide', !seen);
+  $('skipBtn').classList.remove('hide'); // every cutscene can be skipped
   setFace(c.A, 'intense', 3);
   showCutin(snapPortrait(c.A, 'intense'), U.color);
   SND.play('cutin');

@@ -59,10 +59,12 @@ function openSelect() {
   if (drifting) return;
   state = 'menu'; hideScreens(); hudEl.style.visibility = bottomEl.style.visibility = 'hidden';
   if (!SEL || SEL.used) {
-    const roster = selRoster(), tmp = makePenguin(); tmp.rotY = 0;
-    const shots = roster.map(o => { setLook(tmp, o.look); setBelt(tmp, o.belt); tmp.act = null; animPenguin(tmp, 1 / 60); return snapPortrait(tmp, 'smug'); });
-    disposeObj(tmp.g); scene.remove(tmp.blob);
-    SEL = { roster, shots, i: 0, used: false, stage: SEL ? SEL.stage : 'random' };
+    const roster = selRoster(); SEL = { roster, shots: roster.map(() => ''), i: 0, used: false, stage: SEL ? SEL.stage : 'random' };
+    const S0 = SEL, tmp = makePenguin(); tmp.rotY = 0; tmp.g.visible = false; let k = 0;
+    const next = () => { if (SEL !== S0 || k >= roster.length) { disposeObj(tmp.g); scene.remove(tmp.blob); return; } // portraits fill in one per frame, so the screen opens at once
+      const o = roster[k]; tmp.g.visible = true; setLook(tmp, o.look); setBelt(tmp, o.belt); tmp.act = null; animPenguin(tmp, 1 / 60); S0.shots[k] = snapPortrait(tmp, 'smug'); tmp.g.visible = false;
+      const img = document.querySelector(`#selOv .cell[data-v="${k}"] img`); if (img) img.src = S0.shots[k]; k++; setTimeout(next, 16); };
+    setTimeout(next, 30);
   }
   camTo(V(0, 1.45, 5.6), V(0, 1.15, 0), .6);
   selPick(SEL.i);
@@ -79,7 +81,7 @@ function selRender() {
     <div class="selwrap">
       <div class="pinfo"><div class="ptag">1P · ${S.clan ? CLANS[S.clan].clan : 'Street fighter'}</div><div class="pname">YOU</div>${chip(S.belt)}
         ${[['WINS', clamp(S.stats.wins / 50, .05, 1)], ['BELT', (S.belt + 1) / 9], ['DECK', clamp(Object.keys(S.coll).length / 60, .05, 1)]].map(bar).join('')}</div>
-      <div class="mid"><div class="grid">${SEL.roster.map((r, i) => `<button class="cell ${i === SEL.i ? 'on' : ''}" data-a="selpick" data-v="${i}" aria-label="${r.name}"><img src="${SEL.shots[i]}" alt=""><span class="el">${DOJO_EMO[r.dojoStyle]}</span>${i === SEL.i ? '<span class="p1">2P</span>' : ''}</button>`).join('')}
+      <div class="mid"><div class="grid">${SEL.roster.map((r, i) => `<button class="cell ${i === SEL.i ? 'on' : ''}" data-a="selpick" data-v="${i}" aria-label="${r.name}"><img src="${SEL.shots[i] || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='}" alt=""><span class="el">${DOJO_EMO[r.dojoStyle]}</span>${i === SEL.i ? '<span class="p1">2P</span>' : ''}</button>`).join('')}
         <button class="cell rnd" data-a="selpick" data-v="-1">?</button></div>
         <div class="stages">${[['random', '🎲 Random'], ['home', S.clan ? '🏯 Home dojo' : '🏯 Dojo'], ...STAGES.map(s => [s, DOJOS[s].name])].map(([k, n]) => `<button class="btn chip ${SEL.stage === k ? 'sel' : ''}" data-a="selstage" data-v="${k}">${n}</button>`).join('')}</div>
         <div class="gobtns"><button class="btn" data-a="menu">◀ Back</button><button class="btn big" data-a="selgo">FIGHT ▶</button></div></div>

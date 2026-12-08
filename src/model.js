@@ -70,13 +70,17 @@ function modelShape(L) {
     if (arm) { const s0 = W0p[name[sideL ? 'upperarm_l' : 'upperarm_r']], s1 = W0p[name[sideL ? 'hand_l' : 'hand_r']]; along[i] = clamp((Math.abs(P[i * 3]) - Math.abs(s0.x)) / (Math.abs(s1.x) - Math.abs(s0.x)), 0, 1.2); }
     else if (leg) { const h = W0p[name[sideL ? 'thigh_l' : 'thigh_r']], a = W0p[name[sideL ? 'foot_l' : 'foot_r']]; along[i] = clamp((h.y - P[i * 3 + 1]) / (h.y - a.y), 0, 1.2); }
   }
+  // body part of each vertex: 0 torso, 1 neck/head, 2 upper arm, 3 forearm, 4 hand, 5 thigh, 6 calf, 7 foot
+  const cls = new Uint8Array(nv);
+  for (let i = 0; i < nv; i++) { const n = M.bones[main[i]].n; cls[i] = /pelvis|spine|clavicle/.test(n) ? 0 : /neck|Head/.test(n) ? 1 : /upperarm/.test(n) ? 2 : /lowerarm/.test(n) ? 3 : /hand|index|middle|ring|pinky|thumb/.test(n) ? 4 : /thigh/.test(n) ? 5 : /calf/.test(n) ? 6 : 7; }
   // body measurements for belts, chains and badges
   const prof = y => { let rx = .05, rz = .04; for (let i = 0; i < nv; i++) { const nm = M.bones[main[i]].n; if (!/pelvis|spine|clavicle|neck/.test(nm) || Math.abs(P[i * 3 + 1] - y) > .025) continue; rx = Math.max(rx, Math.abs(P[i * 3])); rz = Math.max(rz, Math.abs(P[i * 3 + 2] - .0)); } return [rx, rz]; };
   const g = W0p, dims = { fem, H: S0.h || 1, hipY: g[name.thigh_l].y, waistY: g[name.spine_01].y + .06, chestY: g[name.spine_03].y - .04, neckY: g[name.neck_01].y, headY: g[name.Head].y,
     upLen: g[name.upperarm_l].distanceTo(g[name.lowerarm_l]), foreLen: g[name.lowerarm_l].distanceTo(g[name.hand_l]), thighLen: g[name.thigh_l].distanceTo(g[name.calf_l]), shinLen: g[name.calf_l].distanceTo(g[name.foot_l]),
     arm: S0.arm, leg: S0.leg, neck: (fem ? .052 : .062) * (build === 'muscular' || build === 'heavy' ? 1.15 : 1) };
   [dims.waist] = prof(dims.waistY - .03); [dims.hips] = prof(dims.hipY); [dims.chest] = prof(dims.chestY); dims.bust = fem ? .03 : .01; dims.belly = S0.belly || 0; dims.glute = .02;
-  return shapeCache[key] = { M, geo, main, along, dims, fem, key };
+  geo.userData.keep = true;
+  return shapeCache[key] = { M, geo, main, along, cls, dims, fem, key, garments: {} };
 }
 // the skin texture: the model's painted skin, recoloured to the chosen tone (shading and muscle definition kept)
 const skinTexCache = {};
@@ -98,14 +102,15 @@ function modelSkinTex(sex, color) {
 }
 // a fitted garment: part of the body mesh, pushed out along its normals, cut cleanly at collar/hem/sleeve lines
 // (each triangle is clipped against the cut values), with cylinder UVs so painted fabric reads right
-function garmentGeo(SH, region, cons, off, kind) {
-  const { geo, main, along, M } = SH, P = geo.attributes.position.array, N = geo.attributes.normal.array, I = M.idx, sk = geo.attributes.skinIndex.array, sw = geo.attributes.skinWeight.array;
+function garmentGeo(SH, region, cons, off, kind, ckey) {
+  if (ckey && SH.garments[ckey]) return SH.garments[ckey];
+  const { geo, main, along, M, cls } = SH, P = geo.attributes.position.array, N = geo.attributes.normal.array, I = M.idx, sk = geo.attributes.skinIndex.array, sw = geo.attributes.skinWeight.array;
   const pos = [], nor = [], uvs = [], si = [], wi = [], W0p = M.W0p, nm = i => M.bones[main[i]].n;
   let y0 = 9, y1 = -9; for (let i = 0; i < M.nv; i++) if (region(i) && cons.every(([f, lo, hi]) => { const v = f(i); return v >= lo - .02 && v <= hi + .02; })) { y0 = Math.min(y0, P[i * 3 + 1]); y1 = Math.max(y1, P[i * 3 + 1]); }
   const uvOf = i => {
-    const n = nm(i), x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
-    if (/upperarm|lowerarm|hand|index|middle|ring|pinky|thumb/.test(n)) { const side = x > 0 ? 'l' : 'r', a = W0p[M.name['upperarm_' + side]]; return [.5 + Math.atan2(z - a.z, -(y - a.y)) / (Math.PI * 2), 1 - clamp(along[i], 0, 1)]; }
-    if (/thigh|calf|foot|ball/.test(n) && kind !== 'torso') { const side = x > 0 ? 'l' : 'r', h = W0p[M.name['thigh_' + side]]; return [.5 + Math.atan2(x - h.x, z - h.z) / (Math.PI * 2), 1 - clamp(along[i], 0, 1)]; }
+    const c = cls[i], x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+    if (c >= 2 && c <= 4) { const side = x > 0 ? 'l' : 'r', a = W0p[M.name['upperarm_' + side]]; return [.5 + Math.atan2(z - a.z, -(y - a.y)) / (Math.PI * 2), 1 - clamp(along[i], 0, 1)]; }
+    if (c >= 5 && kind !== 'torso') { const side = x > 0 ? 'l' : 'r', h = W0p[M.name['thigh_' + side]]; return [.5 + Math.atan2(x - h.x, z - h.z) / (Math.PI * 2), 1 - clamp(along[i], 0, 1)]; }
     return [.5 + Math.atan2(x, z + .01) / (Math.PI * 2), (y - y0) / Math.max(.01, y1 - y0)];
   };
   const rec = (i, uv) => { const o = typeof off === 'function' ? off(i) : off; return { p: [P[i * 3] + N[i * 3] * o, P[i * 3 + 1] + N[i * 3 + 1] * o, P[i * 3 + 2] + N[i * 3 + 2] * o], n: [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]], uv, s: [sk[i * 4], sk[i * 4 + 1], sk[i * 4 + 2], sk[i * 4 + 3]], w: [sw[i * 4], sw[i * 4 + 1], sw[i * 4 + 2], sw[i * 4 + 3]], f: cons.map(c => c[0](i)) }; };
@@ -122,6 +127,7 @@ function garmentGeo(SH, region, cons, off, kind) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(wi, 4));
+  if (ckey) { g.userData.keep = true; SH.garments[ckey] = g; }
   return g;
 }
 // retarget the driver rig's pose onto the model skeleton (called every frame)

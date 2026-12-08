@@ -14,7 +14,7 @@ function enterHub() {
   HUB.tx = HUB.tz = null; HUB.near = null;
   camAnim = null; CAMS.pos.set(0, 8.4, 9.6); camLook.set(0, .2, -1.4);
   if (dojo.locks) for (const [d, m] of Object.entries(dojo.locks)) m.visible = dojoStatus(d).s === 'lock';
-  if (!HUB.npcs.length) for (let i = 0; i < 3; i++) { const n = makePenguin(), d = pick(['fire', 'water', 'snow', 'classic']); setLook(n, randomFighter(d)); setBelt(n, Math.floor(rnd(0, 7)));
+  if (!HUB.npcs.length) for (let i = 0; i < (perf.lite ? 1 : 3); i++) { /* fewer people on low graphics */ const n = makePenguin(), d = pick(['fire', 'water', 'snow', 'classic']); setLook(n, randomFighter(d)); setBelt(n, Math.floor(rnd(0, 7)));
     HUB.npcs.push({ p: n, d, name: pick(DOJO_STYLE[d].names), x: rnd(-4, 4), z: rnd(-2.5, 2), t: rnd(1, 4), tx: null, tz: null, mode: 'idle' }); }
   for (const n of HUB.npcs) { n.p.g.visible = n.p.blob.visible = true; n.p.baseX = n.x; n.p.baseZ = n.z; }
   $('hubUI').classList.remove('hide'); hubPrompt(null, true);

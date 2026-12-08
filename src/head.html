@@ -560,6 +560,12 @@
   #impactK{font-family:var(--f-pop)!important;font-size:min(13vw,110px)!important;white-space:nowrap}
   #vsOv .kj{font-family:var(--f-head)!important;font-size:clamp(60px,12vw,170px)!important}
   .hubcard .hk{font:400 22px var(--f-head)!important;letter-spacing:.04em}
+  .tagline{font:400 clamp(13px,1.8vw,18px) var(--f-head);color:#fff;background:#0b0809;padding:.3em .9em;transform:rotate(-2deg);box-shadow:3px 3px 0 var(--pink);margin:10px auto 0;width:max-content;max-width:92vw;text-align:center}
+  #coach{position:fixed;left:50%;top:max(96px,12vh);transform:translateX(-50%);z-index:26;width:min(560px,calc(100% - 32px));background:#fff;color:#111;border:3px solid #111;box-shadow:6px 6px 0 var(--pink);padding:12px 16px;text-align:left}
+  #coach.hide{display:none}#coach .coachk{font:400 11px var(--f-head);color:var(--red);letter-spacing:.14em}#coach b{display:block;font:400 22px var(--f-pop);color:var(--pink);-webkit-text-stroke:.1em #111;paint-order:stroke fill}
+  #coach p{margin:4px 0 8px;font:600 15px var(--f-cond);color:#111}#coach .row{display:flex;gap:8px;flex-wrap:wrap}#coach .btn.big{width:auto;margin:0;padding:0 18px}
+  .svtext{width:100%;min-height:70px;font:12px monospace;background:#0b080c;color:#cfe8ff;border:2px solid #fff;padding:6px;box-sizing:border-box;margin-top:6px}
+  button:not(:disabled):active{transform:translateY(1px) scale(.97)}
   .title-badges{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
 </style>
 </head>
@@ -579,7 +585,7 @@
 <div id="evOv" class="hide"></div>
 
 <canvas id="rainGlass"></canvas><div id="printFx"><i class="ht"></i><i class="gr"></i><i class="fd"></i><i class="mg"></i></div><div id="coverTitle" class="mt"></div><div id="sideKana"></div><div id="neonSign">NEON <b>DOJO</b></div><div id="drift"></div><div id="hubUI" class="hide"><div class="hubtop"><button class="btn" data-a="hubmenu">☰ Menu</button></div><div class="hubname mt">The Clubhouse<small>ELEMENT FIGHT CLUB · GYM LOBBY</small></div><div id="hubPrompt"></div><div id="hubBubble" class="hide"></div></div><div class="overlay hide" id="selOv"></div>
-<div class="overlay hide" id="titleOv"><div class="logo"><span class="l1">ELEMENT</span><span class="l2">FIGHT CLUB</span><span class="y2k">2000</span><span class="kana">エレメント・ファイト・クラブ</span></div><div class="press" id="pressTxt">Press any key to start</div></div>
+<div class="overlay hide" id="titleOv"><div class="logo"><span class="l1">ELEMENT</span><span class="l2">FIGHT CLUB</span><span class="y2k">2000</span><span class="kana">エレメント・ファイト・クラブ</span></div><div class="tagline">Tokyo's underground card-fighting league · rival dojos · one Grandmaster</div><div class="press" id="pressTxt">Press any key to start</div></div>
 <div class="overlay hide" id="menuOv"><div class="box" id="menuBox"></div></div>
 <div class="overlay hide" id="rulesOv">
   <div class="box">

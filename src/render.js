@@ -3,7 +3,7 @@
 S.settings = Object.assign({ music: .8, sfx: .9, quality: 'auto', skipCutscenes: false, retro: true, crt: false, announcer: true, voice: .9 }, S.settings || {});
 const isTouch = matchMedia('(pointer: coarse)').matches;
 const QUALITY = {
-  low: { pr: 1, shadow: 0, bloom: false, aa: false, particles: .45 },
+  low: { pr: Math.min(devicePixelRatio, 1) * .75, shadow: 0, bloom: false, aa: false, particles: .35, lite: true }, // lower resolution, no shadows/bloom/AA, fewer particles, no screen filters
   medium: { pr: Math.min(devicePixelRatio, 1.5), shadow: 1024, bloom: true, aa: true, particles: .75 },
   high: { pr: Math.min(devicePixelRatio, 2), shadow: 2048, bloom: true, aa: true, particles: 1 },
 };
@@ -99,7 +99,7 @@ const grade = gradePass.uniforms;
 
 function applyQuality() {
   const Q = QUALITY[qualityName()];
-  Object.assign(perf, { particles: Q.particles, shadow: Q.shadow, bloom: Q.bloom, pr: Q.pr, aa: Q.aa, step: 0, t: 0, frames: 0 });
+  Object.assign(perf, { particles: Q.particles, shadow: Q.shadow, bloom: Q.bloom, pr: Q.pr, aa: Q.aa, lite: !!Q.lite, step: 0, t: 0, frames: 0 });
   applyPerf();
 }
 function applyPerf() {

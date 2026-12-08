@@ -564,6 +564,12 @@
   #impactK{font-family:var(--f-pop)!important;font-size:min(13vw,110px)!important;white-space:nowrap}
   #vsOv .kj{font-family:var(--f-head)!important;font-size:clamp(60px,12vw,170px)!important}
   .hubcard .hk{font:400 22px var(--f-head)!important;letter-spacing:.04em}
+  .tagline{font:400 clamp(13px,1.8vw,18px) var(--f-head);color:#fff;background:#0b0809;padding:.3em .9em;transform:rotate(-2deg);box-shadow:3px 3px 0 var(--pink);margin:10px auto 0;width:max-content;max-width:92vw;text-align:center}
+  #coach{position:fixed;left:50%;top:max(96px,12vh);transform:translateX(-50%);z-index:26;width:min(560px,calc(100% - 32px));background:#fff;color:#111;border:3px solid #111;box-shadow:6px 6px 0 var(--pink);padding:12px 16px;text-align:left}
+  #coach.hide{display:none}#coach .coachk{font:400 11px var(--f-head);color:var(--red);letter-spacing:.14em}#coach b{display:block;font:400 22px var(--f-pop);color:var(--pink);-webkit-text-stroke:.1em #111;paint-order:stroke fill}
+  #coach p{margin:4px 0 8px;font:600 15px var(--f-cond);color:#111}#coach .row{display:flex;gap:8px;flex-wrap:wrap}#coach .btn.big{width:auto;margin:0;padding:0 18px}
+  .svtext{width:100%;min-height:70px;font:12px monospace;background:#0b080c;color:#cfe8ff;border:2px solid #fff;padding:6px;box-sizing:border-box;margin-top:6px}
+  button:not(:disabled):active{transform:translateY(1px) scale(.97)}
   .title-badges{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
 </style>
 </head>
@@ -583,7 +589,7 @@
 <div id="evOv" class="hide"></div>
 
 <canvas id="rainGlass"></canvas><div id="printFx"><i class="ht"></i><i class="gr"></i><i class="fd"></i><i class="mg"></i></div><div id="coverTitle" class="mt"></div><div id="sideKana"></div><div id="neonSign">NEON <b>DOJO</b></div><div id="drift"></div><div id="hubUI" class="hide"><div class="hubtop"><button class="btn" data-a="hubmenu">☰ Menu</button></div><div class="hubname mt">The Clubhouse<small>ELEMENT FIGHT CLUB · GYM LOBBY</small></div><div id="hubPrompt"></div><div id="hubBubble" class="hide"></div></div><div class="overlay hide" id="selOv"></div>
-<div class="overlay hide" id="titleOv"><div class="logo"><span class="l1">ELEMENT</span><span class="l2">FIGHT CLUB</span><span class="y2k">2000</span><span class="kana">エレメント・ファイト・クラブ</span></div><div class="press" id="pressTxt">Press any key to start</div></div>
+<div class="overlay hide" id="titleOv"><div class="logo"><span class="l1">ELEMENT</span><span class="l2">FIGHT CLUB</span><span class="y2k">2000</span><span class="kana">エレメント・ファイト・クラブ</span></div><div class="tagline">Tokyo's underground card-fighting league · rival dojos · one Grandmaster</div><div class="press" id="pressTxt">Press any key to start</div></div>
 <div class="overlay hide" id="menuOv"><div class="box" id="menuBox"></div></div>
 <div class="overlay hide" id="rulesOv">
   <div class="box">
@@ -857,7 +863,9 @@ function freshSave() {
 }
 let S;
 let welcomeBack = 0;
-try { S = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) {}
+try { S = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { S = null; }
+// a damaged save falls back to the automatic backup
+if (!S || S.v !== 1) { try { const b = JSON.parse(localStorage.getItem(SAVE_KEY + '_backup')); if (b && b.v === 1) S = b; } catch (e) {} }
 if (!S || S.v !== 1) {
   S = freshSave();
   // carry over belts from the older version of the game, plus a pack for every belt already earned
@@ -888,7 +896,7 @@ for (const d of ELEMENTS) S.rivals[d] = Object.assign({ belt: 0, wins: 0, master
 const fresh = freshSave();
 S.stats = Object.assign(fresh.stats, S.stats || {});
 for (const k of ['played', 'dojo']) S.stats[k] = Object.assign(fresh.stats[k], S.stats[k] || {});
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+function save() { try { const s = JSON.stringify(S); localStorage.setItem(SAVE_KEY, s); if (Date.now() - (save.last || 0) > 30000) { localStorage.setItem(SAVE_KEY + '_backup', s); save.last = Date.now(); } } catch (e) {} } // keeps a backup copy at most every 30 s
 save();
 
 const unlocked = x => x.sensei ? S.master : x.belt <= S.belt;
@@ -1163,7 +1171,7 @@ function ell(g, x, y, rx, ry, rot = 0) { g.beginPath(); g.ellipse(x, y, rx, ry, 
 S.settings = Object.assign({ music: .8, sfx: .9, quality: 'auto', skipCutscenes: false, retro: true, crt: false, announcer: true, voice: .9 }, S.settings || {});
 const isTouch = matchMedia('(pointer: coarse)').matches;
 const QUALITY = {
-  low: { pr: 1, shadow: 0, bloom: false, aa: false, particles: .45 },
+  low: { pr: Math.min(devicePixelRatio, 1) * .75, shadow: 0, bloom: false, aa: false, particles: .35, lite: true }, // lower resolution, no shadows/bloom/AA, fewer particles, no screen filters
   medium: { pr: Math.min(devicePixelRatio, 1.5), shadow: 1024, bloom: true, aa: true, particles: .75 },
   high: { pr: Math.min(devicePixelRatio, 2), shadow: 2048, bloom: true, aa: true, particles: 1 },
 };
@@ -1259,7 +1267,7 @@ const grade = gradePass.uniforms;
 
 function applyQuality() {
   const Q = QUALITY[qualityName()];
-  Object.assign(perf, { particles: Q.particles, shadow: Q.shadow, bloom: Q.bloom, pr: Q.pr, aa: Q.aa, step: 0, t: 0, frames: 0 });
+  Object.assign(perf, { particles: Q.particles, shadow: Q.shadow, bloom: Q.bloom, pr: Q.pr, aa: Q.aa, lite: !!Q.lite, step: 0, t: 0, frames: 0 });
   applyPerf();
 }
 function applyPerf() {
@@ -2779,7 +2787,7 @@ function animPenguin(p, dt) {
 }
 function disposeObj(o) {
   if (o.parent) o.parent.remove(o);
-  o.traverse(m => { if (m.userData.outline) return; if (m.geometry) m.geometry.dispose(); if (m.material && !Array.isArray(m.material)) m.material.dispose(); });
+  o.traverse(m => { if (m.userData.outline) return; if (m.geometry && !m.geometry.userData.keep) m.geometry.dispose(); if (m.material && !Array.isArray(m.material)) m.material.dispose(); });
 }
 
 // ---------- human fighters: early-2000s console style (low poly, painted textures, glossy skin and hair) ----------
@@ -3105,13 +3113,17 @@ function modelShape(L) {
     if (arm) { const s0 = W0p[name[sideL ? 'upperarm_l' : 'upperarm_r']], s1 = W0p[name[sideL ? 'hand_l' : 'hand_r']]; along[i] = clamp((Math.abs(P[i * 3]) - Math.abs(s0.x)) / (Math.abs(s1.x) - Math.abs(s0.x)), 0, 1.2); }
     else if (leg) { const h = W0p[name[sideL ? 'thigh_l' : 'thigh_r']], a = W0p[name[sideL ? 'foot_l' : 'foot_r']]; along[i] = clamp((h.y - P[i * 3 + 1]) / (h.y - a.y), 0, 1.2); }
   }
+  // body part of each vertex: 0 torso, 1 neck/head, 2 upper arm, 3 forearm, 4 hand, 5 thigh, 6 calf, 7 foot
+  const cls = new Uint8Array(nv);
+  for (let i = 0; i < nv; i++) { const n = M.bones[main[i]].n; cls[i] = /pelvis|spine|clavicle/.test(n) ? 0 : /neck|Head/.test(n) ? 1 : /upperarm/.test(n) ? 2 : /lowerarm/.test(n) ? 3 : /hand|index|middle|ring|pinky|thumb/.test(n) ? 4 : /thigh/.test(n) ? 5 : /calf/.test(n) ? 6 : 7; }
   // body measurements for belts, chains and badges
   const prof = y => { let rx = .05, rz = .04; for (let i = 0; i < nv; i++) { const nm = M.bones[main[i]].n; if (!/pelvis|spine|clavicle|neck/.test(nm) || Math.abs(P[i * 3 + 1] - y) > .025) continue; rx = Math.max(rx, Math.abs(P[i * 3])); rz = Math.max(rz, Math.abs(P[i * 3 + 2] - .0)); } return [rx, rz]; };
   const g = W0p, dims = { fem, H: S0.h || 1, hipY: g[name.thigh_l].y, waistY: g[name.spine_01].y + .06, chestY: g[name.spine_03].y - .04, neckY: g[name.neck_01].y, headY: g[name.Head].y,
     upLen: g[name.upperarm_l].distanceTo(g[name.lowerarm_l]), foreLen: g[name.lowerarm_l].distanceTo(g[name.hand_l]), thighLen: g[name.thigh_l].distanceTo(g[name.calf_l]), shinLen: g[name.calf_l].distanceTo(g[name.foot_l]),
     arm: S0.arm, leg: S0.leg, neck: (fem ? .052 : .062) * (build === 'muscular' || build === 'heavy' ? 1.15 : 1) };
   [dims.waist] = prof(dims.waistY - .03); [dims.hips] = prof(dims.hipY); [dims.chest] = prof(dims.chestY); dims.bust = fem ? .03 : .01; dims.belly = S0.belly || 0; dims.glute = .02;
-  return shapeCache[key] = { M, geo, main, along, dims, fem, key };
+  geo.userData.keep = true;
+  return shapeCache[key] = { M, geo, main, along, cls, dims, fem, key, garments: {} };
 }
 // the skin texture: the model's painted skin, recoloured to the chosen tone (shading and muscle definition kept)
 const skinTexCache = {};
@@ -3133,14 +3145,15 @@ function modelSkinTex(sex, color) {
 }
 // a fitted garment: part of the body mesh, pushed out along its normals, cut cleanly at collar/hem/sleeve lines
 // (each triangle is clipped against the cut values), with cylinder UVs so painted fabric reads right
-function garmentGeo(SH, region, cons, off, kind) {
-  const { geo, main, along, M } = SH, P = geo.attributes.position.array, N = geo.attributes.normal.array, I = M.idx, sk = geo.attributes.skinIndex.array, sw = geo.attributes.skinWeight.array;
+function garmentGeo(SH, region, cons, off, kind, ckey) {
+  if (ckey && SH.garments[ckey]) return SH.garments[ckey];
+  const { geo, main, along, M, cls } = SH, P = geo.attributes.position.array, N = geo.attributes.normal.array, I = M.idx, sk = geo.attributes.skinIndex.array, sw = geo.attributes.skinWeight.array;
   const pos = [], nor = [], uvs = [], si = [], wi = [], W0p = M.W0p, nm = i => M.bones[main[i]].n;
   let y0 = 9, y1 = -9; for (let i = 0; i < M.nv; i++) if (region(i) && cons.every(([f, lo, hi]) => { const v = f(i); return v >= lo - .02 && v <= hi + .02; })) { y0 = Math.min(y0, P[i * 3 + 1]); y1 = Math.max(y1, P[i * 3 + 1]); }
   const uvOf = i => {
-    const n = nm(i), x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
-    if (/upperarm|lowerarm|hand|index|middle|ring|pinky|thumb/.test(n)) { const side = x > 0 ? 'l' : 'r', a = W0p[M.name['upperarm_' + side]]; return [.5 + Math.atan2(z - a.z, -(y - a.y)) / (Math.PI * 2), 1 - clamp(along[i], 0, 1)]; }
-    if (/thigh|calf|foot|ball/.test(n) && kind !== 'torso') { const side = x > 0 ? 'l' : 'r', h = W0p[M.name['thigh_' + side]]; return [.5 + Math.atan2(x - h.x, z - h.z) / (Math.PI * 2), 1 - clamp(along[i], 0, 1)]; }
+    const c = cls[i], x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+    if (c >= 2 && c <= 4) { const side = x > 0 ? 'l' : 'r', a = W0p[M.name['upperarm_' + side]]; return [.5 + Math.atan2(z - a.z, -(y - a.y)) / (Math.PI * 2), 1 - clamp(along[i], 0, 1)]; }
+    if (c >= 5 && kind !== 'torso') { const side = x > 0 ? 'l' : 'r', h = W0p[M.name['thigh_' + side]]; return [.5 + Math.atan2(x - h.x, z - h.z) / (Math.PI * 2), 1 - clamp(along[i], 0, 1)]; }
     return [.5 + Math.atan2(x, z + .01) / (Math.PI * 2), (y - y0) / Math.max(.01, y1 - y0)];
   };
   const rec = (i, uv) => { const o = typeof off === 'function' ? off(i) : off; return { p: [P[i * 3] + N[i * 3] * o, P[i * 3 + 1] + N[i * 3 + 1] * o, P[i * 3 + 2] + N[i * 3 + 2] * o], n: [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]], uv, s: [sk[i * 4], sk[i * 4 + 1], sk[i * 4 + 2], sk[i * 4 + 3]], w: [sw[i * 4], sw[i * 4 + 1], sw[i * 4 + 2], sw[i * 4 + 3]], f: cons.map(c => c[0](i)) }; };
@@ -3157,6 +3170,7 @@ function garmentGeo(SH, region, cons, off, kind) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(wi, 4));
+  if (ckey) { g.userData.keep = true; SH.garments[ckey] = g; }
   return g;
 }
 // retarget the driver rig's pose onto the model skeleton (called every frame)
@@ -3245,23 +3259,22 @@ function buildFighter(p, L) {
   const skeleton = new THREE.Skeleton(bones);
   const mk = (geo, mat) => { const m = new THREE.SkinnedMesh(geo, mat); m.castShadow = true; m.frustumCulled = false; wrap.add(m); m.bind(skeleton); return m; };
   mk(SH.geo, skinned(charMat({ map: modelSkinTex(L.sex, L.skin), shininess: 24, specular: 0x302822 })));
-  const PA = SH.geo.attributes.position.array, nm = i => M.bones[SH.main[i]].n, Y = i => PA[i * 3 + 1], AL = i => SH.along[i];
-  const isTorso = i => /pelvis|spine|clavicle|neck/.test(nm(i)), isArm = i => /upperarm|lowerarm/.test(nm(i)), isLow = i => /lowerarm/.test(nm(i)), isHand = i => /hand|index|middle|ring|pinky|thumb/.test(nm(i));
-  const isLeg = i => /thigh|calf/.test(nm(i));
+  const PA = SH.geo.attributes.position.array, C = SH.cls, Y = i => PA[i * 3 + 1], AL = i => SH.along[i];
+  const isTorso = i => C[i] <= 1, isArm = i => C[i] === 2 || C[i] === 3, isLow = i => C[i] === 3, isHand = i => C[i] === 4, isLeg = i => C[i] === 5 || C[i] === 6;
   const collar = i => Y(i) - D.neckY - 1.4 * Math.max(0, Math.hypot(PA[i * 3], PA[i * 3 + 2] + .03) - D.neck * 1.25); // low at the neck, high over the shoulders
   const NO = 9, sleeveT = top.sleeves === 'long' ? 1.02 : top.sleeves === 'none' ? 0 : top.boxy ? .34 : .26;
   const topLow = top.crop ? D.chestY - .07 : top.long ? D.hipY - .1 : D.waistY - .09;
-  mk(garmentGeo(SH, isTorso, [[collar, -NO, -.035], [Y, topLow, NO]], top.boxy ? .022 : .009, 'torso'), skinned(clothMat('top:' + L.top + ':' + L.skin, top, L)));
-  if (sleeveT > 0) mk(garmentGeo(SH, isArm, [[AL, -NO, sleeveT]], top.boxy ? .02 : .008), skinned(clothMat('slv:' + L.top + ':' + L.skin, top, L, false, true)));
+  mk(garmentGeo(SH, isTorso, [[collar, -NO, -.035], [Y, topLow, NO]], top.boxy ? .022 : .009, 'torso', `top${topLow.toFixed(3)}${top.boxy ? 'b' : ''}`), skinned(clothMat('top:' + L.top + ':' + L.skin, top, L)));
+  if (sleeveT > 0) mk(garmentGeo(SH, isArm, [[AL, -NO, sleeveT]], top.boxy ? .02 : .008, null, `slv${sleeveT}${top.boxy ? 'b' : ''}`), skinned(clothMat('slv:' + L.top + ':' + L.skin, top, L, false, true)));
   const baggy = (bot.baggy || 1) > 1.2, legEnd = bot.shorts ? .42 : 1.02;
-  mk(garmentGeo(SH, i => (isTorso(i) && Y(i) < D.chestY) || isLeg(i), [[Y, -NO, D.waistY + .015], [AL, -NO, legEnd]], baggy ? (i => .028 + .045 * clamp(AL(i) - .4, 0, 1)) : .011, 'legs'), skinned(clothMat('leg:' + L.bottom + ':' + L.skin, bot, L, true)));
-  if (gloveCol !== null) mk(garmentGeo(SH, i => isHand(i) || isLow(i), [[AL, .9, NO]], .005), skinned(charMat({ color: gloveCol })));
+  mk(garmentGeo(SH, i => (isTorso(i) && Y(i) < D.chestY) || isLeg(i), [[Y, -NO, D.waistY + .015], [AL, -NO, legEnd]], baggy ? (i => .028 + .045 * clamp(AL(i) - .4, 0, 1)) : .011, 'legs', `pants${legEnd}${baggy ? 'b' : ''}`), skinned(clothMat('leg:' + L.bottom + ':' + L.skin, bot, L, true)));
+  if (gloveCol !== null) mk(garmentGeo(SH, i => isHand(i) || isLow(i), [[AL, .9, NO]], .005, null, 'gloves'), skinned(charMat({ color: gloveCol })));
   if (J) {
     const jm = charMat({ shininess: J.gloss || 8, specular: J.gloss ? 0x777777 : 0x111111, alphaTest: .5, side: THREE.DoubleSide });
     jm.map = ptex('jk:' + L.jacket, g => { J.paint(g, L); const keep = g.getImageData(0, 0, 256, 256); bakeCloth(g, 'top'); const now = g.getImageData(0, 0, 256, 256); for (let i = 3; i < now.data.length; i += 4) now.data[i] = keep.data[i]; g.putImageData(now, 0, 0); });
     const big = J.big ? .05 : .03, low = J.long ? D.hipY - .45 : D.hipY - .06;
-    mk(garmentGeo(SH, i => isTorso(i) || (J.long && isLeg(i)), [[collar, -NO, -.02], [Y, low, NO]], big, 'torso'), skinned(jm));
-    if (!J.noSleeves) mk(garmentGeo(SH, isArm, [[AL, -NO, .97]], big * .75), skinned(charMat({ color: J.color, map: ptex('jks:' + L.jacket, g => { fill(g, css(J.color)); bakeCloth(g, 'sleeve'); }), shininess: J.gloss || 8 })));
+    mk(garmentGeo(SH, i => isTorso(i) || (J.long && isLeg(i)), [[collar, -NO, -.02], [Y, low, NO]], big, 'torso', `jk${big}${J.long ? 'l' : ''}`), skinned(jm));
+    if (!J.noSleeves) mk(garmentGeo(SH, isArm, [[AL, -NO, .97]], big * .75, null, `jks${big}`), skinned(charMat({ color: J.color, map: ptex('jks:' + L.jacket, g => { fill(g, css(J.color)); bakeCloth(g, 'sleeve'); }), shininess: J.gloss || 8 })));
     if (J.hood) { const h = add(body, new THREE.SphereGeometry(.12, 10, 6, 0, Math.PI * 2, 0, Math.PI * .6), ghost(charMat({ color: J.color, side: THREE.DoubleSide })), 0, D.neckY * sc - .01, -.11); h.rotation.x = -2.5; h.scale.set(1.05, .55, .85); }
   }
   // the driver rig every animation poses (invisible), placed on the model's joints
@@ -4410,7 +4423,7 @@ async function ultimate(el, c) {
   hitstop(.22); gradeFlash(1, .3);
   SND.play('ultimate');
   bars(true);
-  $('skipBtn').classList.toggle('hide', !seen);
+  $('skipBtn').classList.remove('hide'); // every cutscene can be skipped
   setFace(c.A, 'intense', 3);
   showCutin(snapPortrait(c.A, 'intense'), U.color);
   SND.play('cutin');
@@ -5506,7 +5519,7 @@ function beginRound() {
   eff = effNext; effNext = newEff();
   hand.forEach(o => { o.frozen = false; o.snowed = false; o.card.soaked = false; });
   if (dojoId === 'sensei') eff.bonusEl = pick(ELEMENTS);
-  if (comboBonus) { eff.pMod += 3; revealOne = true; comboBonus = false; }
+  if (comboBonus) { eff.pMod += 3; eff.combo = 3; revealOne = true; comboBonus = false; }
   trick = boss ? (boss.trick === 'all' ? pick(Object.keys(TRICK_NAMES)) : boss.trick) : null;
   const all = boss && boss.trick === 'all', steps = [];
   if (all) steps.push(done => { SND.play('zap'); showMsg(`Grandmaster uses ${TRICK_NAMES[trick]}!`, '#ffd76a', TRICK_DESC[trick]); schedule(1.5, () => { msgEl.classList.remove('show'); done(); }); });
@@ -5918,7 +5931,8 @@ function bigMoment(title, sub, unl, color, done) {
   ov.classList.remove('hide'); playerPeng.cheer = 3; SND.play('belt');
   const at = new THREE.Vector3(playerPeng.baseX, 1.8, 0);
   for (const t of [0, .4, .8, 1.2]) schedule(t, () => burst(at, 60, [0xffd76a, 0xffffff, new THREE.Color(color).getHex()], { speed: 3.5, size: .06, life: 1.6, grav: 3, up: 3 }));
-  schedule(4, () => { ov.classList.add('hide'); done(); });
+  let fin = false; const finish = () => { if (fin) return; fin = true; ov.classList.add('hide'); ov.onclick = null; done(); }; ov.onclick = finish; // tap to skip
+  schedule(4, finish);
 }
 function rivalBeltMoment(d, done) { const r = S.rivals[d].belt; bigMoment(`${CLANS[d].emblem} ${RIVAL_RANKS[r][0].toUpperCase()} BELT!`, `in the ${CLANS[d].name}`, r >= 3 ? [`👑 Challenge ${MASTERS[d].name}`] : [], CLANS[d].color, done); }
 function dojoMasterMoment(d, done) { bigMoment(`👑 MASTER OF THE ${CLANS[d].name.toUpperCase()}`, `You defeated ${MASTERS[d].name}`, [`${CLANS[d].emblem} ${CLANS[d].clan} emblem`, `👘 ${OUTFITS.find(o => o.id === CLANS[d].outfit).name}`, `🃏 ${MOVES[d][5][0]} card`], CLANS[d].color, done); }
@@ -5940,7 +5954,8 @@ function beltMoment(b, done) {
   const at = new THREE.Vector3(playerPeng.baseX, 1.8, 0);
   for (const t of [0, .5, 1]) schedule(t, () => burst(at, 50, [BELTS[b][1], 0xffd76a, 0xffffff], { speed: 3, size: .06, life: 1.5, grav: 3, up: 3 }));
   updateHUD();
-  schedule(3.6, () => { ov.classList.add('hide'); done(); });
+  let fin = false; const finish = () => { if (fin) return; fin = true; ov.classList.add('hide'); ov.onclick = null; done(); }; ov.onclick = finish; // tap to skip
+  schedule(3.6, finish);
 }
 function masterMoment(done) {
   const ov = document.getElementById('beltOv');
@@ -6254,10 +6269,11 @@ async function secretScene(c, kind) {
   DIM.target = .95; bars(true); SND.play('ultimate'); setFace(c.A, 'intense', 3); aura(c.A, 'shadow', 1.4);
   slam(SECRET_NAMES[kind].toUpperCase(), '#c08bff'); SND.play('slam'); VOICE.say(SECRET_NAMES[kind].toUpperCase() + '!', { pitch: .1, rate: .85, boom: 1.4 }); camShake(.4);
   if (kind === 0) for (let i = 0; i < 3; i++) emit('smoke', V(pX(c.A) + c.dir * (i + 1) * .6, 1, rnd(-.5, .5)), 20, { colors: [0x3a2a50, 0x1a1028], size: 1.2 });
-  if (kind === 1) { c.A.g.visible = false; emit('magic', chest(c.A), 30, { colors: [0xb57bff, 0x6a3fa0] }); await sleep(.5); c.A.offX = pX(c.B) - c.A.baseX + c.dir * 1.1; c.A.g.visible = true; emit('magic', chest(c.A), 30, { colors: [0xb57bff, 0x6a3fa0] }); }
-  if (kind === 2) { const d = addMesh(new THREE.CircleGeometry(1.4, 32), new THREE.MeshBasicMaterial({ color: 0x05020a }), V(0, 5.2, -6)); const ring = addMesh(new THREE.RingGeometry(1.4, 2.1, 32), fxMat(hot(0xfff0c8, 2.2), .9), V(0, 5.2, -6.01)); await sleep(.9); disposeObj(d); disposeObj(ring); }
-  if (kind === 3) { const k = addMesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ map: neonTex('SENSEI'), color: hot(0xc08bff, 2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), V(pX(c.A) - c.dir * .8, 2.4, -1.5)); await sleep(.9); disposeObj(k); }
-  await sleep(.6); bars(false);
+  CUT.skip = false; $('skipBtn').classList.remove('hide');
+  if (kind === 1) { c.A.g.visible = false; emit('magic', chest(c.A), 30, { colors: [0xb57bff, 0x6a3fa0] }); await cutWait(.5); c.A.offX = pX(c.B) - c.A.baseX + c.dir * 1.1; c.A.g.visible = true; emit('magic', chest(c.A), 30, { colors: [0xb57bff, 0x6a3fa0] }); }
+  if (kind === 2) { const d = addMesh(new THREE.CircleGeometry(1.4, 32), new THREE.MeshBasicMaterial({ color: 0x05020a }), V(0, 5.2, -6)); const ring = addMesh(new THREE.RingGeometry(1.4, 2.1, 32), fxMat(hot(0xfff0c8, 2.2), .9), V(0, 5.2, -6.01)); await cutWait(.9); disposeObj(d); disposeObj(ring); }
+  if (kind === 3) { const k = addMesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ map: neonTex('SENSEI'), color: hot(0xc08bff, 2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), V(pX(c.A) - c.dir * .8, 2.4, -1.5)); await cutWait(.9); disposeObj(k); }
+  $('skipBtn').classList.remove('hide'); await cutWait(.6); $('skipBtn').classList.add('hide'); bars(false);
   if (kind === 1) { await shadowStrike(c); c.A.offX = 0; } else await shadowStrike(c);
 }
 MOVE_FX.shadow = [0, 1, 2, 3].map(k => c => secretScene(c, k));
@@ -6270,7 +6286,7 @@ duel = function (pc, oc, flip) {
   return _duel(pc, oc, flip);
 };
 const _canPlay = canPlay;
-canPlay = o => _canPlay(o) && !(o.card.el === 'shadow' && shadowUsed);
+canPlay = o => _canPlay(o) && !(o.card.el === 'shadow' && shadowUsed && hand.some(h => h !== o && h.card.el !== 'shadow' && _canPlay(h))); // never leaves you with no playable card
 const _play = play;
 play = function (i) { const o = hand[i]; const r = _play(i); if (o && o.card.el === 'shadow' && state !== 'pick') shadowUsed = true; return r; };
 // how to find them
@@ -6496,10 +6512,12 @@ function openSelect() {
   if (drifting) return;
   state = 'menu'; hideScreens(); hudEl.style.visibility = bottomEl.style.visibility = 'hidden';
   if (!SEL || SEL.used) {
-    const roster = selRoster(), tmp = makePenguin(); tmp.rotY = 0;
-    const shots = roster.map(o => { setLook(tmp, o.look); setBelt(tmp, o.belt); tmp.act = null; animPenguin(tmp, 1 / 60); return snapPortrait(tmp, 'smug'); });
-    disposeObj(tmp.g); scene.remove(tmp.blob);
-    SEL = { roster, shots, i: 0, used: false, stage: SEL ? SEL.stage : 'random' };
+    const roster = selRoster(); SEL = { roster, shots: roster.map(() => ''), i: 0, used: false, stage: SEL ? SEL.stage : 'random' };
+    const S0 = SEL, tmp = makePenguin(); tmp.rotY = 0; tmp.g.visible = false; let k = 0;
+    const next = () => { if (SEL !== S0 || k >= roster.length) { disposeObj(tmp.g); scene.remove(tmp.blob); return; } // portraits fill in one per frame, so the screen opens at once
+      const o = roster[k]; tmp.g.visible = true; setLook(tmp, o.look); setBelt(tmp, o.belt); tmp.act = null; animPenguin(tmp, 1 / 60); S0.shots[k] = snapPortrait(tmp, 'smug'); tmp.g.visible = false;
+      const img = document.querySelector(`#selOv .cell[data-v="${k}"] img`); if (img) img.src = S0.shots[k]; k++; setTimeout(next, 16); };
+    setTimeout(next, 30);
   }
   camTo(V(0, 1.45, 5.6), V(0, 1.15, 0), .6);
   selPick(SEL.i);
@@ -6516,7 +6534,7 @@ function selRender() {
     <div class="selwrap">
       <div class="pinfo"><div class="ptag">1P · ${S.clan ? CLANS[S.clan].clan : 'Street fighter'}</div><div class="pname">YOU</div>${chip(S.belt)}
         ${[['WINS', clamp(S.stats.wins / 50, .05, 1)], ['BELT', (S.belt + 1) / 9], ['DECK', clamp(Object.keys(S.coll).length / 60, .05, 1)]].map(bar).join('')}</div>
-      <div class="mid"><div class="grid">${SEL.roster.map((r, i) => `<button class="cell ${i === SEL.i ? 'on' : ''}" data-a="selpick" data-v="${i}" aria-label="${r.name}"><img src="${SEL.shots[i]}" alt=""><span class="el">${DOJO_EMO[r.dojoStyle]}</span>${i === SEL.i ? '<span class="p1">2P</span>' : ''}</button>`).join('')}
+      <div class="mid"><div class="grid">${SEL.roster.map((r, i) => `<button class="cell ${i === SEL.i ? 'on' : ''}" data-a="selpick" data-v="${i}" aria-label="${r.name}"><img src="${SEL.shots[i] || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='}" alt=""><span class="el">${DOJO_EMO[r.dojoStyle]}</span>${i === SEL.i ? '<span class="p1">2P</span>' : ''}</button>`).join('')}
         <button class="cell rnd" data-a="selpick" data-v="-1">?</button></div>
         <div class="stages">${[['random', '🎲 Random'], ['home', S.clan ? '🏯 Home dojo' : '🏯 Dojo'], ...STAGES.map(s => [s, DOJOS[s].name])].map(([k, n]) => `<button class="btn chip ${SEL.stage === k ? 'sel' : ''}" data-a="selstage" data-v="${k}">${n}</button>`).join('')}</div>
         <div class="gobtns"><button class="btn" data-a="menu">◀ Back</button><button class="btn big" data-a="selgo">FIGHT ▶</button></div></div>
@@ -6678,7 +6696,7 @@ function enterHub() {
   HUB.tx = HUB.tz = null; HUB.near = null;
   camAnim = null; CAMS.pos.set(0, 8.4, 9.6); camLook.set(0, .2, -1.4);
   if (dojo.locks) for (const [d, m] of Object.entries(dojo.locks)) m.visible = dojoStatus(d).s === 'lock';
-  if (!HUB.npcs.length) for (let i = 0; i < 3; i++) { const n = makePenguin(), d = pick(['fire', 'water', 'snow', 'classic']); setLook(n, randomFighter(d)); setBelt(n, Math.floor(rnd(0, 7)));
+  if (!HUB.npcs.length) for (let i = 0; i < (perf.lite ? 1 : 3); i++) { /* fewer people on low graphics */ const n = makePenguin(), d = pick(['fire', 'water', 'snow', 'classic']); setLook(n, randomFighter(d)); setBelt(n, Math.floor(rnd(0, 7)));
     HUB.npcs.push({ p: n, d, name: pick(DOJO_STYLE[d].names), x: rnd(-4, 4), z: rnd(-2.5, 2), t: rnd(1, 4), tx: null, tz: null, mode: 'idle' }); }
   for (const n of HUB.npcs) { n.p.g.visible = n.p.blob.visible = true; n.p.baseX = n.x; n.p.baseZ = n.z; }
   $('hubUI').classList.remove('hide'); hubPrompt(null, true);
@@ -7391,6 +7409,134 @@ try { renderer.compile(scene, camera); } catch (e) {}
 if (window.__fast) goMenu(); else showTitle();
 tick();
 setTimeout(() => showLoading(false), window.__fast ? 0 : 400);
+
+// ---------- polish: balance rules, save codes, feedback, low graphics, story intro, and the tutorial match ----------
+
+// BALANCE: the bonuses on one card (combo, dojo, Sensei's blessing, storm, power cards, soaked) add up to at most +4 / -4,
+// a combo bonus still helps in a "lower number wins" round, and a card's number never drops below 1
+const _effCard = effCard;
+effCard = function (c, side) {
+  const r = _effCard(c, side);
+  let mod = r.num - c.num;
+  if (side === 'p' && eff.low && eff.combo) mod -= 2 * eff.combo; // the +3 turns into -3 when lower wins
+  r.num = Math.max(1, c.num + clamp(mod, -4, 4));
+  return r;
+};
+
+// SAVE CODES: copy your save as a code, load a code, or restore the automatic backup (in Settings)
+function saveCode() { const j = JSON.stringify(S), b = btoa(unescape(encodeURIComponent(j))); return `EFC1.${b}.${(strHash(j) % 46656).toString(36)}`; }
+function readCode(code) {
+  const m = /^EFC1\.([A-Za-z0-9+/=]+)\.([0-9a-z]+)$/.exec(code.trim().replace(/\s+/g, '')); if (!m) return null;
+  try { const j = decodeURIComponent(escape(atob(m[1]))); if ((strHash(j) % 46656).toString(36) !== m[2]) return null; const s = JSON.parse(j); return s && s.v === 1 ? s : null; } catch (e) { return null; }
+}
+function loadSave(s) { S = s; save(); try { localStorage.setItem(SAVE_KEY + '_backup', JSON.stringify(s)); } catch (e) {} location.reload(); }
+const _openSettings = openSettings;
+openSettings = function (fromPause) {
+  _openSettings(fromPause);
+  const box = $('setBox'), done = box.querySelector('.btn.big');
+  done.insertAdjacentHTML('beforebegin', `<h3>Save backup</h3>
+    <p class="hint">Your progress is saved in this browser and backed up automatically. Copy a save code to keep it safe or move it to another device.</p>
+    <div class="row"><button class="btn" id="svCopy">📋 Copy save code</button><button class="btn" id="svLoad">📥 Load a save code</button><button class="btn" id="svBack">↩️ Restore backup</button></div>
+    <div id="svArea"></div>`);
+  const area = $('svArea');
+  $('svCopy').onclick = () => { const c = saveCode(); area.innerHTML = `<textarea class="svtext" readonly>${c}</textarea><p class="hint" id="svMsg">Select all and copy this code.</p>`;
+    const t = area.querySelector('textarea'); t.select(); try { navigator.clipboard.writeText(c).then(() => { $('svMsg').textContent = '✅ Copied to your clipboard.'; }, () => {}); } catch (e) {} SND.play('chime', 84, .12); };
+  $('svLoad').onclick = () => { area.innerHTML = `<textarea class="svtext" id="svIn" placeholder="Paste a save code here (starts with EFC1.)"></textarea><div class="row"><button class="btn" id="svGo">Load this code</button></div><p class="hint" id="svMsg"></p>`;
+    $('svGo').onclick = () => { const s = readCode($('svIn').value); if (!s) { $('svMsg').textContent = '❌ That code is not valid. Check that you copied all of it.'; SND.play('buzz'); return; }
+      area.querySelector('.row').innerHTML = `<b style="color:var(--yel)">This replaces your current progress.</b> <button class="btn boss" id="svYes">Yes, load it</button><button class="btn" id="svNo">Cancel</button>`;
+      $('svYes').onclick = () => loadSave(s); $('svNo').onclick = () => { area.innerHTML = ''; }; }; };
+  $('svBack').onclick = () => { let b = null; try { b = JSON.parse(localStorage.getItem(SAVE_KEY + '_backup')); } catch (e) {}
+    if (!b || b.v !== 1) { area.innerHTML = '<p class="hint">No backup yet: one is made automatically as you play.</p>'; return; }
+    area.innerHTML = `<p class="hint">Backup: ${BELTS[b.belt][0]} Belt, ${b.stats.wins} wins.</p><div class="row"><button class="btn boss" id="svYes">Restore this backup</button><button class="btn" id="svNo">Cancel</button></div>`;
+    $('svYes').onclick = () => loadSave(b); $('svNo').onclick = () => { area.innerHTML = ''; }; };
+};
+
+// FEEDBACK: every button clicks and presses in, not just menu buttons
+document.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b && !b.disabled && !b.dataset.a) { SND.init(); SND.play('click'); } }, true);
+
+// LOW GRAPHICS: no screen filters, fewer extras in the lobby
+const _applyRetro = applyRetro;
+applyRetro = function () { _applyRetro(); if (perf.lite) { retroPass.enabled = false; crtPass.enabled = false; } };
+const _applyPerf = applyPerf;
+applyPerf = function () { _applyPerf(); applyRetro(); };
+
+// STORY: what Element Fight Club is, shown once before you make your fighter
+function showStory(next) {
+  const ov = document.createElement('div'); ov.className = 'overlay'; ov.id = 'storyOv';
+  ov.innerHTML = `<div class="box"><h1>Welcome to the Club</h1>
+    <p>Under the neon of Tokyo, past the vending machines and down a stairwell nobody talks about, there's a gym with paper walls and a cat on the mat.</p>
+    <p>This is <b>Element Fight Club</b>: an underground card-fighting league where fighters from rival dojos battle with fire, water and snow.</p>
+    <p>Earn your belts at your home dojo, beat the masters of the other two, and face Sensei to become <b>Grandmaster</b>.</p>
+    <button class="btn big" id="storyGo">Make your fighter ▶</button></div>`;
+  document.body.appendChild(ov); SND.play('gong');
+  $('storyGo').onclick = () => { ov.remove(); S.storySeen = 1; save(); next(); };
+}
+const _leaveTitle = leaveTitle;
+leaveTitle = function () { if (state === 'title' && !S.look && !S.storySeen) { SND.init(); SND.play('slam'); for (const p of titlePengs) { disposeObj(p.g); scene.remove(p.blob); } titlePengs = []; state = 'menu'; $('titleOv').classList.add('hide'); return showStory(() => openCreator(true)); } return _leaveTitle(); };
+
+// TUTORIAL: a short, skippable guided match that teaches one rule at a time (no rewards, no stats)
+const TUT = { on: false, i: 0 };
+const TUT_ROUNDS = [
+  { t: 'ELEMENTS', d: '🔥 Fire beats ❄️ Snow. ❄️ Snow beats 💧 Water. 💧 Water beats 🔥 Fire. Your rival is playing ❄️, so play your glowing 🔥 card.', me: { el: 'fire', num: 3, c: 0 }, them: { el: 'snow', num: 10, c: 3 } },
+  { t: 'NUMBERS', d: 'When both cards are the same element, the higher number wins. Play your 💧 9 against their 💧 5.', me: { el: 'water', num: 9, c: 1 }, them: { el: 'water', num: 5, c: 4 } },
+  { t: 'POWER CARDS', d: 'A glowing number means a power card. Win with this one and your rival gets −2 on their next card. Play it!', me: { el: 'snow', num: 6, c: 2, p: 'minus', pa: '' }, them: { el: 'water', num: 4, c: 5 } },
+  { t: 'FLIP CARD', d: 'Once per match you can flip the rules: tap FLIP (or press ↓), and the losing element wins this round. Tap FLIP, then play your 💧 card against their ❄️.', me: { el: 'water', num: 5, c: 3 }, them: { el: 'snow', num: 6, c: 0 }, flip: true },
+];
+const TUT_PAGES = [
+  ['SETS & COLORS', 'Every card you win is kept. Win the match by collecting a set: 3 cards of one element in 3 different colors, or one 🔥, one 💧 and one ❄️ in 3 different colors. Your won cards show at the top left.'],
+  ['DOJO BONUS', 'Each dojo boosts its element by +1: 🔥 in the Fire Dojo, 💧 in the Water Dojo, ❄️ in the Snow Dojo. In Sensei\'s Temple a random element gets +2 every round.'],
+  ['COMBOS', 'Win 3 rounds in a row with the same element for a combo: your next card gets +3 and you peek at one of your rival\'s cards. Watch the combo dots under the timer.'],
+];
+function tutCoach(title, text, btn) {
+  let el = $('coach'); if (!el) { el = document.createElement('div'); el.id = 'coach'; document.body.appendChild(el); }
+  el.innerHTML = `<div class="coachk">TUTORIAL ${btn ? '' : `${TUT.i + 1}/${TUT_ROUNDS.length}`}</div><b>${title}</b><p>${text}</p><div class="row">${btn ? `<button class="btn big" id="tutNext">${btn}</button>` : ''}<button class="btn" id="tutSkip">Skip tutorial</button></div>`;
+  el.classList.remove('hide'); $('tutSkip').onclick = () => tutFinish(true); if (btn) $('tutNext').onclick = () => tutPage(TUT.page + 1);
+}
+function startTutorial() {
+  TUT.on = true; TUT.i = 0; TUT.page = -1;
+  const o = makeOpp(0); o.name = 'Coach Kenta'; o.look = { ...randomFighter('classic'), arch: 'cool', top: 'gi', bottom: 'gipants', jacket: null, acc: [] }; o.chosen = true; o.hasFlip = false; o.power = 0; nextOpp = o;
+  startMatch('normal', null, { dojo: 'classic' });
+}
+function tutRound() {
+  const R = TUT_ROUNDS[TUT.i]; if (!R) { state = 'event'; return tutPage(0); }
+  const me = { ...R.me, r: rarityOfNum(R.me.num), m: 0 }; me.m = moveFor(me); me.id = cardId(me);
+  const them = { ...R.them, r: rarityOfNum(R.them.num), m: 0 }; them.m = moveFor(them); them.id = cardId(them);
+  TUT.card = hand[Math.min(2, hand.length - 1)]; setCardFace(TUT.card, me); TUT.card.lit = true;
+  if (oppHand[0]) setCardFace(oppHand[0], them);
+  if (R.flip) { flipUsed = false; flipArmed = false; flipEl.classList.remove('hide'); updateFlipUI(); }
+  selIdx = hand.indexOf(TUT.card); refreshCardStatus();
+  tutCoach(R.t, R.d);
+}
+function tutPage(k) { TUT.page = k; const P = TUT_PAGES[k]; if (!P) return tutFinish(false); tutCoach(P[0], P[1], k === TUT_PAGES.length - 1 ? 'Finish ▶' : 'Next ▶'); }
+function tutFinish(skipped) {
+  TUT.on = false; const c = $('coach'); if (c) c.classList.add('hide'); S.tutDone = 1; save();
+  goMenu(); toastMsg('🥋', skipped ? 'TUTORIAL SKIPPED' : 'TUTORIAL COMPLETE!', skipped ? 'Replay it any time from How to Play' : 'You know the rules. Go win some belts!');
+}
+const _enterPick = enterPick;
+enterPick = function () { _enterPick(); if (TUT.on) tutRound(); };
+const _aiPick = aiPick;
+aiPick = function (pc) { return TUT.on ? { i: 0, flip: false } : _aiPick(pc); };
+const _canPlay2 = canPlay;
+canPlay = o => TUT.on && state === 'pick' ? o === TUT.card && (!TUT_ROUNDS[TUT.i] || !TUT_ROUNDS[TUT.i].flip || flipArmed) : _canPlay2(o);
+const _autoPlay = autoPlay;
+autoPlay = function () { if (TUT.on) { pickLeft = PICK_TIME; return; } return _autoPlay(); };
+const _checkEnd = checkEnd;
+checkEnd = function () { if (TUT.on) return false; return _checkEnd(); };
+const _play2 = play;
+play = function (i) {
+  if (TUT.on && state === 'pick' && hand[i] !== TUT.card) { SND.play('buzz'); hand[i].shake = .4; return; }
+  if (TUT.on && state === 'pick' && TUT_ROUNDS[TUT.i] && TUT_ROUNDS[TUT.i].flip && !flipArmed) { SND.play('buzz'); showMsg('Tap FLIP first!', '#ffe600', 'Then play your 💧 card'); return; }
+  const was = state; _play2(i); if (TUT.on && was === 'pick' && state !== 'pick') { TUT.i++; const c = $('coach'); if (c) c.classList.add('hide'); }
+};
+const _end = end;
+end = function (outcome, reason) { if (TUT.on) return tutFinish(true); return _end(outcome, reason); }; // quitting the tutorial never counts as a loss
+const _goMenu = goMenu;
+goMenu = function () { if (TUT.on) { TUT.on = false; const c = $('coach'); if (c) c.classList.add('hide'); } return _goMenu(); };
+// new players get the tutorial after choosing their home dojo; anyone can replay it from How to Play
+const _joinClan = joinClan;
+joinClan = function (d) { _joinClan(d); if (!S.tutDone) setTimeout(startTutorial, 400); };
+document.querySelector('#rulesOv .box ul').insertAdjacentHTML('beforebegin', '<div class="row"><button class="btn big" id="tutBtn">▶ Play the tutorial</button></div>');
+$('tutBtn').onclick = () => { $('rulesOv').classList.add('hide'); startTutorial(); };
 </script>
 </body>
 </html>

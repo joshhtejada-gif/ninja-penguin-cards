@@ -315,7 +315,7 @@ function beginRound() {
   eff = effNext; effNext = newEff();
   hand.forEach(o => { o.frozen = false; o.snowed = false; o.card.soaked = false; });
   if (dojoId === 'sensei') eff.bonusEl = pick(ELEMENTS);
-  if (comboBonus) { eff.pMod += 3; revealOne = true; comboBonus = false; }
+  if (comboBonus) { eff.pMod += 3; eff.combo = 3; revealOne = true; comboBonus = false; }
   trick = boss ? (boss.trick === 'all' ? pick(Object.keys(TRICK_NAMES)) : boss.trick) : null;
   const all = boss && boss.trick === 'all', steps = [];
   if (all) steps.push(done => { SND.play('zap'); showMsg(`Grandmaster uses ${TRICK_NAMES[trick]}!`, '#ffd76a', TRICK_DESC[trick]); schedule(1.5, () => { msgEl.classList.remove('show'); done(); }); });
@@ -727,7 +727,8 @@ function bigMoment(title, sub, unl, color, done) {
   ov.classList.remove('hide'); playerPeng.cheer = 3; SND.play('belt');
   const at = new THREE.Vector3(playerPeng.baseX, 1.8, 0);
   for (const t of [0, .4, .8, 1.2]) schedule(t, () => burst(at, 60, [0xffd76a, 0xffffff, new THREE.Color(color).getHex()], { speed: 3.5, size: .06, life: 1.6, grav: 3, up: 3 }));
-  schedule(4, () => { ov.classList.add('hide'); done(); });
+  let fin = false; const finish = () => { if (fin) return; fin = true; ov.classList.add('hide'); ov.onclick = null; done(); }; ov.onclick = finish; // tap to skip
+  schedule(4, finish);
 }
 function rivalBeltMoment(d, done) { const r = S.rivals[d].belt; bigMoment(`${CLANS[d].emblem} ${RIVAL_RANKS[r][0].toUpperCase()} BELT!`, `in the ${CLANS[d].name}`, r >= 3 ? [`👑 Challenge ${MASTERS[d].name}`] : [], CLANS[d].color, done); }
 function dojoMasterMoment(d, done) { bigMoment(`👑 MASTER OF THE ${CLANS[d].name.toUpperCase()}`, `You defeated ${MASTERS[d].name}`, [`${CLANS[d].emblem} ${CLANS[d].clan} emblem`, `👘 ${OUTFITS.find(o => o.id === CLANS[d].outfit).name}`, `🃏 ${MOVES[d][5][0]} card`], CLANS[d].color, done); }
@@ -749,7 +750,8 @@ function beltMoment(b, done) {
   const at = new THREE.Vector3(playerPeng.baseX, 1.8, 0);
   for (const t of [0, .5, 1]) schedule(t, () => burst(at, 50, [BELTS[b][1], 0xffd76a, 0xffffff], { speed: 3, size: .06, life: 1.5, grav: 3, up: 3 }));
   updateHUD();
-  schedule(3.6, () => { ov.classList.add('hide'); done(); });
+  let fin = false; const finish = () => { if (fin) return; fin = true; ov.classList.add('hide'); ov.onclick = null; done(); }; ov.onclick = finish; // tap to skip
+  schedule(3.6, finish);
 }
 function masterMoment(done) {
   const ov = document.getElementById('beltOv');

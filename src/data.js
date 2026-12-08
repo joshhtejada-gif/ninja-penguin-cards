@@ -215,7 +215,9 @@ function freshSave() {
 }
 let S;
 let welcomeBack = 0;
-try { S = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) {}
+try { S = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { S = null; }
+// a damaged save falls back to the automatic backup
+if (!S || S.v !== 1) { try { const b = JSON.parse(localStorage.getItem(SAVE_KEY + '_backup')); if (b && b.v === 1) S = b; } catch (e) {} }
 if (!S || S.v !== 1) {
   S = freshSave();
   // carry over belts from the older version of the game, plus a pack for every belt already earned
@@ -246,7 +248,7 @@ for (const d of ELEMENTS) S.rivals[d] = Object.assign({ belt: 0, wins: 0, master
 const fresh = freshSave();
 S.stats = Object.assign(fresh.stats, S.stats || {});
 for (const k of ['played', 'dojo']) S.stats[k] = Object.assign(fresh.stats[k], S.stats[k] || {});
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+function save() { try { const s = JSON.stringify(S); localStorage.setItem(SAVE_KEY, s); if (Date.now() - (save.last || 0) > 30000) { localStorage.setItem(SAVE_KEY + '_backup', s); save.last = Date.now(); } } catch (e) {} } // keeps a backup copy at most every 30 s
 save();
 
 const unlocked = x => x.sensei ? S.master : x.belt <= S.belt;

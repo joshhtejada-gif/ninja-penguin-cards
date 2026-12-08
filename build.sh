@@ -2,7 +2,7 @@
 # Builds index.html from the parts in src/ (in this order).
 cd "$(dirname "$0")"
 cat src/head.html src/data.js src/audio.js src/util.js src/render.js src/dojos_a.js src/dojos_b.js src/arenas.js src/anim.js src/fighter.js models/fighters.js src/model.js src/body.js src/clothes.js src/stances.js src/effects.js src/moves.js src/cutscene.js src/moves2.js \
-    src/art.js src/cards.js src/game.js src/polish.js src/arch.js src/secret.js src/creator.js src/tokyo.js src/mag.js src/hub.js src/ui.js > index.html
+    src/art.js src/cards.js src/game.js src/polish.js src/arch.js src/secret.js src/creator.js src/tokyo.js src/mag.js src/hub.js src/ui.js src/polish2.js src/tail.html > index.html
 # inline the project fonts (fonts/*.woff2) so they work offline and inside a single file
 python3 - <<'PY'
 import base64, os

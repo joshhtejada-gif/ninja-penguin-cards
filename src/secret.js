@@ -19,10 +19,11 @@ async function secretScene(c, kind) {
   DIM.target = .95; bars(true); SND.play('ultimate'); setFace(c.A, 'intense', 3); aura(c.A, 'shadow', 1.4);
   slam(SECRET_NAMES[kind].toUpperCase(), '#c08bff'); SND.play('slam'); VOICE.say(SECRET_NAMES[kind].toUpperCase() + '!', { pitch: .1, rate: .85, boom: 1.4 }); camShake(.4);
   if (kind === 0) for (let i = 0; i < 3; i++) emit('smoke', V(pX(c.A) + c.dir * (i + 1) * .6, 1, rnd(-.5, .5)), 20, { colors: [0x3a2a50, 0x1a1028], size: 1.2 });
-  if (kind === 1) { c.A.g.visible = false; emit('magic', chest(c.A), 30, { colors: [0xb57bff, 0x6a3fa0] }); await sleep(.5); c.A.offX = pX(c.B) - c.A.baseX + c.dir * 1.1; c.A.g.visible = true; emit('magic', chest(c.A), 30, { colors: [0xb57bff, 0x6a3fa0] }); }
-  if (kind === 2) { const d = addMesh(new THREE.CircleGeometry(1.4, 32), new THREE.MeshBasicMaterial({ color: 0x05020a }), V(0, 5.2, -6)); const ring = addMesh(new THREE.RingGeometry(1.4, 2.1, 32), fxMat(hot(0xfff0c8, 2.2), .9), V(0, 5.2, -6.01)); await sleep(.9); disposeObj(d); disposeObj(ring); }
-  if (kind === 3) { const k = addMesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ map: neonTex('SENSEI'), color: hot(0xc08bff, 2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), V(pX(c.A) - c.dir * .8, 2.4, -1.5)); await sleep(.9); disposeObj(k); }
-  await sleep(.6); bars(false);
+  CUT.skip = false; $('skipBtn').classList.remove('hide');
+  if (kind === 1) { c.A.g.visible = false; emit('magic', chest(c.A), 30, { colors: [0xb57bff, 0x6a3fa0] }); await cutWait(.5); c.A.offX = pX(c.B) - c.A.baseX + c.dir * 1.1; c.A.g.visible = true; emit('magic', chest(c.A), 30, { colors: [0xb57bff, 0x6a3fa0] }); }
+  if (kind === 2) { const d = addMesh(new THREE.CircleGeometry(1.4, 32), new THREE.MeshBasicMaterial({ color: 0x05020a }), V(0, 5.2, -6)); const ring = addMesh(new THREE.RingGeometry(1.4, 2.1, 32), fxMat(hot(0xfff0c8, 2.2), .9), V(0, 5.2, -6.01)); await cutWait(.9); disposeObj(d); disposeObj(ring); }
+  if (kind === 3) { const k = addMesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ map: neonTex('SENSEI'), color: hot(0xc08bff, 2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), V(pX(c.A) - c.dir * .8, 2.4, -1.5)); await cutWait(.9); disposeObj(k); }
+  $('skipBtn').classList.remove('hide'); await cutWait(.6); $('skipBtn').classList.add('hide'); bars(false);
   if (kind === 1) { await shadowStrike(c); c.A.offX = 0; } else await shadowStrike(c);
 }
 MOVE_FX.shadow = [0, 1, 2, 3].map(k => c => secretScene(c, k));
@@ -35,7 +36,7 @@ duel = function (pc, oc, flip) {
   return _duel(pc, oc, flip);
 };
 const _canPlay = canPlay;
-canPlay = o => _canPlay(o) && !(o.card.el === 'shadow' && shadowUsed);
+canPlay = o => _canPlay(o) && !(o.card.el === 'shadow' && shadowUsed && hand.some(h => h !== o && h.card.el !== 'shadow' && _canPlay(h))); // never leaves you with no playable card
 const _play = play;
 play = function (i) { const o = hand[i]; const r = _play(i); if (o && o.card.el === 'shadow' && state !== 'pick') shadowUsed = true; return r; };
 // how to find them

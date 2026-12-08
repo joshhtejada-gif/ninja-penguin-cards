@@ -167,5 +167,5 @@ function animPenguin(p, dt) {
 }
 function disposeObj(o) {
   if (o.parent) o.parent.remove(o);
-  o.traverse(m => { if (m.userData.outline) return; if (m.geometry) m.geometry.dispose(); if (m.material && !Array.isArray(m.material)) m.material.dispose(); });
+  o.traverse(m => { if (m.userData.outline) return; if (m.geometry && !m.geometry.userData.keep) m.geometry.dispose(); if (m.material && !Array.isArray(m.material)) m.material.dispose(); });
 }
