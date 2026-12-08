@@ -2,7 +2,7 @@
 // ---------- card faces ----------
 // rarity is the frame (plain, silver, gold, glowing, rainbow); the set colour is the gem and the band
 const FRAME = [['#efe6cf', '#b9a982'], ['#f7f9fb', '#8e98a6'], ['#fff1a8', '#c98a00'], ['#efd4ff', '#7a2ad8'], null];
-const FRAME_GLOW = [null, '#dfe6ee', '#ffc93a', '#b070ff', '#ffffff'];
+const FRAME_GLOW = [null, '#dfe6ee', '#ffc93a', '#b070ff', '#ffffff', '#ff5bd8'];
 function cardCanvas(card) {
   const R = RARITY[card.r], col = COLORS[card.c] || COLORS[0];
   const c = document.createElement('canvas');
@@ -10,10 +10,11 @@ function cardCanvas(card) {
   const g = c.getContext('2d');
   rr(g, 0, 0, CW, CH, 26);
   let gr;
-  if (card.r === 4) { gr = g.createLinearGradient(0, 0, CW, CH); ['#ff5b5b', '#ffd23a', '#4ade80', '#3abaff', '#a24bff', '#ff5bd8'].forEach((h, i) => gr.addColorStop(i / 5, h)); }
+  if (card.r >= 4) { gr = g.createLinearGradient(0, 0, CW, CH); ['#ff5b5b', '#ffd23a', '#4ade80', '#3abaff', '#a24bff', '#ff5bd8'].forEach((h, i) => gr.addColorStop(i / 5, h)); }
   else { gr = g.createLinearGradient(0, 0, CW, CH); gr.addColorStop(0, FRAME[card.r][0]); gr.addColorStop(.5, FRAME[card.r][1]); gr.addColorStop(1, FRAME[card.r][0]); }
   g.fillStyle = gr; g.fill();
   if (card.r >= 1) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; rr(g, 6, 6, CW - 12, CH - 12, 22); g.stroke(); }
+  if (card.r === 5) { g.strokeStyle = '#120818'; g.lineWidth = 7; rr(g, 9, 9, CW - 18, CH - 18, 20); g.stroke(); } // secret: rainbow edge around a black frame
   g.save();
   rr(g, 12, 12, CW - 24, CH - 24, 18); g.clip();
   g.drawImage(art(card.el, card.m, card.r), 0, 0);
@@ -53,7 +54,7 @@ function cardCanvas(card) {
     g.font = '26px ' + emo; g.fillStyle = '#fff'; g.fillText(POWERS[card.p].ico, 52, 181);
   }
   g.fillStyle = 'rgba(14,11,11,.92)'; rr(g, 24, CH - 80, CW - 48, 54, 10); g.fill(); g.strokeStyle = '#d6a43a'; g.lineWidth = 2; rr(g, 27, CH - 77, CW - 54, 48, 8); g.stroke();
-  g.fillStyle = '#ffe600'; g.font = '400 23px "Dela Gothic One","Hiragino Kaku Gothic StdN","Arial Black",sans-serif'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#000'; g.strokeText(MOVES[card.el][card.m][0], CW / 2, CH - 60);
+  g.fillStyle = '#ffe600'; g.font = '400 23px "Dela Gothic One","Hiragino Kaku Gothic StdN","Arial Black",sans-serif'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#000'; { let fz = 23; while (g.measureText(MOVES[card.el][card.m][0]).width > CW - 70 && fz > 13) g.font = `400 ${--fz}px "Dela Gothic One","Hiragino Kaku Gothic StdN","Arial Black",sans-serif`; } g.strokeText(MOVES[card.el][card.m][0], CW / 2, CH - 60);
   g.fillText(MOVES[card.el][card.m][0], CW / 2, CH - 60);
   const sub = card.p ? `${R.name.toUpperCase()} · ${POWERS[card.p].short(card.pa)}` : `${R.name.toUpperCase()} · ${col.name.toUpperCase()}`;
   g.fillStyle = card.p ? '#7ffcff' : card.r === 0 ? '#ddd' : FRAME_GLOW[card.r] === '#ffffff' ? '#ffd76a' : FRAME_GLOW[card.r];

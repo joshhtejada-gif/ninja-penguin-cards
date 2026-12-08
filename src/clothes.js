@@ -311,7 +311,7 @@ const BOSS_LOOKS = {
   ryuu: HB('watermaster', { arch: 'cool', hair: 'longstraight', hairC: 0x1a3a8a, hairMode: 'dyed', hairC2: 0x4fd8ff, build: 'tall', aura: 0x4fd8ff, skin: SKIN_TONES[2] }),
   frost: HB('snowmaster', { arch: 'villain', hair: 'curlybun', hairC: 0xeeeef2, sex: 'f', build: 'short', eyewear: 'y2k', aura: 0xdff4ff, skin: SKIN_TONES[1] }),
 };
-for (const B of [...BOSSES, SENSEI, ...ELEMENTS.flatMap(d => RIVALS[d]), ...Object.values(MASTERS)]) if (BOSS_LOOKS[B.id]) B.look = BOSS_LOOKS[B.id];
+for (const B of [...BOSSES, SENSEI, ...ELEMENTS.flatMap(d => RIVALS[d]), ...Object.values(MASTERS)]) if (BOSS_LOOKS[B.id]) B.look = { ...BOSS_LOOKS[B.id], stance: { shadow: 'float', blaze: 'brawler', tide: 'pockets', frostbite: 'crane', mirror: 'boxer', storm: 'dance', phantom: 'float', grandmaster: 'master', sensei: 'master', magmar: 'horse', ryuu: 'master', frost: 'crane' }[B.id] || 'boxer' };
 
 // ---------- celebrations, loser reactions and the legendary pose ----------
 Object.assign(ACT_DUR, { backflip: 1.5, dance: 2.6, kata: 2.6, shrug: 2, flex: 2.2, spinpose: 2.2, crane: 2.4, legend: 2.6 });
@@ -351,7 +351,7 @@ function loserReact(p) {
 }
 // the player's fighter (from the character creator) with their headband colour and clan emblem
 function playerLook() {
-  return { ...defaultLook(), ...(S.look || {}), band: (BAND_COLORS.find(b => b.id === S.cust.band) || BAND_COLORS[0]).c, emblem: S.clan };
+  return { ...defaultLook(), ...(S.look || {}), stance: S.cust.stance || 'basic', band: (BAND_COLORS.find(b => b.id === S.cust.band) || BAND_COLORS[0]).c, emblem: S.clan };
 }
 
 // the two fighters

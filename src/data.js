@@ -39,11 +39,15 @@ function cardFromId(id) {
   const parts = id.split('.');
   if (parts.length === 3 || parts.length === 5) parts.splice(3, 0, String(strHash(id) % 6)); // older cards had no colour: give each a fixed one
   const [el, num, m, col, p, pa] = parts;
-  const c = { el, num: +num, m: +m, c: +col % 6, r: rarityOfNum(+num) };
+  const c = { el, num: +num, m: +m, c: +col % 6, r: el === 'shadow' ? 5 : rarityOfNum(+num) };
+  c.m = moveFor(c);
   if (p) { c.p = p; c.pa = pa; }
   c.id = cardId(c);
   return c;
 }
+// each card's attack comes from its rarity (rares sometimes get a fun extra); the legendary is always the signature (index 5)
+const MOVE_BY_R = [0, 1, 2, 3, 5];
+function moveFor(c) { if (c.el === 'shadow') return c.m; if (c.r === 2 && (c.m === 4 || c.m === 6)) return c.m; return MOVE_BY_R[c.r] ?? 0; }
 function addPower(c) {
   const p = pick(Object.keys(POWERS));
   c.p = p; c.pa = '';
@@ -61,7 +65,7 @@ function genCard({ el, w = BASE_W, power = 0, minR = 0, r, col } = {}) {
   el = el || pick(ELEMENTS);
   r = r ?? Math.max(minR, rollRarity(w));
   const R = RARITY[r];
-  const c = { el, r, num: R.lo + Math.floor(Math.random() * (R.hi - R.lo + 1)), m: Math.floor(Math.random() * 5), c: col ?? Math.floor(Math.random() * 6) };
+  const c = { el, r, num: R.lo + Math.floor(Math.random() * (R.hi - R.lo + 1)), m: r === 2 && Math.random() < .25 ? pick([4, 6]) : MOVE_BY_R[r], c: col ?? Math.floor(Math.random() * 6) };
   if (Math.random() < power) addPower(c);
   c.id = cardId(c);
   return c;
@@ -230,6 +234,12 @@ if (!S.colors) {
   const coll = {};
   for (const id in S.coll) { const nid = cardFromId(id).id; coll[nid] = (coll[nid] || 0) + S.coll[id]; }
   S.coll = coll; S.deck = S.deck.map(id => cardFromId(id).id); S.colors = 1;
+}
+// the new card set: every owned card converts to the attack for its element and rarity (counts merge)
+if (!S.cardsV2) {
+  const coll = {};
+  for (const id in S.coll) { const nid = cardFromId(id).id; coll[nid] = (coll[nid] || 0) + S.coll[id]; }
+  S.coll = coll; S.deck = S.deck.map(id => cardFromId(id).id); S.cardsV2 = 1;
 }
 S.rivals = S.rivals || {};
 for (const d of ELEMENTS) S.rivals[d] = Object.assign({ belt: 0, wins: 0, master: false }, S.rivals[d] || {});

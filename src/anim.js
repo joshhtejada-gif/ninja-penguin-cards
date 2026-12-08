@@ -83,7 +83,8 @@ function animPenguin(p, dt) {
   P.sq = 1 + br * .018; P.aL[2] = -.24 - br * .05; P.aR[2] = .24 + br * .05; P.hz = Math.sin(t * .7) * .04;
   if (p.human) { // relaxed arms; a bouncing fighting stance with fists up during a match
     P.aL[2] = -.1 - br * .03; P.aR[2] = .1 + br * .03; P.aL[3] = -.15; P.aR[3] = -.15; P.hz = Math.sin(t * .7) * .03;
-    if (typeof state !== 'undefined' && (state === 'pick' || state === 'reveal' || state === 'event' || state === 'intro' || state === 'vs') && !p.down) {
+    if (p.stancePreview > 0) p.stancePreview -= dt;
+    if (((typeof state !== 'undefined' && (state === 'pick' || state === 'reveal' || state === 'event' || state === 'intro' || state === 'vs')) || p.stancePreview > 0 || p.stanceAlways) && !p.down && !p.walk) {
       const b = Math.sin(t * 6.2), lead = p === playerPeng ? 1 : -1;
       P.y = -.035 + Math.abs(b) * .035; P.sq = 1 - Math.abs(b) * .012;
       P.aL = [-.55 + b * .04, .25, -.35, -1.95]; P.aR = [-.75 + b * .04, -.25, .35, -2.1];

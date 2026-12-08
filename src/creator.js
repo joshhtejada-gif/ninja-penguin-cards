@@ -110,7 +110,7 @@ function openCustom() {
 function custLook() { return S.look || (S.look = ensureLook()); }
 function renderCustom() {
   const L = custLook();
-  const tabs = [['outfits', '🔥 Outfits'], ...Object.entries(CLOTH_SLOTS).map(([k, [l]]) => [k, l]), ['acc', '⛓️ Extras'], ['band', '🎀 Headband'], ['celeb', '🎉 Victory']];
+  const tabs = [['outfits', '🔥 Outfits'], ...Object.entries(CLOTH_SLOTS).map(([k, [l]]) => [k, l]), ['acc', '⛓️ Extras'], ['band', '🎀 Headband'], ['stance', '🧍 Stance'], ['celeb', '🎉 Victory']];
   const lockTag = t => `<span class="lk">🔒</span><span class="lkt">${t}</span>`;
   let body = '';
   if (custTab === 'outfits') {
@@ -126,6 +126,9 @@ function renderCustom() {
   } else if (custTab === 'acc') {
     body = `<p class="hint">Wear as many as you like.</p><div class="sw">${Object.entries(ACCS).map(([id, d]) => { const ok = pieceUnlocked('acc', id), on = (L.acc || []).includes(id);
       return `<button class="it ${on ? 'sel' : ''} ${ok ? '' : 'locked'}" ${ok ? `data-a="acc" data-v="${id}"` : 'disabled'}><span class="ic">${d.ico}</span>${d.name}${ok ? '' : lockTag(`${BELTS[ACC_UNLOCK[id] ?? 8][0]} Belt`)}</button>`; }).join('')}</div>`;
+  } else if (custTab === 'stance') {
+    body = `<p class="hint">Your idle stance while picking cards. Rank up to unlock more.</p><div class="sw">${Object.entries(STANCES).map(([id, s]) => { const ok = stanceOK(id);
+      return `<button class="it wide ${(S.cust.stance || 'basic') === id ? 'sel' : ''} ${ok ? '' : 'locked'}" ${ok ? `data-a="stance" data-v="${id}"` : 'disabled'}><span class="ic">${s.ico}</span>${s.name}${ok ? '' : lockTag(stanceText(id))}</button>`; }).join('')}</div>`;
   } else if (custTab === 'band') {
     body = `<p class="hint">The headband shows when your headwear is set to Headband (✂️ Edit fighter → Head).</p><div class="sw">${BAND_COLORS.map(b => { const ok = unlocked(b);
       return `<div style="text-align:center"><button class="swc ${S.cust.band === b.id ? 'sel' : ''} ${ok ? '' : 'locked'}" style="background:${hex(b.c)}" ${ok ? `data-a="band" data-v="${b.id}"` : 'disabled'} title="${b.name}">${ok ? '' : '<span class="lk">🔒</span>'}</button><div class="lkt">${ok ? b.name : lockText(b)}</div></div>`; }).join('')}</div>`;
@@ -144,6 +147,7 @@ function custAction(a, v) {
   if (a === 'creator') { openCreator(false); return true; }
   if (a === 'ctab') { custTab = v; renderCustom(); return true; }
   if (a === 'piece') { const [slot, id] = v.split(':'); if (!id || pieceUnlocked(slot, id)) L[slot] = id || null; wearChanged('bounce'); return true; }
+  if (a === 'stance') { if (stanceOK(v)) S.cust.stance = v; save(); setLook(playerPeng, playerLook()); playerPeng.stancePreview = 4; renderCustom(); return true; }
   if (a === 'acc') { const s = new Set(L.acc || []); s.has(v) ? s.delete(v) : s.add(v); L.acc = [...s]; wearChanged('nod'); return true; }
   if (a === 'outfit') { const o = OUTFITS.find(x => x.id === v); if (o && outfitUnlocked(o)) wearOutfit(L, o); wearChanged('spinpose'); return true; }
   return false;

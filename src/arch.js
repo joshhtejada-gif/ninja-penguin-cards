@@ -74,6 +74,7 @@ Object.assign(ACTIONS, {
 // the idle stance gets a personality layer
 function archIdle(p, P, t) {
   const A = p.arch, b = Math.sin(t * 6.2);
+  if (p.stance && p.stance !== 'basic' && p.stance !== 'boxer') return; // a chosen stance keeps its own body language; the archetype shows in the face
   if (A === 'hothead') { const k = Math.abs(Math.sin(t * 9)); P.y += k * .05; P.aL[0] -= .1 * k; P.aR[0] -= .1 * Math.abs(Math.sin(t * 9 + 1)); P.lean += .1; }
   else if (A === 'cool') { P.lean -= .1; P.hy += .45; P.aL = [-.1, 0, -.1, -.4]; P.aR = [-.1, 0, .1, -.4]; P.y = 0; P.tilt = .05; }
   else if (A === 'showoff') { P.aL = [-.2, 0, -.9, -1.6]; P.hz += Math.sin(t * 1.3) * .08; P.tilt = -.06; }

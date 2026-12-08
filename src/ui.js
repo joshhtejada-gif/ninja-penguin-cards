@@ -169,6 +169,7 @@ function openPacks() {
   const kind = S.packs.shift(), P = PACKS[kind] || PACKS.bronze;
   const cards = [];
   for (let i = 0; i < P.size; i++) cards.push(genCard({ w: P.w, power: P.power, minR: P.guar && i === P.size - 1 ? P.guar : 0 }));
+  secretPackRoll(cards);
   cards.sort((a, b) => a.r - b.r || !!a.p - !!b.p);
   const isNew = cards.map(c => !S.coll[c.id]);
   cards.forEach(c => S.coll[c.id] = (S.coll[c.id] || 0) + 1);
@@ -230,6 +231,7 @@ function renderCards() {
   const total = Object.values(S.coll).reduce((s, v) => s + v, 0);
   const list = owned.filter(c => (fEl === 'all' || c.el === fEl) && (fR === 'all' || (fR === 'p' ? !!c.p : c.r === +fR)) && (fC === 'all' || c.c === +fC));
   const inDeck = countIds(S.deck), deck = cardsMode === 'deck';
+  const secretRow = `<h3>Secret cards</h3><div class="secrets">${[0, 1, 2, 3].map(m => { const c = secretCard(m), own = S.coll[c.id] > 0; return own ? `<button class="ci" data-a="${deck ? 'add' : 'noop'}" data-v="${c.id}"><img src="${cardImg(c)}" alt="${SECRET_NAMES[m]}"></button>` : `<div class="ci qq"><span>???</span></div>`; }).join('')}</div>`;
   const fb = (a, v, label, cur) => `<button class="btn ${cur === v ? 'sel' : ''}" data-a="${a}" data-v="${v}">${label}</button>`;
   const elc = ELEMENTS.map(e => `${EMOJI[e]} ${S.deck.filter(d => d.startsWith(e + '.')).length}`).join(' · ');
   const prob = deckProblem();
@@ -243,6 +245,7 @@ function renderCards() {
       <div class="cgrid dgrid">${S.deck.length ? S.deck.slice().sort((a, b) => cardSort(cardFromId(a), cardFromId(b))).map(id =>
         `<div class="ci" data-a="rm" data-v="${id}" title="${cardName(cardFromId(id))}"><img src="${cardImg(cardFromId(id))}" alt=""></div>`).join('') : '<div class="empty">Your deck is empty.</div>'}</div>
       <h3>Your collection</h3>` : ''}
+    ${secretRow}
     <div class="filters">${fb('fel', 'all', 'All', fEl)}${ELEMENTS.map(e => fb('fel', e, EMOJI[e], fEl)).join('')}</div>
     <div class="filters">${fb('frar', 'all', 'All', fR)}${RARITY.map((R, i) => fb('frar', String(i), `<span class="rar" style="background:${R.hex}">${R.name}</span>`, fR)).join('')}${fb('frar', 'p', '⚡ Power', fR)}</div>
     <div class="filters">${fb('fcol', 'all', 'Any color', fC)}${COLORS.map((C, i) => fb('fcol', String(i), `<span class="dot" style="background:${C.hex}"></span>${C.name}`, fC)).join('')}</div>

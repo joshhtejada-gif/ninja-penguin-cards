@@ -540,6 +540,17 @@
   #announce small,#slam small{font-family:var(--f-head)!important;color:var(--yel)!important;-webkit-text-fill-color:var(--yel)!important;-webkit-text-stroke:.2em #000!important;letter-spacing:.06em!important}
   html{font-synthesis:none}
   .vtaunt{position:relative;margin-top:8px;max-width:34vw;background:#fff;color:#111;border:3px solid #111;border-radius:10px;padding:6px 10px;font:600 clamp(12px,1.5vw,16px) var(--f-cond);box-shadow:3px 3px 0 var(--pink)}
+  #moveName{position:fixed;left:50%;top:34%;transform:translateX(-50%);z-index:18;pointer-events:none;opacity:0;text-align:center;white-space:nowrap;
+    font:400 clamp(20px,3.4vw,38px)/1.1 var(--f-head);color:var(--yel);-webkit-text-stroke:.16em #000;paint-order:stroke fill;filter:drop-shadow(3px 3px 0 var(--red))}
+  #moveName small{display:block;font:400 .55em var(--f-pop);color:#fff;-webkit-text-stroke:.14em var(--pink)}
+  #moveName.on{animation:mvName 1.5s cubic-bezier(.2,1.4,.4,1) both}
+  @keyframes mvName{0%{opacity:0;transform:translateX(-50%) scale(1.8) skewX(-12deg)}12%{opacity:1;transform:translateX(-50%) scale(1) skewX(-8deg)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-12px) skewX(-8deg)}}
+  #crack{position:fixed;inset:0;z-index:17;pointer-events:none;opacity:0}#crack svg{width:100%;height:100%}
+  #crack.on{animation:crackA 1.3s ease-out both} @keyframes crackA{0%{opacity:1}70%{opacity:.9}100%{opacity:0}}
+  .secrets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+  .ci.qq{aspect-ratio:200/280;display:flex;align-items:center;justify-content:center;background:radial-gradient(#2a1640,#08040c);border:2px dashed #b57bff;border-radius:8px;font:400 30px var(--f-pop);color:#b57bff;-webkit-text-stroke:.08em #000}
+  .vemb{position:absolute;top:12%;font-size:clamp(40px,7vw,80px);filter:drop-shadow(0 0 12px rgba(255,255,255,.6)) drop-shadow(3px 3px 0 #000);animation:ovIn .5s .4s both}
+  .side.l .vemb{left:6%}.side.r .vemb{right:6%}
   .title-badges{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
 </style>
 </head>
@@ -603,7 +614,7 @@
 <div id="cine"><div class="bar t"></div><div class="bar b"></div></div>
 <div id="cutin"><div class="band"><img alt=""></div></div>
 <div id="slam"></div>
-<div id="impactK"></div><div id="announce"></div>
+<div id="impactK"></div><div id="moveName"></div><div id="crack"></div><div id="announce"></div>
 <button class="btn hide" id="skipBtn">Skip ⏭</button>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

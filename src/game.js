@@ -5,7 +5,7 @@ const oppW = b => { const t = b / 8; return [62 - 30 * t, 27, 9 + 9 * t, 2 + 9 *
 function makeOpp(base = S.belt) {
   const b = clamp(base + Math.floor(Math.random() * 3) - 1, 0, 8);
   const tier = b <= 2 ? 0 : b <= 5 ? 1 : 2;
-  const dj = pick(['fire', 'water', 'snow', 'classic']), look = randomFighter(dj);
+  const dj = pick(['fire', 'water', 'snow', 'classic']), look = randomFighter(dj); look.stance = randomStance(b);
   return { name: pick(DOJO_STYLE[dj].names), dojoStyle: dj, belt: b, tier, look, hasFlip: tier === 2, flipUsed: false,
     power: [.03, .03, .03, .06, .06, .06, .09, .09, .09][b], w: oppW(b) };
 }
@@ -71,7 +71,7 @@ function duel(pc, oc, flip) {
   if (a.el === b.el) { if (a.num === b.num) return 0; return (a.num > b.num) !== eff.low ? 1 : -1; }
   return (flip ? BEATS[b.el] === a.el : BEATS[a.el] === b.el) ? 1 : -1;
 }
-const canPlay = o => !!o && !o.frozen && o.card.el !== eff.blockP;
+let canPlay = o => !!o && !o.frozen && o.card.el !== eff.blockP;
 
 // ---------- AI ----------
 function aiPick(playerCard) {
@@ -82,7 +82,7 @@ function aiPick(playerCard) {
   if (opp.tier === 1 && Math.random() < .2) return randomChoice;
   // what will the player play? history for everyone; top tiers also read the player's hand and set needs
   const hist = { fire: 1, snow: 1, water: 1 };
-  playerHist.forEach(e => hist[e] += 1);
+  playerHist.forEach(e => { if (hist[e] !== undefined) hist[e] += 1; });
   playerHist.slice(-2).forEach(e => hist[e] += 1);
   const needs = c => { if (isBossFight()) return playerColl.length >= BOSS_WINS - 1 ? 3 : .3; const before = setProgress(playerColl), after = setProgress([...playerColl, c]); return after >= 3 ? 3 : after > before ? .6 : 0; };
   let scen;
@@ -271,11 +271,11 @@ function startMatch2(kind, B, dj, stage = dj) {
   if (B) opp = bossOpp(B);
   else if (matchCtx.rival) opp = makeOpp(5 + S.rivals[matchCtx.rival].belt);
   else { opp = nextOpp; nextOpp = makeOpp(); }
-  if (!B && !opp.chosen && DOJO_STYLE[dj] && opp.dojoStyle !== dj) { opp.look = randomFighter(dj); opp.name = pick(DOJO_STYLE[dj].names); opp.dojoStyle = dj; } // dress for the dojo
+  if (!B && !opp.chosen && DOJO_STYLE[dj] && opp.dojoStyle !== dj) { opp.look = { ...randomFighter(dj), stance: randomStance(opp.belt) }; opp.name = pick(DOJO_STYLE[dj].names); opp.dojoStyle = dj; } // dress for the dojo
   applyOpp();
   for (const p of [playerPeng, oppPeng]) { p.down = 0; p.fly = 0; p.offX = 0; p.showcase = false; p.kb = 0; p.act = null; }
   setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
-  setDojo(stage); dojoId = dj; SND.setTheme(B ? 'boss' : pick(['phonk', 'eurobeat'])); SND.setDuck(1); VOICE.newMatch(); playerPeng.morale = oppPeng.morale = 0;
+  setDojo(stage); dojoId = dj; SND.setTheme(B ? 'boss' : pick(['phonk', 'eurobeat'])); SND.setDuck(1); VOICE.newMatch(); shadowUsed = false; playerPeng.morale = oppPeng.morale = 0;
   MS = { won: 0, lost: 0, ties: 0, best: 0, played: 0, ults: 0, powers: 0, oppHad2: false }; matchAchs = [];
   hand = []; oppHand = []; sched = []; playerHist = [];
   playerColl = []; oppColl = []; oppStreak = 0;
@@ -669,11 +669,11 @@ function end(outcome, reason) {
       else if (dojoId === S.clan || !S.clan) { if (S.belt < 8) S.beltWins = Math.min(3, S.beltWins + 1); }
       pack = packForBelt(opp.belt);
     }
-    else if (matchKind === 'boss') { if (!S.bosses.includes(boss.id)) S.bosses.push(boss.id); S.belt = Math.min(8, S.belt + 1); S.beltWins = 0; pack = 'boss'; beltUp = S.belt; }
+    else if (matchKind === 'boss') { if (boss.id === 'shadow' && !(S.secrets || {})[0]) grantSecret(0); if (boss.id === 'phantom' && !(S.secrets || {})[1]) grantSecret(1); if (!S.bosses.includes(boss.id)) S.bosses.push(boss.id); S.belt = Math.min(8, S.belt + 1); S.beltWins = 0; pack = 'boss'; beltUp = S.belt; }
     else if (matchKind === 'rival') { const R = S.rivals[boss.rival]; R.belt = Math.min(3, R.belt + 1); R.wins = 0; if (!S.bosses.includes(boss.id)) S.bosses.push(boss.id); pack = 'boss'; END.rivalUp = boss.rival; }
     else if (matchKind === 'master') { const d = boss.rival; S.rivals[d].master = true; if (!S.bosses.includes(boss.id)) S.bosses.push(boss.id); pack = 'sensei';
       const sig = CLANS[d].sig; if (!S.coll[sig]) S.coll[sig] = 1; END.masterUp = d; }
-    else { masterUp = !S.master; S.master = true; if (!S.bosses.includes('sensei')) S.bosses.push('sensei'); pack = 'sensei'; if (allMastered() && !S.grand) { S.grand = true; END.grandUp = true; } }
+    else { masterUp = !S.master; S.master = true; if (!S.bosses.includes('sensei')) S.bosses.push('sensei'); pack = 'sensei'; if (allMastered() && !S.grand) { S.grand = true; grantSecret(3); END.grandUp = true; } }
     S.packs.push(pack);
   }
   if (outcome === 'win') {

@@ -7,7 +7,7 @@ const PAL = {
   water: { sky: ['#7fa6c4', '#efe2c4'], deep: PRUS, mid: '#2f6a9e', light: '#7fb0cf', pale: '#f4efe2', ink: INK, kanji: '#173058' },
   snow: { sky: ['#8ea4c4', '#f1efe8'], deep: '#33476b', mid: '#6f8cb4', light: '#c9d6e4', pale: '#fbfbf7', ink: INK, kanji: '#2a3a58' },
 };
-const KANJI = { fire: ['炎拳', '溶岩', '炎渦', '烈脚', '火山', '鳳凰'], water: ['津波', '水砲', '渦潮', '噴泉', '雨舞', '水龍'], snow: ['雪玉', '氷滑', '吹雪', '氷柱', '雪崩', '零'] };
+const KANJI = { fire: ['炎拳', '滑走', '昇龍', '暴走', '落下', '鳳凰', '絶叫'], water: ['掌波', '消火', '波乗', '決壊', '落下', '水龍', '絶叫'], snow: ['雪玉', '滑降', '雪崩', '氷柱', '落下', '零', '絶叫'] };
 const SEAL = { fire: '火', water: '水', snow: '雪' };
 const JFONT = '"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP","MS Mincho",serif';
 const mkCanvas = (w = CW, h = CH) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -298,9 +298,43 @@ const SCENES = {
       crane(g, 100, 150, .8, 1); crane(g, 230, 220, .8, -1); g.fillStyle = P.light; g.fillRect(0, 300, CW, 60); waves(g, 310, { ...P, deep: P.mid, mid: P.light, light: P.pale }, 4, 30); snowDots(g, 50); }],
   ],
 };
+// new scenes for the new card set
+function skateboard(g, x, y, s, deck, wheel) { g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = deck; g.strokeStyle = INK; g.lineWidth = 3; rr(g, -60, -8, 120, 16, 8); g.fill(); g.stroke();
+  for (const wx of [-36, 36]) { g.fillStyle = wheel; g.beginPath(); g.arc(wx, 14, 10, 0, Math.PI * 2); g.fill(); g.stroke(); } g.restore(); }
+const EXTRA_SCENES = {
+  vending: (g, P) => { sunDisc(g, 230, 90, 50); cloud(g, 30, 70, 1, P.pale); for (let i = 0; i < 8; i++) { g.strokeStyle = 'rgba(30,20,10,.45)'; g.lineWidth = 3; g.beginPath(); g.moveTo(110 + i * 14, 20); g.lineTo(110 + i * 14, 90); g.stroke(); }
+    g.save(); g.translate(160, 190); g.rotate(-.18); g.fillStyle = P.mid; g.strokeStyle = INK; g.lineWidth = 4; g.fillRect(-55, -90, 110, 180); g.strokeRect(-55, -90, 110, 180);
+    g.fillStyle = '#f4efe2'; g.fillRect(-42, -76, 84, 110); for (let r = 0; r < 4; r++) for (let c2 = 0; c2 < 4; c2++) { g.fillStyle = [VERM, P.deep, '#2a6a3a', '#d8a020'][(r + c2) % 4]; g.fillRect(-36 + c2 * 20, -70 + r * 26, 12, 20); }
+    g.fillStyle = INK; g.fillRect(-42, 44, 84, 26); g.restore(); waves(g, 320, P, 4, 30); for (let i = 0; i < 10; i++) { g.fillStyle = pick([VERM, P.deep, '#2a6a3a']); g.save(); g.translate(rnd(40, 290), rnd(250, 330)); g.rotate(rnd(0, 3)); g.fillRect(-6, -10, 12, 20); g.restore(); } },
+  karaoke: (g, P) => { sunDisc(g, 160, 170, 100, P.light); for (let i = 0; i < 6; i++) { g.strokeStyle = [P.deep, P.mid, P.pale][i % 3]; g.lineWidth = 8; g.beginPath(); g.arc(150, 230, 60 + i * 26, -1.2, .1); g.stroke(); }
+    g.save(); g.translate(110, 250); g.rotate(-.5); g.fillStyle = INK; g.fillRect(-9, 0, 18, 110); g.fillStyle = '#c8ccd8'; g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.arc(0, -10, 30, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 2; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(-28, -10 + k * 9); g.lineTo(28, -10 + k * 9); g.stroke(); } g.restore();
+    for (let i = 0; i < 8; i++) { g.fillStyle = P.deep; g.font = '900 30px serif'; g.fillText('♪', rnd(150, 300), rnd(40, 300)); } kasumi(g, 330, 'rgba(239,226,196,.92)', -20, 180); },
+};
+SCENES.fire = [SCENES.fire[0],
+  ['Fire Skate Grind', (g, P) => { sunDisc(g, 210, 120, 80); mountain(g, 160, 360, 360, 130, P.deep); for (let i = 0; i < 8; i++) tongue(g, 70 + i * 26, 250, rnd(60, 110), -1.3 + rnd(-.2, .2), 9, pick([P.mid, P.light, P.pale]));
+    g.save(); g.translate(165, 230); g.rotate(-.25); skateboard(g, 0, 0, 1.3, INK, P.light); g.restore(); for (let i = 0; i < 18; i++) tongue(g, 120 + rnd(-60, 60), 260 + rnd(-10, 10), rnd(30, 60), -1.5 + rnd(-.3, .3), 7, pick([P.mid, P.light])); embers(g, 30, P); }],
+  ['Dragon Uppercut', SCENES.fire[3][1]],
+  ['Motorcycle Wheelie of Doom', (g, P) => { sunDisc(g, 160, 200, 120); mountain(g, 160, 380, 380, 120, INK); g.save(); g.translate(170, 230); g.rotate(-.45);
+    g.fillStyle = INK; g.strokeStyle = INK; for (const x of [-70, 70]) { g.lineWidth = 12; g.beginPath(); g.arc(x, 30, 34, 0, Math.PI * 2); g.stroke(); } g.fillStyle = P.mid; g.beginPath(); g.moveTo(-70, 30); g.lineTo(-30, -20); g.lineTo(40, -26); g.lineTo(70, 30); g.lineTo(20, 10); g.closePath(); g.fill(); g.lineWidth = 4; g.stroke();
+    g.lineWidth = 6; g.beginPath(); g.moveTo(40, -26); g.lineTo(60, -54); g.lineTo(80, -50); g.stroke(); g.restore(); for (let i = 0; i < 16; i++) tongue(g, rnd(30, 150), rnd(260, 330), rnd(40, 80), -2 + rnd(-.3, .3), 9, pick([P.mid, P.light, P.pale])); embers(g, 30, P); }],
+  ['Vending Machine Drop', EXTRA_SCENES.vending], SCENES.fire[5], ['Karaoke Scream', EXTRA_SCENES.karaoke]];
+SCENES.water = [['Palm Wave', (g, P) => { waves(g, 260, P, 4, 44); g.save(); g.translate(120, 210); g.rotate(-.3); g.fillStyle = '#f0d4b8'; g.strokeStyle = INK; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(-40, 90); g.lineTo(-44, -10); for (let i = 0; i < 4; i++) { const x = -40 + i * 22; g.lineTo(x, -70 + Math.abs(i - 1.5) * 10); g.lineTo(x + 16, -66 + Math.abs(i - 1.5) * 10); g.lineTo(x + 16, -10); } g.lineTo(52, 20); g.lineTo(70, -20); g.lineTo(76, 0); g.lineTo(50, 60); g.lineTo(40, 90); g.closePath(); g.fill(); g.stroke(); g.restore();
+    greatWave(g, P, 120, 60, .55); }],
+  ['Hydrant Blast', (g, P) => { g.fillStyle = 'rgba(40,60,90,.15)'; g.fillRect(0, 0, CW, 360); g.save(); g.translate(80, 300); g.fillStyle = VERM; g.strokeStyle = INK; g.lineWidth = 4; rr(g, -26, -80, 52, 80, 6); g.fill(); g.stroke(); g.fillRect(-34, -92, 68, 16); g.strokeRect(-34, -92, 68, 16); g.fillRect(20, -58, 24, 22); g.strokeRect(20, -58, 24, 22); g.restore();
+    g.strokeStyle = P.light; g.lineCap = 'round'; for (let w = 40; w > 6; w -= 10) { g.lineWidth = w; g.strokeStyle = w > 25 ? P.mid : P.pale; g.beginPath(); g.moveTo(125, 252); g.quadraticCurveTo(220, 200, 320, 150); g.stroke(); }
+    g.fillStyle = P.pale; for (let i = 0; i < 40; i++) { g.beginPath(); g.arc(rnd(150, 320), rnd(110, 260), rnd(2, 6), 0, Math.PI * 2); g.fill(); } waves(g, 320, P, 4, 30); }],
+  ['Surf Tsunami', SCENES.water[0][1]],
+  ['Dam Breaker', (g, P) => { mountain(g, 40, 360, 200, 260, '#3a3a2a'); mountain(g, 290, 360, 200, 250, '#3a3a2a'); g.fillStyle = '#8a8478'; g.fillRect(80, 120, 160, 140); g.strokeStyle = INK; g.lineWidth = 3; for (let y = 140; y < 260; y += 20) { g.beginPath(); g.moveTo(80, y); g.lineTo(240, y); g.stroke(); }
+    g.lineWidth = 5; g.beginPath(); g.moveTo(160, 120); g.lineTo(150, 170); g.lineTo(172, 200); g.lineTo(156, 260); g.stroke(); greatWave(g, P, 40, 70, .75); waves(g, 320, P, 4, 30); }],
+  ['Vending Machine Drop', EXTRA_SCENES.vending], SCENES.water[5], ['Karaoke Scream', EXTRA_SCENES.karaoke]];
+SCENES.snow = [['Snowball Throw', SCENES.snow[0][1]],
+  ['Snowboard Ram', (g, P) => { mountain(g, 160, 360, 420, 300, P.mid, P.pale); g.save(); g.translate(150, 190); g.rotate(.5); g.fillStyle = P.deep; g.strokeStyle = INK; g.lineWidth = 4; rr(g, -90, -12, 180, 24, 12); g.fill(); g.stroke(); g.fillStyle = VERM; g.fillRect(-40, -12, 18, 24); g.fillRect(22, -12, 18, 24); g.restore();
+    g.fillStyle = P.pale; for (let i = 0; i < 30; i++) { g.beginPath(); g.arc(150 - rnd(0, 140), 190 - rnd(0, 80), rnd(4, 14), 0, Math.PI * 2); g.fill(); } snowDots(g, 70); }],
+  ['Avalanche', SCENES.snow[4][1]], ['Icicle Rain', SCENES.snow[3][1]], ['Vending Machine Drop', EXTRA_SCENES.vending], SCENES.snow[5], ['Karaoke Scream', EXTRA_SCENES.karaoke]];
 // the move list the game uses everywhere: [name, draw]
 const MOVES = { fire: SCENES.fire.map(([n, f]) => [n, f]), water: SCENES.water.map(([n, f]) => [n, f]), snow: SCENES.snow.map(([n, f]) => [n, f]) };
-
 const artCache = {};
 function art(el, m, r) {
   const key = el + m + r;

@@ -113,6 +113,9 @@ showVS = function (done) {
   if (tp) el.querySelector('.side.l').insertAdjacentHTML('beforeend', `<div class="vtaunt">${ARCH[playerPeng.arch].ico} “${tp}”</div>`);
   if (to) el.querySelector('.side.r').insertAdjacentHTML('beforeend', `<div class="vtaunt">“${to}” ${ARCH[oppPeng.arch].ico}</div>`);
   setTimeout(() => FVOICE.say(oppPeng, 'taunt', true), 500);
+  if (S.clan) el.querySelector('.side.l').insertAdjacentHTML('afterbegin', `<div class="vemb" title="${CLANS[S.clan].clan}">${CLANS[S.clan].emblem}</div>`);
+  const oc = matchCtx.rival || (boss && boss.rival) || (opp.dojoStyle && CLANS[opp.dojoStyle] ? opp.dojoStyle : null);
+  if (oc && CLANS[oc]) el.querySelector('.side.r').insertAdjacentHTML('afterbegin', `<div class="vemb" title="${CLANS[oc].clan}">${CLANS[oc].emblem}</div>`);
   el.insertAdjacentHTML('beforeend', `<svg class="bolt" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#fff" stroke-width="2.2" vector-effect="non-scaling-stroke"/>
     <polyline points="${pts.map(([x, y]) => `${x + 3},${y}`).join(' ')}" fill="none" stroke="#7ffcff" stroke-width="1" vector-effect="non-scaling-stroke" opacity=".7"/></svg>`);
   setTimeout(() => SND.play('zap'), 260);

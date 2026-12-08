@@ -544,6 +544,17 @@
   #announce small,#slam small{font-family:var(--f-head)!important;color:var(--yel)!important;-webkit-text-fill-color:var(--yel)!important;-webkit-text-stroke:.2em #000!important;letter-spacing:.06em!important}
   html{font-synthesis:none}
   .vtaunt{position:relative;margin-top:8px;max-width:34vw;background:#fff;color:#111;border:3px solid #111;border-radius:10px;padding:6px 10px;font:600 clamp(12px,1.5vw,16px) var(--f-cond);box-shadow:3px 3px 0 var(--pink)}
+  #moveName{position:fixed;left:50%;top:34%;transform:translateX(-50%);z-index:18;pointer-events:none;opacity:0;text-align:center;white-space:nowrap;
+    font:400 clamp(20px,3.4vw,38px)/1.1 var(--f-head);color:var(--yel);-webkit-text-stroke:.16em #000;paint-order:stroke fill;filter:drop-shadow(3px 3px 0 var(--red))}
+  #moveName small{display:block;font:400 .55em var(--f-pop);color:#fff;-webkit-text-stroke:.14em var(--pink)}
+  #moveName.on{animation:mvName 1.5s cubic-bezier(.2,1.4,.4,1) both}
+  @keyframes mvName{0%{opacity:0;transform:translateX(-50%) scale(1.8) skewX(-12deg)}12%{opacity:1;transform:translateX(-50%) scale(1) skewX(-8deg)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-12px) skewX(-8deg)}}
+  #crack{position:fixed;inset:0;z-index:17;pointer-events:none;opacity:0}#crack svg{width:100%;height:100%}
+  #crack.on{animation:crackA 1.3s ease-out both} @keyframes crackA{0%{opacity:1}70%{opacity:.9}100%{opacity:0}}
+  .secrets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+  .ci.qq{aspect-ratio:200/280;display:flex;align-items:center;justify-content:center;background:radial-gradient(#2a1640,#08040c);border:2px dashed #b57bff;border-radius:8px;font:400 30px var(--f-pop);color:#b57bff;-webkit-text-stroke:.08em #000}
+  .vemb{position:absolute;top:12%;font-size:clamp(40px,7vw,80px);filter:drop-shadow(0 0 12px rgba(255,255,255,.6)) drop-shadow(3px 3px 0 #000);animation:ovIn .5s .4s both}
+  .side.l .vemb{left:6%}.side.r .vemb{right:6%}
   .title-badges{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
 </style>
 </head>
@@ -607,7 +618,7 @@
 <div id="cine"><div class="bar t"></div><div class="bar b"></div></div>
 <div id="cutin"><div class="band"><img alt=""></div></div>
 <div id="slam"></div>
-<div id="impactK"></div><div id="announce"></div>
+<div id="impactK"></div><div id="moveName"></div><div id="crack"></div><div id="announce"></div>
 <button class="btn hide" id="skipBtn">Skip ⏭</button>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -661,11 +672,15 @@ function cardFromId(id) {
   const parts = id.split('.');
   if (parts.length === 3 || parts.length === 5) parts.splice(3, 0, String(strHash(id) % 6)); // older cards had no colour: give each a fixed one
   const [el, num, m, col, p, pa] = parts;
-  const c = { el, num: +num, m: +m, c: +col % 6, r: rarityOfNum(+num) };
+  const c = { el, num: +num, m: +m, c: +col % 6, r: el === 'shadow' ? 5 : rarityOfNum(+num) };
+  c.m = moveFor(c);
   if (p) { c.p = p; c.pa = pa; }
   c.id = cardId(c);
   return c;
 }
+// each card's attack comes from its rarity (rares sometimes get a fun extra); the legendary is always the signature (index 5)
+const MOVE_BY_R = [0, 1, 2, 3, 5];
+function moveFor(c) { if (c.el === 'shadow') return c.m; if (c.r === 2 && (c.m === 4 || c.m === 6)) return c.m; return MOVE_BY_R[c.r] ?? 0; }
 function addPower(c) {
   const p = pick(Object.keys(POWERS));
   c.p = p; c.pa = '';
@@ -683,7 +698,7 @@ function genCard({ el, w = BASE_W, power = 0, minR = 0, r, col } = {}) {
   el = el || pick(ELEMENTS);
   r = r ?? Math.max(minR, rollRarity(w));
   const R = RARITY[r];
-  const c = { el, r, num: R.lo + Math.floor(Math.random() * (R.hi - R.lo + 1)), m: Math.floor(Math.random() * 5), c: col ?? Math.floor(Math.random() * 6) };
+  const c = { el, r, num: R.lo + Math.floor(Math.random() * (R.hi - R.lo + 1)), m: r === 2 && Math.random() < .25 ? pick([4, 6]) : MOVE_BY_R[r], c: col ?? Math.floor(Math.random() * 6) };
   if (Math.random() < power) addPower(c);
   c.id = cardId(c);
   return c;
@@ -852,6 +867,12 @@ if (!S.colors) {
   const coll = {};
   for (const id in S.coll) { const nid = cardFromId(id).id; coll[nid] = (coll[nid] || 0) + S.coll[id]; }
   S.coll = coll; S.deck = S.deck.map(id => cardFromId(id).id); S.colors = 1;
+}
+// the new card set: every owned card converts to the attack for its element and rarity (counts merge)
+if (!S.cardsV2) {
+  const coll = {};
+  for (const id in S.coll) { const nid = cardFromId(id).id; coll[nid] = (coll[nid] || 0) + S.coll[id]; }
+  S.coll = coll; S.deck = S.deck.map(id => cardFromId(id).id); S.cardsV2 = 1;
 }
 S.rivals = S.rivals || {};
 for (const d of ELEMENTS) S.rivals[d] = Object.assign({ belt: 0, wins: 0, master: false }, S.rivals[d] || {});
@@ -2665,7 +2686,8 @@ function animPenguin(p, dt) {
   P.sq = 1 + br * .018; P.aL[2] = -.24 - br * .05; P.aR[2] = .24 + br * .05; P.hz = Math.sin(t * .7) * .04;
   if (p.human) { // relaxed arms; a bouncing fighting stance with fists up during a match
     P.aL[2] = -.1 - br * .03; P.aR[2] = .1 + br * .03; P.aL[3] = -.15; P.aR[3] = -.15; P.hz = Math.sin(t * .7) * .03;
-    if (typeof state !== 'undefined' && (state === 'pick' || state === 'reveal' || state === 'event' || state === 'intro' || state === 'vs') && !p.down) {
+    if (p.stancePreview > 0) p.stancePreview -= dt;
+    if (((typeof state !== 'undefined' && (state === 'pick' || state === 'reveal' || state === 'event' || state === 'intro' || state === 'vs')) || p.stancePreview > 0 || p.stanceAlways) && !p.down && !p.walk) {
       const b = Math.sin(t * 6.2), lead = p === playerPeng ? 1 : -1;
       P.y = -.035 + Math.abs(b) * .035; P.sq = 1 - Math.abs(b) * .012;
       P.aL = [-.55 + b * .04, .25, -.35, -1.95]; P.aR = [-.75 + b * .04, -.25, .35, -2.1];
@@ -3048,7 +3070,7 @@ function skinTex(c) {
 }
 function buildFighter(p, L) {
   if (p.body) disposeObj(p.body);
-  p.tmp = []; p.springs = []; p.anims = []; p.L = L; p.arch = L.arch || null; p.morale = 0;
+  p.tmp = []; p.springs = []; p.anims = []; p.L = L; p.arch = L.arch || null; p.stance = L.stance || 'basic'; p.morale = 0;
   const body = p.body = new THREE.Group(); p.g.add(body);
   const D = bodyDims(L), fem = D.fem, op = L.ghost ? .45 : 1;
   const ghost = m => { if (op < 1) { m.transparent = true; m.opacity = op; } return m; };
@@ -3506,7 +3528,7 @@ const BOSS_LOOKS = {
   ryuu: HB('watermaster', { arch: 'cool', hair: 'longstraight', hairC: 0x1a3a8a, hairMode: 'dyed', hairC2: 0x4fd8ff, build: 'tall', aura: 0x4fd8ff, skin: SKIN_TONES[2] }),
   frost: HB('snowmaster', { arch: 'villain', hair: 'curlybun', hairC: 0xeeeef2, sex: 'f', build: 'short', eyewear: 'y2k', aura: 0xdff4ff, skin: SKIN_TONES[1] }),
 };
-for (const B of [...BOSSES, SENSEI, ...ELEMENTS.flatMap(d => RIVALS[d]), ...Object.values(MASTERS)]) if (BOSS_LOOKS[B.id]) B.look = BOSS_LOOKS[B.id];
+for (const B of [...BOSSES, SENSEI, ...ELEMENTS.flatMap(d => RIVALS[d]), ...Object.values(MASTERS)]) if (BOSS_LOOKS[B.id]) B.look = { ...BOSS_LOOKS[B.id], stance: { shadow: 'float', blaze: 'brawler', tide: 'pockets', frostbite: 'crane', mirror: 'boxer', storm: 'dance', phantom: 'float', grandmaster: 'master', sensei: 'master', magmar: 'horse', ryuu: 'master', frost: 'crane' }[B.id] || 'boxer' };
 
 // ---------- celebrations, loser reactions and the legendary pose ----------
 Object.assign(ACT_DUR, { backflip: 1.5, dance: 2.6, kata: 2.6, shrug: 2, flex: 2.2, spinpose: 2.2, crane: 2.4, legend: 2.6 });
@@ -3546,7 +3568,7 @@ function loserReact(p) {
 }
 // the player's fighter (from the character creator) with their headband colour and clan emblem
 function playerLook() {
-  return { ...defaultLook(), ...(S.look || {}), band: (BAND_COLORS.find(b => b.id === S.cust.band) || BAND_COLORS[0]).c, emblem: S.clan };
+  return { ...defaultLook(), ...(S.look || {}), stance: S.cust.stance || 'basic', band: (BAND_COLORS.find(b => b.id === S.cust.band) || BAND_COLORS[0]).c, emblem: S.clan };
 }
 
 // the two fighters
@@ -3556,6 +3578,34 @@ playerPeng.rotY = .5;
 oppPeng.rotY = -.5;
 setBelt(playerPeng, S.belt);
 setLook(playerPeng, playerLook());
+
+// ---------- idle stances: unlocked by belt (and a few bonus ones), picked in Customize. the AI uses random unlocked ones ----------
+const STANCES = {
+  basic: { name: 'Fighting Stance', ico: '🥊', belt: 0 }, boxer: { name: 'Boxer Bounce', ico: '🥊', belt: 1 }, pockets: { name: 'Hands in Pockets', ico: '🧥', belt: 2 },
+  horse: { name: 'Horse Stance', ico: '🐴', belt: 3 }, crane: { name: 'Crane Stance', ico: '🦢', belt: 4 }, brawler: { name: 'Street Brawler', ico: '👊', belt: 5 },
+  vibing: { name: 'Arms Crossed, Vibing', ico: '🎧', belt: 6 }, float: { name: 'Meditation Float', ico: '🧘', belt: 7 }, master: { name: 'Master Stance', ico: '👑', belt: 8 },
+  phone: { name: 'Phone Scrolling', ico: '📱', pack: 1 }, dance: { name: 'Dancing', ico: '💃', ach: 'combo4' },
+};
+const BOSS_STANCES = { shadow: 'float', blaze: 'brawler', tide: 'pockets', frostbite: 'crane', mirror: 'boxer', storm: 'dance', phantom: 'float', grandmaster: 'master', sensei: 'master', magmar: 'horse', ryuu: 'master', frost: 'crane' };
+const stanceOK = id => { const s = STANCES[id]; if (!s) return false; if (s.ach) return !!(S.ach && S.ach[s.ach]); if (s.pack) return (S.stats.packs || 0) >= 3; return S.belt >= s.belt; };
+function stanceText(id) { const s = STANCES[id]; return s.ach ? 'Achievement: Combo Master' : s.pack ? 'Open 3 card packs' : `${BELTS[s.belt][0]} Belt`; }
+function stanceIdle(p, P, t) {
+  const st = p.stance || 'basic', b = Math.sin(t * 6.2);
+  if (st === 'basic') return;
+  if (st === 'boxer') { P.y = -.02 + Math.abs(Math.sin(t * 8)) * .07; P.x = Math.sin(t * 4) * .06; P.aL = [-.7, .3, -.3 + Math.sin(t * 4) * .1, -2.2]; P.aR = [-.9, -.3, .3 - Math.sin(t * 4) * .1, -2.3]; P.hz = Math.sin(t * 4) * .1; }
+  else if (st === 'pockets') { P.y = 0; P.aL = [.25, 0, -.2, -.9]; P.aR = [.25, 0, .2, -.9]; P.lL = [0, 0]; P.lR = [0, 0]; P.lean = -.05; P.hy = Math.sin(t * .6) * .2; }
+  else if (st === 'horse') { const br = Math.sin(t * 1.6); P.y = -.22; P.lL = [-.9, 1.2]; P.lR = [-.9, 1.2]; P.aL = [-.5, 0, -.25, -1.6]; P.aR = [-.5, 0, .25, -1.6]; P.sq = 1 + br * .025; P.lean = .04; }
+  else if (st === 'crane') { P.y = .02 + Math.sin(t * 1.3) * .02; P.lR = [-1.2, 1.7]; P.lL = [0, 0]; P.aL = [0, 0, -2.2, -.3]; P.aR = [0, 0, 2.2, .3]; P.tilt = Math.sin(t * 1.7) * .03; }
+  else if (st === 'brawler') { const c = (t % 4) / 4; P.aL = [-.7, .4, -.1, -1.6]; P.aR = [-.7, -.4, .1, -1.6]; if (c > .6) { P.aL[2] = .3; P.aR[2] = -.3; } P.hz = c < .3 ? Math.sin(c / .3 * Math.PI * 2) * .3 : 0; P.y = -.02; }
+  else if (st === 'vibing') { P.y = 0; P.aL = [-1.1, .5, .6, -1.9]; P.aR = [-1.0, -.5, -.6, -1.9]; P.hx = Math.abs(Math.sin(t * 4.2)) * .18; P.lL = [0, 0]; P.lR = [-.1, .15]; }
+  else if (st === 'float') { P.y = .35 + Math.sin(t * 1.4) * .07; P.lL = [-1.5, 2.2]; P.lR = [-1.5, 2.2]; P.aL = [-.3, 0, -.5, -1]; P.aR = [-.3, 0, .5, -1]; P.lean = 0; }
+  else if (st === 'master') { P.y = 0; P.aL = [.2, 0, .1, -1.3]; P.aR = [-.6, 0, .3, -1.5]; P.lL = [-.15, .2]; P.lR = [0, 0]; P.lean = -.03;
+    if (Math.random() < .08 && p.g.visible) { const cl = { fire: [0xff7a1a, 0xffd060], water: [0x3aa0ff, 0x9fdcff], snow: [0xffffff, 0xcfeeff] }[p.L.emblem || S.clan] || [0xffd76a]; burst(new THREE.Vector3(p.g.position.x + rnd(-.4, .4), rnd(.2, 1.8), rnd(-.3, .3)), 1, cl, { speed: .2, size: .06, life: .9, grav: -.8, up: 0 }); } }
+  else if (st === 'phone') { P.y = 0; P.aR = [-1.3, 0, .1, -1.9]; P.aL = [-.9, 0, -.1, -1.7]; P.hx = .45; P.lL = [0, 0]; P.lR = [-.1, .15]; }
+  else if (st === 'dance') { const k = t * 5; P.y = Math.abs(Math.sin(k)) * .08; P.x = Math.sin(k * .5) * .15; P.aL = [Math.sin(k) * .8, 0, -1.2, -1]; P.aR = [-Math.sin(k) * .8, 0, 1.2, -1]; P.tilt = Math.sin(k) * .1; }
+  if (st !== 'basic' && st !== 'boxer' && p.arch) p._stanceHold = true;
+}
+function randomStance(belt) { const ok = Object.keys(STANCES).filter(id => STANCES[id].belt !== undefined && STANCES[id].belt <= belt); return pick(ok); }
 
 // ---------- time: slow motion and hit-stop ----------
 const TS = { slowT: 0, slowS: 1, stopT: 0 };
@@ -4265,6 +4315,118 @@ const VOICE = (() => {
   };
 })();
 
+// ---------- the card set's own attacks: props, rides and drops. bigger rarity = crazier attack ----------
+const pm = (c, o = {}) => charMat({ color: c, ...o });
+function propBox(parent, w, h, d, c, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), pm(c)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; }
+function propWheel(parent, r, c, x, y, z) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, r * .7, 10), pm(c)); m.rotation.z = Math.PI / 2; m.position.set(x, y, z); parent.add(m); return m; }
+function boardProp(deck, wheels) { const g = new THREE.Group(); propBox(g, .26, .03, .9, deck, 0, .07, 0); if (wheels) for (const z of [-.3, .3]) for (const x of [-.09, .09]) propWheel(g, .04, wheels, x, .035, z); scene.add(g); return g; }
+function bikeProp(col) { const g = new THREE.Group(); propWheel(g, .3, 0x111111, 0, .3, -.55); propWheel(g, .3, 0x111111, 0, .3, .55); propBox(g, .22, .28, 1.0, col, 0, .55, 0); propBox(g, .2, .12, .5, 0x1a1a1e, 0, .74, -.18);
+  propBox(g, .6, .04, .04, 0x888888, 0, .88, .42); scene.add(g); return g; }
+function rideAlong(c, prop, getY = () => .04, onFrame) { let alive = true; track(() => { const g = c.A.g; prop.position.set(g.position.x, g.position.y + getY(), g.position.z); prop.rotation.y = g.rotation.y; if (onFrame) onFrame(prop); return alive; }); return () => { alive = false; }; }
+const ELCOL = el => ({ fire: 0xff5a1a, water: 0x3aa0ff, snow: 0xdff4ff, shadow: 0x9a5aff }[el] || 0xffffff);
+const MOVES2 = {
+  async skateGrind(c) { // flaming wheels, grinds right over the opponent
+    const board = boardProp(0x2a2a34, 0xff7a1a), stop = rideAlong(c, board, () => .02, b => { if (Math.random() < .7) emit('fire', b.localToWorld(V(rnd(-.1, .1), .04, rnd(-.4, .4))), 1, { size: .5 }); });
+    await windup(c, .2); const d = Math.abs(pX(c.B) - pX(c.A));
+    const ride = act(c.A, (P, u) => { P.x = c.dir * d * 1.2 * sm(0, 1, u); P.y = .1 + Math.sin(sm(.4, .8, u) * Math.PI) * (.7 + c.tier * .15); P.rotY = c.dir * 1.4; P.lL = [-.3, .5]; P.lR = [.2, .2]; P.aL = [0, 0, -1.3, 0]; P.aR = [0, 0, 1.3, 0]; P.lean = .1; }, .95);
+    await sleep(.6); emit('spark', chest(c.B), 30); await c.hit(true); await ride;
+    await act(c.A, (P, u) => { P.x = c.dir * d * 1.2 * (1 - sm(0, 1, u)); P.rotY = -c.dir * 1.4; P.lL = [-.3, .5]; }, .6); stop(); disposeObj(board);
+  },
+  async motorcycle(c) { // a wheelie of doom off a ramp, landing on them
+    const bike = bikeProp(0xd8202a), ramp = new THREE.Mesh(new THREE.BoxGeometry(.9, .06, 1.4), pm(0x6a6a74)); ramp.position.set(pX(c.B) - c.dir * 1.7, .3, 0); ramp.rotation.z = c.dir * .35; ramp.rotation.order = 'ZYX'; scene.add(ramp);
+    const stop = rideAlong(c, bike, () => -.15, b => { b.rotation.x = 0; b.rotation.z = 0; if (Math.random() < .8) emit('fire', b.localToWorld(V(0, .3, -.6)), 2, { size: .6 }); if (Math.random() < .3) emit('smoke', b.localToWorld(V(0, .2, -.7)), 1); });
+    SND.play('screech'); const d = Math.abs(pX(c.B) - pX(c.A));
+    await act(c.A, (P, u) => { P.x = c.dir * (d - 1.7) * sm(0, 1, u); P.rotY = c.dir * Math.PI / 2; P.lean = -.35 * sm(.2, .6, u); P.lL = [-1.3, 1.2]; P.lR = [-1.3, 1.2]; P.aL = [-1.2, 0, -.2, -.4]; P.aR = [-1.2, 0, .2, -.4]; P.y = .25; }, .8);
+    await act(c.A, (P, u) => { P.x = c.dir * (d - 1.7 + 1.7 * u); P.y = .25 + Math.sin(u * Math.PI) * (1.6 + c.tier * .3); P.rotY = c.dir * Math.PI / 2; P.lean = -.6 + u * .9; P.lL = [-1.3, 1.2]; P.lR = [-1.3, 1.2]; P.aL[2] = -1.6; P.aR[2] = 1.6; }, .7);
+    groundRing(V(pX(c.B), 0, 0), 0xff6a10, 3, .5); emit('fire', chest(c.B), 50, { up: 4, size: 1.4 }); await c.hit(true);
+    await sleep(.4); stop(); disposeObj(bike); disposeObj(ramp); await back(c, .5);
+  },
+  async hydrant(c) { // kicks open a fire hydrant; the water cannon blasts them
+    const h = new THREE.Group(); propBox(h, .26, .5, .26, 0xd8202a, 0, .25, 0); propBox(h, .34, .08, .34, 0xb01018, 0, .52, 0); propBox(h, .1, .1, .3, 0xb01018, 0, .32, 0).rotation.y = Math.PI / 2;
+    h.position.set(pX(c.A) + c.dir * .7, 0, .1); scene.add(h);
+    await act(c.A, kickPose(c, () => {}, .7), .35); SND.play('zap'); camShake(.15);
+    const jet = new THREE.Mesh(new THREE.CylinderGeometry(.14 + c.tier * .04, .22 + c.tier * .05, 1, 10, 1, true), fxMat(hot(0x8ad0ff, 1.4), .75)); jet.rotation.z = Math.PI / 2; scene.add(jet);
+    const x0 = h.position.x + c.dir * .2, x1 = pX(c.B); SND.play('wave');
+    await new Promise(res => during(.5, (dt, u) => { const L = Math.abs(x1 - x0) * sm(0, .6, u); jet.scale.y = Math.max(.01, L); jet.position.set(x0 + c.dir * L / 2, .45, .1); emit('splash', V(x0 + c.dir * L, .5, .1), 4, { up: 1.5, speed: 2 }); if (u >= 1) res(); }));
+    await c.hit(true); await sleep(.4); disposeObj(jet); disposeObj(h); await back(c);
+  },
+  async surf(c) { // surfs in on a board riding a huge wave
+    const board = boardProp(0xffd23a, 0), stop = rideAlong(c, board, () => .02);
+    const d = Math.abs(pX(c.B) - pX(c.A)), w = waveMesh(.9 + c.tier * .1); w.position.set(pX(c.A) - c.dir * .6, 0, .4); w.rotation.y = c.dir > 0 ? 0 : Math.PI; SND.play('wave');
+    await act(c.A, (P, u) => { P.x = c.dir * d * .9 * sm(0, 1, u); P.y = .5 + Math.sin(u * Math.PI) * 1.2; P.rotY = c.dir * 1.3; P.lL = [-.4, .6]; P.lR = [.3, .3]; P.aL = [0, 0, -1.5, 0]; P.aR = [0, 0, 1.5, 0]; w.position.x = pX(c.A) + c.dir * (P.x - .5); emit('splash', V(pX(c.A) + P.x, .3, .4), 2, { up: 2 }); }, 1);
+    emit('splash', chest(c.B), 50, { up: 4, speed: 3 }); await c.hit(true); disposeObj(w); stop(); disposeObj(board); await back(c, .5);
+  },
+  async damBreaker(c) { // punches the ground and a wall of water floods the arena
+    await act(c.A, (P, u) => { const k = sm(0, .4, u); P.y = .5 * Math.sin(Math.min(1, u / .5) * Math.PI); P.lean = .7 * sm(.4, .6, u); P.aR = [-2.6 * k + 1.4 * sm(.4, .6, u), 0, .2, 0]; P.sq = u > .55 ? .8 : 1.05; }, .7);
+    camShake(.5); SND.play('rumble'); groundRing(V(pX(c.A), 0, 0), 0x3aa0ff, 4, .6);
+    await new Promise(res => bigWave(() => res())); await c.hit(true); await sleep(.4);
+  },
+  async snowboard(c) { // rides down a ramp of snow on a snowboard and slams into them
+    const board = boardProp(0x1a6aff, 0), stop = rideAlong(c, board, () => .02, b => { if (Math.random() < .8) emit('snowpuff', b.position.clone().add(V(0, .05, 0)), 1, { size: .5 }); });
+    const d = Math.abs(pX(c.B) - pX(c.A)); SND.play('whoosh');
+    await act(c.A, (P, u) => { P.x = c.dir * (-1.5 + (d + 1.3) * sm(0, 1, u)); P.y = 2.4 * (1 - sm(0, .7, u)); P.rotY = c.dir * 1.3; P.lean = .2; P.lL = [-.5, .7]; P.lR = [-.2, .5]; P.aL = [0, 0, -1.2, 0]; P.aR = [0, 0, 1.2, 0]; }, .9);
+    emit('snowpuff', chest(c.B), 40, { size: 1.2 }); emit('shard', chest(c.B), 20); await c.hit(true); stop(); disposeObj(board); await back(c, .5);
+  },
+  async dragonUppercut(c) { // a rising uppercut wrapped in a spiral of fire
+    await windup(c, .2); await dashIn(c, .18, .8);
+    const x = pX(c.B); column(V(x, 0, 0), 0xff5a10, 3.5 + c.tier * .5, .9, .6);
+    emitter(() => { const a = TIME.value * 14; return V(x + Math.cos(a) * .6, (TIME.value * 6) % 3.5, Math.sin(a) * .6); }, .8, pos => emit('fire', pos, 3, { size: .8 }), .015);
+    await act(c.A, (P, u) => { holdAt(c, .8)(P); P.y = Math.sin(Math.min(1, u * 1.4) * Math.PI / 2) * 1.3; const arm = c.dir > 0 ? 'aR' : 'aL'; P[arm] = [-3, 0, c.dir * .1, 0]; P.lean = -.2; P.lL = [-1, 1]; }, .55);
+    await c.hit(true); await sleep(.3); await back(c, .5);
+  },
+  async vendingDrop(c) { // a vending machine falls from the sky
+    await raiseArms(c, .35); SND.play('whoosh');
+    const vm = new THREE.Group(); propBox(vm, .9, 1.9, .7, pick([0xd8202a, 0x1a6aff, 0xf4f4f0]), 0, .95, 0);
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(.75, 1.5), new THREE.MeshBasicMaterial({ color: hot(0xe8f4ff, 1.4) })); front.position.set(0, 1.05, .36); vm.add(front);
+    const shadowD = new THREE.Mesh(new THREE.CircleGeometry(.7, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .4, depthWrite: false })); shadowD.rotation.x = -Math.PI / 2; shadowD.position.set(pX(c.B), .02, 0); scene.add(shadowD);
+    vm.position.set(pX(c.B), 9, 0); vm.rotation.set(.3, .4, .2); scene.add(vm);
+    await fly(vm, vm.position.clone(), V(pX(c.B), .1, 0), .55, { keep: true }); vm.rotation.set(0, .2, .06);
+    camShake(.6); SND.play('slam'); emit('dust', V(pX(c.B), .2, 0), 30, { size: 1.2 }); emit(c.el === 'fire' ? 'fire' : c.el === 'water' ? 'splash' : 'snowpuff', V(pX(c.B), 1, .3), 40, { up: 3 });
+    await c.hit(true); await sleep(.5); disposeObj(vm); disposeObj(shadowD);
+  },
+  async karaoke(c) { // screams into a mic; the sound wave hits them in the element's colour
+    const mic = new THREE.Group(); propBox(mic, .04, .18, .04, 0x222228, 0, -.09, 0); const ball = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), pm(0xc8ccd8, { shininess: 120 })); mic.add(ball);
+    mic.position.set(0, -.12, .06); (c.A.handR || c.A.arms[1].el).add(mic);
+    await act(c.A, (P, u) => { P.aR = [-1.8, 0, .2, -1.6]; P.lean = -.25 * sm(0, 1, u); P.hx = -.3; }, .4); setFace(c.A, 'yell', 1.5); SND.play('roar');
+    const col = ELCOL(c.el), x0 = pX(c.A), x1 = pX(c.B), rings = [];
+    for (let i = 0; i < 4 + c.tier; i++) { const r = addMesh(new THREE.TorusGeometry(.3, .05, 6, 20), fxMat(hot(col, 2), .9), V(x0, 1.6, 0)); r.rotation.y = Math.PI / 2; rings.push({ r, d: i * .08 }); }
+    await new Promise(res => during(.55, (dt, u) => { for (const q of rings) { const k = clamp((u - q.d) / .6, 0, 1); q.r.position.x = x0 + (x1 - x0) * k; q.r.scale.setScalar(1 + k * 3); q.r.material.opacity = .9 * (1 - k * .6); } if (u >= 1) res(); }));
+    await c.hit(true); rings.forEach(q => disposeObj(q.r)); await sleep(.3); mic.parent.remove(mic);
+  },
+};
+// the card set: five attacks per element (one per rarity) plus two fun extras; index 5 is the legendary signature
+MOVE_FX.fire = [MOVE_FX.fire[0], MOVES2.skateGrind, MOVES2.dragonUppercut, MOVES2.motorcycle, MOVES2.vendingDrop, MOVE_FX.fire[4], MOVES2.karaoke];
+MOVE_FX.water = [MOVE_FX.water[1], MOVES2.hydrant, MOVES2.surf, MOVES2.damBreaker, MOVES2.vendingDrop, MOVE_FX.water[0], MOVES2.karaoke];
+MOVE_FX.snow = [MOVE_FX.snow[0], MOVES2.snowboard, MOVE_FX.snow[4], MOVE_FX.snow[3], MOVES2.vendingDrop, MOVE_FX.snow[4], MOVES2.karaoke];
+// the attack's name on screen; the announcer shouts rare and above
+function showMoveName(card) {
+  const el = document.getElementById('moveName'); if (!el || !MOVES[card.el] || !MOVES[card.el][card.m]) return;
+  const name = MOVES[card.el][card.m][0]; el.innerHTML = `<small>${KANJI[card.el] ? KANJI[card.el][card.m] : ''}</small>${name}`; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  if (card.r >= 2 && card.r < 4) VOICE.say(name.toUpperCase() + '!', { pitch: .25, rate: 1, boom: .8 });
+}
+function screenCrack() {
+  const el = document.getElementById('crack'); if (!el) return;
+  const cx = rnd(35, 65), cy = rnd(35, 60); let d = '';
+  for (let i = 0; i < 9; i++) { let x = cx, y = cy, a = i / 9 * Math.PI * 2 + rnd(-.2, .2); d += `M${x} ${y}`; for (let k = 0; k < 4; k++) { x += Math.cos(a) * rnd(6, 14); y += Math.sin(a) * rnd(6, 14) * 1.4; a += rnd(-.5, .5); d += ` L${x.toFixed(1)} ${y.toFixed(1)}`; } }
+  el.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" stroke="#fff" stroke-width=".55" fill="none" vector-effect="non-scaling-stroke"/><path d="${d}" stroke="#000" stroke-width="2.6" fill="none" opacity=".35" vector-effect="non-scaling-stroke"/></svg>`;
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); SND.play('crack');
+}
+// the loser's reaction matches the element: soaked and slipping, frozen then shattering free, or smoking and coughing
+function elementAftermath(p, el) {
+  if (!p.g.visible) return;
+  if (el === 'water') { emitter(() => V(pX(p) + rnd(-.2, .2), rnd(.6, 1.8), rnd(-.1, .1)), 1.6, pos => emit('tear', pos, 1, { speed: .2 }), .05); setTimeout(() => { if (!p.act && !p.down) pAct(p, 'trip'); }, 1300); }
+  else if (el === 'snow') { const ice = addMesh(new THREE.BoxGeometry(.8, 2, .7), fxMat(hot(0xbfe8ff, 1), .45, false), V(pX(p), 1, 0)); SND.play('freeze');
+    setTimeout(() => { disposeObj(ice); emit('shard', V(pX(p), 1, .2), 30, { speed: 4 }); SND.play('crack'); }, 900); }
+  else if (el === 'fire') { emitter(() => { p.head.updateWorldMatrix(true, false); return p.head.localToWorld(_v.set(rnd(-.1, .1), .2, 0)).clone(); }, 1.8, pos => emit('smoke', pos, 1, { size: .5 }), .12);
+    setTimeout(() => { if (!p.act && !p.down) { pAct(p, 'nod'); setFace(p, 'hurt', 1); } }, 1400); }
+}
+const _perfAttack2 = performAttack;
+performAttack = function (o) {
+  if (!o.hidden && o.card) showMoveName(o.card);
+  const tier = o.hidden ? 0 : Math.min(o.card.r || 0, 4);
+  return _perfAttack2({ ...o, onHit: (...a) => { if (tier >= 3) screenCrack(); elementAftermath(o.to, o.hidden ? 'shadow' : o.el); if (o.onHit) return o.onHit(...a); } });
+};
+
 // ---------- card art: woodblock-print scenes (no fighters), with a big brush kanji behind each move ----------
 const CW = 320, CH = 448;
 const INK = '#1d1712', PAPER = '#efe2c4', VERM = '#c8341e', PRUS = '#1f3f74';
@@ -4273,7 +4435,7 @@ const PAL = {
   water: { sky: ['#7fa6c4', '#efe2c4'], deep: PRUS, mid: '#2f6a9e', light: '#7fb0cf', pale: '#f4efe2', ink: INK, kanji: '#173058' },
   snow: { sky: ['#8ea4c4', '#f1efe8'], deep: '#33476b', mid: '#6f8cb4', light: '#c9d6e4', pale: '#fbfbf7', ink: INK, kanji: '#2a3a58' },
 };
-const KANJI = { fire: ['炎拳', '溶岩', '炎渦', '烈脚', '火山', '鳳凰'], water: ['津波', '水砲', '渦潮', '噴泉', '雨舞', '水龍'], snow: ['雪玉', '氷滑', '吹雪', '氷柱', '雪崩', '零'] };
+const KANJI = { fire: ['炎拳', '滑走', '昇龍', '暴走', '落下', '鳳凰', '絶叫'], water: ['掌波', '消火', '波乗', '決壊', '落下', '水龍', '絶叫'], snow: ['雪玉', '滑降', '雪崩', '氷柱', '落下', '零', '絶叫'] };
 const SEAL = { fire: '火', water: '水', snow: '雪' };
 const JFONT = '"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP","MS Mincho",serif';
 const mkCanvas = (w = CW, h = CH) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -4564,9 +4726,43 @@ const SCENES = {
       crane(g, 100, 150, .8, 1); crane(g, 230, 220, .8, -1); g.fillStyle = P.light; g.fillRect(0, 300, CW, 60); waves(g, 310, { ...P, deep: P.mid, mid: P.light, light: P.pale }, 4, 30); snowDots(g, 50); }],
   ],
 };
+// new scenes for the new card set
+function skateboard(g, x, y, s, deck, wheel) { g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = deck; g.strokeStyle = INK; g.lineWidth = 3; rr(g, -60, -8, 120, 16, 8); g.fill(); g.stroke();
+  for (const wx of [-36, 36]) { g.fillStyle = wheel; g.beginPath(); g.arc(wx, 14, 10, 0, Math.PI * 2); g.fill(); g.stroke(); } g.restore(); }
+const EXTRA_SCENES = {
+  vending: (g, P) => { sunDisc(g, 230, 90, 50); cloud(g, 30, 70, 1, P.pale); for (let i = 0; i < 8; i++) { g.strokeStyle = 'rgba(30,20,10,.45)'; g.lineWidth = 3; g.beginPath(); g.moveTo(110 + i * 14, 20); g.lineTo(110 + i * 14, 90); g.stroke(); }
+    g.save(); g.translate(160, 190); g.rotate(-.18); g.fillStyle = P.mid; g.strokeStyle = INK; g.lineWidth = 4; g.fillRect(-55, -90, 110, 180); g.strokeRect(-55, -90, 110, 180);
+    g.fillStyle = '#f4efe2'; g.fillRect(-42, -76, 84, 110); for (let r = 0; r < 4; r++) for (let c2 = 0; c2 < 4; c2++) { g.fillStyle = [VERM, P.deep, '#2a6a3a', '#d8a020'][(r + c2) % 4]; g.fillRect(-36 + c2 * 20, -70 + r * 26, 12, 20); }
+    g.fillStyle = INK; g.fillRect(-42, 44, 84, 26); g.restore(); waves(g, 320, P, 4, 30); for (let i = 0; i < 10; i++) { g.fillStyle = pick([VERM, P.deep, '#2a6a3a']); g.save(); g.translate(rnd(40, 290), rnd(250, 330)); g.rotate(rnd(0, 3)); g.fillRect(-6, -10, 12, 20); g.restore(); } },
+  karaoke: (g, P) => { sunDisc(g, 160, 170, 100, P.light); for (let i = 0; i < 6; i++) { g.strokeStyle = [P.deep, P.mid, P.pale][i % 3]; g.lineWidth = 8; g.beginPath(); g.arc(150, 230, 60 + i * 26, -1.2, .1); g.stroke(); }
+    g.save(); g.translate(110, 250); g.rotate(-.5); g.fillStyle = INK; g.fillRect(-9, 0, 18, 110); g.fillStyle = '#c8ccd8'; g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.arc(0, -10, 30, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 2; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(-28, -10 + k * 9); g.lineTo(28, -10 + k * 9); g.stroke(); } g.restore();
+    for (let i = 0; i < 8; i++) { g.fillStyle = P.deep; g.font = '900 30px serif'; g.fillText('♪', rnd(150, 300), rnd(40, 300)); } kasumi(g, 330, 'rgba(239,226,196,.92)', -20, 180); },
+};
+SCENES.fire = [SCENES.fire[0],
+  ['Fire Skate Grind', (g, P) => { sunDisc(g, 210, 120, 80); mountain(g, 160, 360, 360, 130, P.deep); for (let i = 0; i < 8; i++) tongue(g, 70 + i * 26, 250, rnd(60, 110), -1.3 + rnd(-.2, .2), 9, pick([P.mid, P.light, P.pale]));
+    g.save(); g.translate(165, 230); g.rotate(-.25); skateboard(g, 0, 0, 1.3, INK, P.light); g.restore(); for (let i = 0; i < 18; i++) tongue(g, 120 + rnd(-60, 60), 260 + rnd(-10, 10), rnd(30, 60), -1.5 + rnd(-.3, .3), 7, pick([P.mid, P.light])); embers(g, 30, P); }],
+  ['Dragon Uppercut', SCENES.fire[3][1]],
+  ['Motorcycle Wheelie of Doom', (g, P) => { sunDisc(g, 160, 200, 120); mountain(g, 160, 380, 380, 120, INK); g.save(); g.translate(170, 230); g.rotate(-.45);
+    g.fillStyle = INK; g.strokeStyle = INK; for (const x of [-70, 70]) { g.lineWidth = 12; g.beginPath(); g.arc(x, 30, 34, 0, Math.PI * 2); g.stroke(); } g.fillStyle = P.mid; g.beginPath(); g.moveTo(-70, 30); g.lineTo(-30, -20); g.lineTo(40, -26); g.lineTo(70, 30); g.lineTo(20, 10); g.closePath(); g.fill(); g.lineWidth = 4; g.stroke();
+    g.lineWidth = 6; g.beginPath(); g.moveTo(40, -26); g.lineTo(60, -54); g.lineTo(80, -50); g.stroke(); g.restore(); for (let i = 0; i < 16; i++) tongue(g, rnd(30, 150), rnd(260, 330), rnd(40, 80), -2 + rnd(-.3, .3), 9, pick([P.mid, P.light, P.pale])); embers(g, 30, P); }],
+  ['Vending Machine Drop', EXTRA_SCENES.vending], SCENES.fire[5], ['Karaoke Scream', EXTRA_SCENES.karaoke]];
+SCENES.water = [['Palm Wave', (g, P) => { waves(g, 260, P, 4, 44); g.save(); g.translate(120, 210); g.rotate(-.3); g.fillStyle = '#f0d4b8'; g.strokeStyle = INK; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(-40, 90); g.lineTo(-44, -10); for (let i = 0; i < 4; i++) { const x = -40 + i * 22; g.lineTo(x, -70 + Math.abs(i - 1.5) * 10); g.lineTo(x + 16, -66 + Math.abs(i - 1.5) * 10); g.lineTo(x + 16, -10); } g.lineTo(52, 20); g.lineTo(70, -20); g.lineTo(76, 0); g.lineTo(50, 60); g.lineTo(40, 90); g.closePath(); g.fill(); g.stroke(); g.restore();
+    greatWave(g, P, 120, 60, .55); }],
+  ['Hydrant Blast', (g, P) => { g.fillStyle = 'rgba(40,60,90,.15)'; g.fillRect(0, 0, CW, 360); g.save(); g.translate(80, 300); g.fillStyle = VERM; g.strokeStyle = INK; g.lineWidth = 4; rr(g, -26, -80, 52, 80, 6); g.fill(); g.stroke(); g.fillRect(-34, -92, 68, 16); g.strokeRect(-34, -92, 68, 16); g.fillRect(20, -58, 24, 22); g.strokeRect(20, -58, 24, 22); g.restore();
+    g.strokeStyle = P.light; g.lineCap = 'round'; for (let w = 40; w > 6; w -= 10) { g.lineWidth = w; g.strokeStyle = w > 25 ? P.mid : P.pale; g.beginPath(); g.moveTo(125, 252); g.quadraticCurveTo(220, 200, 320, 150); g.stroke(); }
+    g.fillStyle = P.pale; for (let i = 0; i < 40; i++) { g.beginPath(); g.arc(rnd(150, 320), rnd(110, 260), rnd(2, 6), 0, Math.PI * 2); g.fill(); } waves(g, 320, P, 4, 30); }],
+  ['Surf Tsunami', SCENES.water[0][1]],
+  ['Dam Breaker', (g, P) => { mountain(g, 40, 360, 200, 260, '#3a3a2a'); mountain(g, 290, 360, 200, 250, '#3a3a2a'); g.fillStyle = '#8a8478'; g.fillRect(80, 120, 160, 140); g.strokeStyle = INK; g.lineWidth = 3; for (let y = 140; y < 260; y += 20) { g.beginPath(); g.moveTo(80, y); g.lineTo(240, y); g.stroke(); }
+    g.lineWidth = 5; g.beginPath(); g.moveTo(160, 120); g.lineTo(150, 170); g.lineTo(172, 200); g.lineTo(156, 260); g.stroke(); greatWave(g, P, 40, 70, .75); waves(g, 320, P, 4, 30); }],
+  ['Vending Machine Drop', EXTRA_SCENES.vending], SCENES.water[5], ['Karaoke Scream', EXTRA_SCENES.karaoke]];
+SCENES.snow = [['Snowball Throw', SCENES.snow[0][1]],
+  ['Snowboard Ram', (g, P) => { mountain(g, 160, 360, 420, 300, P.mid, P.pale); g.save(); g.translate(150, 190); g.rotate(.5); g.fillStyle = P.deep; g.strokeStyle = INK; g.lineWidth = 4; rr(g, -90, -12, 180, 24, 12); g.fill(); g.stroke(); g.fillStyle = VERM; g.fillRect(-40, -12, 18, 24); g.fillRect(22, -12, 18, 24); g.restore();
+    g.fillStyle = P.pale; for (let i = 0; i < 30; i++) { g.beginPath(); g.arc(150 - rnd(0, 140), 190 - rnd(0, 80), rnd(4, 14), 0, Math.PI * 2); g.fill(); } snowDots(g, 70); }],
+  ['Avalanche', SCENES.snow[4][1]], ['Icicle Rain', SCENES.snow[3][1]], ['Vending Machine Drop', EXTRA_SCENES.vending], SCENES.snow[5], ['Karaoke Scream', EXTRA_SCENES.karaoke]];
 // the move list the game uses everywhere: [name, draw]
 const MOVES = { fire: SCENES.fire.map(([n, f]) => [n, f]), water: SCENES.water.map(([n, f]) => [n, f]), snow: SCENES.snow.map(([n, f]) => [n, f]) };
-
 const artCache = {};
 function art(el, m, r) {
   const key = el + m + r;
@@ -4598,7 +4794,7 @@ function inkGlow(el, m, r) {
 // ---------- card faces ----------
 // rarity is the frame (plain, silver, gold, glowing, rainbow); the set colour is the gem and the band
 const FRAME = [['#efe6cf', '#b9a982'], ['#f7f9fb', '#8e98a6'], ['#fff1a8', '#c98a00'], ['#efd4ff', '#7a2ad8'], null];
-const FRAME_GLOW = [null, '#dfe6ee', '#ffc93a', '#b070ff', '#ffffff'];
+const FRAME_GLOW = [null, '#dfe6ee', '#ffc93a', '#b070ff', '#ffffff', '#ff5bd8'];
 function cardCanvas(card) {
   const R = RARITY[card.r], col = COLORS[card.c] || COLORS[0];
   const c = document.createElement('canvas');
@@ -4606,10 +4802,11 @@ function cardCanvas(card) {
   const g = c.getContext('2d');
   rr(g, 0, 0, CW, CH, 26);
   let gr;
-  if (card.r === 4) { gr = g.createLinearGradient(0, 0, CW, CH); ['#ff5b5b', '#ffd23a', '#4ade80', '#3abaff', '#a24bff', '#ff5bd8'].forEach((h, i) => gr.addColorStop(i / 5, h)); }
+  if (card.r >= 4) { gr = g.createLinearGradient(0, 0, CW, CH); ['#ff5b5b', '#ffd23a', '#4ade80', '#3abaff', '#a24bff', '#ff5bd8'].forEach((h, i) => gr.addColorStop(i / 5, h)); }
   else { gr = g.createLinearGradient(0, 0, CW, CH); gr.addColorStop(0, FRAME[card.r][0]); gr.addColorStop(.5, FRAME[card.r][1]); gr.addColorStop(1, FRAME[card.r][0]); }
   g.fillStyle = gr; g.fill();
   if (card.r >= 1) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; rr(g, 6, 6, CW - 12, CH - 12, 22); g.stroke(); }
+  if (card.r === 5) { g.strokeStyle = '#120818'; g.lineWidth = 7; rr(g, 9, 9, CW - 18, CH - 18, 20); g.stroke(); } // secret: rainbow edge around a black frame
   g.save();
   rr(g, 12, 12, CW - 24, CH - 24, 18); g.clip();
   g.drawImage(art(card.el, card.m, card.r), 0, 0);
@@ -4649,7 +4846,7 @@ function cardCanvas(card) {
     g.font = '26px ' + emo; g.fillStyle = '#fff'; g.fillText(POWERS[card.p].ico, 52, 181);
   }
   g.fillStyle = 'rgba(14,11,11,.92)'; rr(g, 24, CH - 80, CW - 48, 54, 10); g.fill(); g.strokeStyle = '#d6a43a'; g.lineWidth = 2; rr(g, 27, CH - 77, CW - 54, 48, 8); g.stroke();
-  g.fillStyle = '#ffe600'; g.font = '400 23px "Dela Gothic One","Hiragino Kaku Gothic StdN","Arial Black",sans-serif'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#000'; g.strokeText(MOVES[card.el][card.m][0], CW / 2, CH - 60);
+  g.fillStyle = '#ffe600'; g.font = '400 23px "Dela Gothic One","Hiragino Kaku Gothic StdN","Arial Black",sans-serif'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#000'; { let fz = 23; while (g.measureText(MOVES[card.el][card.m][0]).width > CW - 70 && fz > 13) g.font = `400 ${--fz}px "Dela Gothic One","Hiragino Kaku Gothic StdN","Arial Black",sans-serif`; } g.strokeText(MOVES[card.el][card.m][0], CW / 2, CH - 60);
   g.fillText(MOVES[card.el][card.m][0], CW / 2, CH - 60);
   const sub = card.p ? `${R.name.toUpperCase()} · ${POWERS[card.p].short(card.pa)}` : `${R.name.toUpperCase()} · ${col.name.toUpperCase()}`;
   g.fillStyle = card.p ? '#7ffcff' : card.r === 0 ? '#ddd' : FRAME_GLOW[card.r] === '#ffffff' ? '#ffd76a' : FRAME_GLOW[card.r];
@@ -4837,7 +5034,7 @@ const oppW = b => { const t = b / 8; return [62 - 30 * t, 27, 9 + 9 * t, 2 + 9 *
 function makeOpp(base = S.belt) {
   const b = clamp(base + Math.floor(Math.random() * 3) - 1, 0, 8);
   const tier = b <= 2 ? 0 : b <= 5 ? 1 : 2;
-  const dj = pick(['fire', 'water', 'snow', 'classic']), look = randomFighter(dj);
+  const dj = pick(['fire', 'water', 'snow', 'classic']), look = randomFighter(dj); look.stance = randomStance(b);
   return { name: pick(DOJO_STYLE[dj].names), dojoStyle: dj, belt: b, tier, look, hasFlip: tier === 2, flipUsed: false,
     power: [.03, .03, .03, .06, .06, .06, .09, .09, .09][b], w: oppW(b) };
 }
@@ -4903,7 +5100,7 @@ function duel(pc, oc, flip) {
   if (a.el === b.el) { if (a.num === b.num) return 0; return (a.num > b.num) !== eff.low ? 1 : -1; }
   return (flip ? BEATS[b.el] === a.el : BEATS[a.el] === b.el) ? 1 : -1;
 }
-const canPlay = o => !!o && !o.frozen && o.card.el !== eff.blockP;
+let canPlay = o => !!o && !o.frozen && o.card.el !== eff.blockP;
 
 // ---------- AI ----------
 function aiPick(playerCard) {
@@ -4914,7 +5111,7 @@ function aiPick(playerCard) {
   if (opp.tier === 1 && Math.random() < .2) return randomChoice;
   // what will the player play? history for everyone; top tiers also read the player's hand and set needs
   const hist = { fire: 1, snow: 1, water: 1 };
-  playerHist.forEach(e => hist[e] += 1);
+  playerHist.forEach(e => { if (hist[e] !== undefined) hist[e] += 1; });
   playerHist.slice(-2).forEach(e => hist[e] += 1);
   const needs = c => { if (isBossFight()) return playerColl.length >= BOSS_WINS - 1 ? 3 : .3; const before = setProgress(playerColl), after = setProgress([...playerColl, c]); return after >= 3 ? 3 : after > before ? .6 : 0; };
   let scen;
@@ -5103,11 +5300,11 @@ function startMatch2(kind, B, dj, stage = dj) {
   if (B) opp = bossOpp(B);
   else if (matchCtx.rival) opp = makeOpp(5 + S.rivals[matchCtx.rival].belt);
   else { opp = nextOpp; nextOpp = makeOpp(); }
-  if (!B && !opp.chosen && DOJO_STYLE[dj] && opp.dojoStyle !== dj) { opp.look = randomFighter(dj); opp.name = pick(DOJO_STYLE[dj].names); opp.dojoStyle = dj; } // dress for the dojo
+  if (!B && !opp.chosen && DOJO_STYLE[dj] && opp.dojoStyle !== dj) { opp.look = { ...randomFighter(dj), stance: randomStance(opp.belt) }; opp.name = pick(DOJO_STYLE[dj].names); opp.dojoStyle = dj; } // dress for the dojo
   applyOpp();
   for (const p of [playerPeng, oppPeng]) { p.down = 0; p.fly = 0; p.offX = 0; p.showcase = false; p.kb = 0; p.act = null; }
   setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
-  setDojo(stage); dojoId = dj; SND.setTheme(B ? 'boss' : pick(['phonk', 'eurobeat'])); SND.setDuck(1); VOICE.newMatch(); playerPeng.morale = oppPeng.morale = 0;
+  setDojo(stage); dojoId = dj; SND.setTheme(B ? 'boss' : pick(['phonk', 'eurobeat'])); SND.setDuck(1); VOICE.newMatch(); shadowUsed = false; playerPeng.morale = oppPeng.morale = 0;
   MS = { won: 0, lost: 0, ties: 0, best: 0, played: 0, ults: 0, powers: 0, oppHad2: false }; matchAchs = [];
   hand = []; oppHand = []; sched = []; playerHist = [];
   playerColl = []; oppColl = []; oppStreak = 0;
@@ -5501,11 +5698,11 @@ function end(outcome, reason) {
       else if (dojoId === S.clan || !S.clan) { if (S.belt < 8) S.beltWins = Math.min(3, S.beltWins + 1); }
       pack = packForBelt(opp.belt);
     }
-    else if (matchKind === 'boss') { if (!S.bosses.includes(boss.id)) S.bosses.push(boss.id); S.belt = Math.min(8, S.belt + 1); S.beltWins = 0; pack = 'boss'; beltUp = S.belt; }
+    else if (matchKind === 'boss') { if (boss.id === 'shadow' && !(S.secrets || {})[0]) grantSecret(0); if (boss.id === 'phantom' && !(S.secrets || {})[1]) grantSecret(1); if (!S.bosses.includes(boss.id)) S.bosses.push(boss.id); S.belt = Math.min(8, S.belt + 1); S.beltWins = 0; pack = 'boss'; beltUp = S.belt; }
     else if (matchKind === 'rival') { const R = S.rivals[boss.rival]; R.belt = Math.min(3, R.belt + 1); R.wins = 0; if (!S.bosses.includes(boss.id)) S.bosses.push(boss.id); pack = 'boss'; END.rivalUp = boss.rival; }
     else if (matchKind === 'master') { const d = boss.rival; S.rivals[d].master = true; if (!S.bosses.includes(boss.id)) S.bosses.push(boss.id); pack = 'sensei';
       const sig = CLANS[d].sig; if (!S.coll[sig]) S.coll[sig] = 1; END.masterUp = d; }
-    else { masterUp = !S.master; S.master = true; if (!S.bosses.includes('sensei')) S.bosses.push('sensei'); pack = 'sensei'; if (allMastered() && !S.grand) { S.grand = true; END.grandUp = true; } }
+    else { masterUp = !S.master; S.master = true; if (!S.bosses.includes('sensei')) S.bosses.push('sensei'); pack = 'sensei'; if (allMastered() && !S.grand) { S.grand = true; grantSecret(3); END.grandUp = true; } }
     S.packs.push(pack);
   }
   if (outcome === 'win') {
@@ -5839,6 +6036,7 @@ Object.assign(ACTIONS, {
 // the idle stance gets a personality layer
 function archIdle(p, P, t) {
   const A = p.arch, b = Math.sin(t * 6.2);
+  if (p.stance && p.stance !== 'basic' && p.stance !== 'boxer') return; // a chosen stance keeps its own body language; the archetype shows in the face
   if (A === 'hothead') { const k = Math.abs(Math.sin(t * 9)); P.y += k * .05; P.aL[0] -= .1 * k; P.aR[0] -= .1 * Math.abs(Math.sin(t * 9 + 1)); P.lean += .1; }
   else if (A === 'cool') { P.lean -= .1; P.hy += .45; P.aL = [-.1, 0, -.1, -.4]; P.aR = [-.1, 0, .1, -.4]; P.y = 0; P.tilt = .05; }
   else if (A === 'showoff') { P.aL = [-.2, 0, -.9, -1.6]; P.hz += Math.sin(t * 1.3) * .08; P.tilt = -.06; }
@@ -5879,6 +6077,54 @@ loserReact = function (p) {
   setTimeout(() => FVOICE.say(p, 'lose', true), 2600);
 };
 function archTaunt(p) { const A = ARCH[p.arch]; return A ? pick(A.lines.taunt || ['……']) : ''; }
+
+// ---------- secret cards: the shadow element beats fire, water and snow (once per match). about 1 in 200 in packs, or from certain bosses ----------
+RARITY[5] = { name: 'Secret', color: 'Rainbow', hex: '#ff5bd8', lo: 13, hi: 13, w: 0, glow: 1 };
+EMOJI.shadow = '🌑';
+const SECRET_NAMES = ['Shadow Clone Strike', 'Void Step', 'Eclipse', 'Spirit of the Sensei'];
+const secretCard = m => { const c = { el: 'shadow', num: 13, m, c: m % 6, r: 5 }; c.id = cardId(c); return c; };
+PAL.shadow = { sky: ['#2a1640', '#d8cce8'], deep: '#1a0a2a', mid: '#5a2a8a', light: '#a070e0', pale: '#ece4f4', ink: INK, kanji: '#1a0a2a' };
+KANJI.shadow = ['影分身', '虚歩', '日蝕', '師魂']; SEAL.shadow = '影';
+SCENES.shadow = [
+  ['Shadow Clone Strike', (g, P) => { sunDisc(g, 160, 150, 90, P.light); for (let i = 0; i < 5; i++) { g.globalAlpha = .35 + i * .15; g.fillStyle = P.deep; const x = 60 + i * 50; g.beginPath(); g.moveTo(x - 20, 330); g.lineTo(x - 12, 230); g.quadraticCurveTo(x, 200, x + 12, 230); g.lineTo(x + 22, 330); g.fill(); ell(g, x, 205, 13, 15); } g.globalAlpha = 1; kasumi(g, 300, 'rgba(236,228,244,.85)', -20, 200); }],
+  ['Void Step', (g, P) => { g.fillStyle = P.deep; g.fillRect(0, 0, CW, 360); for (let k = 0; k < 4; k++) { g.strokeStyle = [P.mid, P.light, P.pale, P.mid][k]; g.lineWidth = 9 - k * 2; g.beginPath(); for (let a = 0; a < 16; a += .1) { const r = 140 * (1 - a / 16); g.lineTo(160 + Math.cos(a + k) * r, 190 + Math.sin(a + k) * r); } g.stroke(); } }],
+  ['Eclipse', (g, P) => { g.fillStyle = '#120818'; g.fillRect(0, 0, CW, 360); const gr = g.createRadialGradient(160, 170, 70, 160, 170, 150); gr.addColorStop(0, 'rgba(255,240,200,1)'); gr.addColorStop(1, 'rgba(160,112,224,0)'); g.fillStyle = gr; g.fillRect(0, 0, CW, 360); sunDisc(g, 160, 170, 78, '#05020a'); waves(g, 310, P, 4, 30); }],
+  ['Spirit of the Sensei', (g, P) => { sunDisc(g, 160, 160, 110, P.pale); g.globalAlpha = .75; g.fillStyle = P.mid; g.beginPath(); g.moveTo(60, 340); g.quadraticCurveTo(70, 160, 160, 120); g.quadraticCurveTo(250, 160, 260, 340); g.fill(); ell(g, 160, 110, 40, 46);
+    g.fillStyle = P.pale; g.beginPath(); g.moveTo(130, 130); g.quadraticCurveTo(160, 220, 190, 130); g.fill(); g.globalAlpha = 1; g.fillStyle = '#fff4a0'; ell(g, 145, 100, 6, 4); ell(g, 175, 100, 6, 4); cloud(g, 30, 300, 1, P.pale); cloud(g, 220, 290, .9, P.pale); }],
+];
+MOVES.shadow = SCENES.shadow.map(([n, f]) => [n, f]);
+// each secret has its own short cutscene before the strike
+async function secretScene(c, kind) {
+  DIM.target = .95; bars(true); SND.play('ultimate'); setFace(c.A, 'intense', 3); aura(c.A, 'shadow', 1.4);
+  slam(SECRET_NAMES[kind].toUpperCase(), '#c08bff'); SND.play('slam'); VOICE.say(SECRET_NAMES[kind].toUpperCase() + '!', { pitch: .1, rate: .85, boom: 1.4 }); camShake(.4);
+  if (kind === 0) for (let i = 0; i < 3; i++) emit('smoke', V(pX(c.A) + c.dir * (i + 1) * .6, 1, rnd(-.5, .5)), 20, { colors: [0x3a2a50, 0x1a1028], size: 1.2 });
+  if (kind === 1) { c.A.g.visible = false; emit('magic', chest(c.A), 30, { colors: [0xb57bff, 0x6a3fa0] }); await sleep(.5); c.A.offX = pX(c.B) - c.A.baseX + c.dir * 1.1; c.A.g.visible = true; emit('magic', chest(c.A), 30, { colors: [0xb57bff, 0x6a3fa0] }); }
+  if (kind === 2) { const d = addMesh(new THREE.CircleGeometry(1.4, 32), new THREE.MeshBasicMaterial({ color: 0x05020a }), V(0, 5.2, -6)); const ring = addMesh(new THREE.RingGeometry(1.4, 2.1, 32), fxMat(hot(0xfff0c8, 2.2), .9), V(0, 5.2, -6.01)); await sleep(.9); disposeObj(d); disposeObj(ring); }
+  if (kind === 3) { const k = addMesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ map: neonTex('師', true), color: hot(0xc08bff, 2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), V(pX(c.A) - c.dir * .8, 2.4, -1.5)); await sleep(.9); disposeObj(k); }
+  await sleep(.6); bars(false);
+  if (kind === 1) { await shadowStrike(c); c.A.offX = 0; } else await shadowStrike(c);
+}
+MOVE_FX.shadow = [0, 1, 2, 3].map(k => c => secretScene(c, k));
+// rules: shadow beats every element; only one shadow card per match
+let shadowUsed = false;
+const _duel = duel;
+duel = function (pc, oc, flip) {
+  const a = pc.el === 'shadow', b = oc.el === 'shadow';
+  if (a && !b) return 1; if (b && !a) return -1; if (a && b) return 0;
+  return _duel(pc, oc, flip);
+};
+const _canPlay = canPlay;
+canPlay = o => _canPlay(o) && !(o.card.el === 'shadow' && shadowUsed);
+const _play = play;
+play = function (i) { const o = hand[i]; const r = _play(i); if (o && o.card.el === 'shadow' && state !== 'pick') shadowUsed = true; return r; };
+// how to find them
+function grantSecret(m) {
+  const c = secretCard(m), had = S.coll[c.id] > 0;
+  S.coll[c.id] = (S.coll[c.id] || 0) + 1; S.secrets = S.secrets || {}; S.secrets[m] = 1; save();
+  if (!had) setTimeout(() => { toastMsg('🌑', 'SECRET CARD!', SECRET_NAMES[m]); SND.play('ultimate'); }, 1200);
+  return c;
+}
+function secretPackRoll(cards) { for (let i = 0; i < cards.length; i++) if (Math.random() < 1 / 200) cards[i] = secretCard(Math.floor(Math.random() * 4)); return cards; }
 
 // ---------- character creator and the customize screen (outfits, pieces, accessories) ----------
 const LOOK_KEYS = ['sex', 'build', 'skin', 'face', 'eyes', 'brows', 'mark', 'eyeCol', 'hair', 'hairC', 'hairMode', 'hairC2', 'headwear', 'eyewear', 'top', 'jacket', 'bottom', 'shoes', 'acc'];
@@ -5991,7 +6237,7 @@ function openCustom() {
 function custLook() { return S.look || (S.look = ensureLook()); }
 function renderCustom() {
   const L = custLook();
-  const tabs = [['outfits', '🔥 Outfits'], ...Object.entries(CLOTH_SLOTS).map(([k, [l]]) => [k, l]), ['acc', '⛓️ Extras'], ['band', '🎀 Headband'], ['celeb', '🎉 Victory']];
+  const tabs = [['outfits', '🔥 Outfits'], ...Object.entries(CLOTH_SLOTS).map(([k, [l]]) => [k, l]), ['acc', '⛓️ Extras'], ['band', '🎀 Headband'], ['stance', '🧍 Stance'], ['celeb', '🎉 Victory']];
   const lockTag = t => `<span class="lk">🔒</span><span class="lkt">${t}</span>`;
   let body = '';
   if (custTab === 'outfits') {
@@ -6007,6 +6253,9 @@ function renderCustom() {
   } else if (custTab === 'acc') {
     body = `<p class="hint">Wear as many as you like.</p><div class="sw">${Object.entries(ACCS).map(([id, d]) => { const ok = pieceUnlocked('acc', id), on = (L.acc || []).includes(id);
       return `<button class="it ${on ? 'sel' : ''} ${ok ? '' : 'locked'}" ${ok ? `data-a="acc" data-v="${id}"` : 'disabled'}><span class="ic">${d.ico}</span>${d.name}${ok ? '' : lockTag(`${BELTS[ACC_UNLOCK[id] ?? 8][0]} Belt`)}</button>`; }).join('')}</div>`;
+  } else if (custTab === 'stance') {
+    body = `<p class="hint">Your idle stance while picking cards. Rank up to unlock more.</p><div class="sw">${Object.entries(STANCES).map(([id, s]) => { const ok = stanceOK(id);
+      return `<button class="it wide ${(S.cust.stance || 'basic') === id ? 'sel' : ''} ${ok ? '' : 'locked'}" ${ok ? `data-a="stance" data-v="${id}"` : 'disabled'}><span class="ic">${s.ico}</span>${s.name}${ok ? '' : lockTag(stanceText(id))}</button>`; }).join('')}</div>`;
   } else if (custTab === 'band') {
     body = `<p class="hint">The headband shows when your headwear is set to Headband (✂️ Edit fighter → Head).</p><div class="sw">${BAND_COLORS.map(b => { const ok = unlocked(b);
       return `<div style="text-align:center"><button class="swc ${S.cust.band === b.id ? 'sel' : ''} ${ok ? '' : 'locked'}" style="background:${hex(b.c)}" ${ok ? `data-a="band" data-v="${b.id}"` : 'disabled'} title="${b.name}">${ok ? '' : '<span class="lk">🔒</span>'}</button><div class="lkt">${ok ? b.name : lockText(b)}</div></div>`; }).join('')}</div>`;
@@ -6025,6 +6274,7 @@ function custAction(a, v) {
   if (a === 'creator') { openCreator(false); return true; }
   if (a === 'ctab') { custTab = v; renderCustom(); return true; }
   if (a === 'piece') { const [slot, id] = v.split(':'); if (!id || pieceUnlocked(slot, id)) L[slot] = id || null; wearChanged('bounce'); return true; }
+  if (a === 'stance') { if (stanceOK(v)) S.cust.stance = v; save(); setLook(playerPeng, playerLook()); playerPeng.stancePreview = 4; renderCustom(); return true; }
   if (a === 'acc') { const s = new Set(L.acc || []); s.has(v) ? s.delete(v) : s.add(v); L.acc = [...s]; wearChanged('nod'); return true; }
   if (a === 'outfit') { const o = OUTFITS.find(x => x.id === v); if (o && outfitUnlocked(o)) wearOutfit(L, o); wearChanged('spinpose'); return true; }
   return false;
@@ -6144,6 +6394,9 @@ showVS = function (done) {
   if (tp) el.querySelector('.side.l').insertAdjacentHTML('beforeend', `<div class="vtaunt">${ARCH[playerPeng.arch].ico} “${tp}”</div>`);
   if (to) el.querySelector('.side.r').insertAdjacentHTML('beforeend', `<div class="vtaunt">“${to}” ${ARCH[oppPeng.arch].ico}</div>`);
   setTimeout(() => FVOICE.say(oppPeng, 'taunt', true), 500);
+  if (S.clan) el.querySelector('.side.l').insertAdjacentHTML('afterbegin', `<div class="vemb" title="${CLANS[S.clan].clan}">${CLANS[S.clan].emblem}</div>`);
+  const oc = matchCtx.rival || (boss && boss.rival) || (opp.dojoStyle && CLANS[opp.dojoStyle] ? opp.dojoStyle : null);
+  if (oc && CLANS[oc]) el.querySelector('.side.r').insertAdjacentHTML('afterbegin', `<div class="vemb" title="${CLANS[oc].clan}">${CLANS[oc].emblem}</div>`);
   el.insertAdjacentHTML('beforeend', `<svg class="bolt" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#fff" stroke-width="2.2" vector-effect="non-scaling-stroke"/>
     <polyline points="${pts.map(([x, y]) => `${x + 3},${y}`).join(' ')}" fill="none" stroke="#7ffcff" stroke-width="1" vector-effect="non-scaling-stroke" opacity=".7"/></svg>`);
   setTimeout(() => SND.play('zap'), 260);
@@ -6534,6 +6787,7 @@ function openPacks() {
   const kind = S.packs.shift(), P = PACKS[kind] || PACKS.bronze;
   const cards = [];
   for (let i = 0; i < P.size; i++) cards.push(genCard({ w: P.w, power: P.power, minR: P.guar && i === P.size - 1 ? P.guar : 0 }));
+  secretPackRoll(cards);
   cards.sort((a, b) => a.r - b.r || !!a.p - !!b.p);
   const isNew = cards.map(c => !S.coll[c.id]);
   cards.forEach(c => S.coll[c.id] = (S.coll[c.id] || 0) + 1);
@@ -6595,6 +6849,7 @@ function renderCards() {
   const total = Object.values(S.coll).reduce((s, v) => s + v, 0);
   const list = owned.filter(c => (fEl === 'all' || c.el === fEl) && (fR === 'all' || (fR === 'p' ? !!c.p : c.r === +fR)) && (fC === 'all' || c.c === +fC));
   const inDeck = countIds(S.deck), deck = cardsMode === 'deck';
+  const secretRow = `<h3>Secret cards</h3><div class="secrets">${[0, 1, 2, 3].map(m => { const c = secretCard(m), own = S.coll[c.id] > 0; return own ? `<button class="ci" data-a="${deck ? 'add' : 'noop'}" data-v="${c.id}"><img src="${cardImg(c)}" alt="${SECRET_NAMES[m]}"></button>` : `<div class="ci qq"><span>???</span></div>`; }).join('')}</div>`;
   const fb = (a, v, label, cur) => `<button class="btn ${cur === v ? 'sel' : ''}" data-a="${a}" data-v="${v}">${label}</button>`;
   const elc = ELEMENTS.map(e => `${EMOJI[e]} ${S.deck.filter(d => d.startsWith(e + '.')).length}`).join(' · ');
   const prob = deckProblem();
@@ -6608,6 +6863,7 @@ function renderCards() {
       <div class="cgrid dgrid">${S.deck.length ? S.deck.slice().sort((a, b) => cardSort(cardFromId(a), cardFromId(b))).map(id =>
         `<div class="ci" data-a="rm" data-v="${id}" title="${cardName(cardFromId(id))}"><img src="${cardImg(cardFromId(id))}" alt=""></div>`).join('') : '<div class="empty">Your deck is empty.</div>'}</div>
       <h3>Your collection</h3>` : ''}
+    ${secretRow}
     <div class="filters">${fb('fel', 'all', 'All', fEl)}${ELEMENTS.map(e => fb('fel', e, EMOJI[e], fEl)).join('')}</div>
     <div class="filters">${fb('frar', 'all', 'All', fR)}${RARITY.map((R, i) => fb('frar', String(i), `<span class="rar" style="background:${R.hex}">${R.name}</span>`, fR)).join('')}${fb('frar', 'p', '⚡ Power', fR)}</div>
     <div class="filters">${fb('fcol', 'all', 'Any color', fC)}${COLORS.map((C, i) => fb('fcol', String(i), `<span class="dot" style="background:${C.hex}"></span>${C.name}`, fC)).join('')}</div>

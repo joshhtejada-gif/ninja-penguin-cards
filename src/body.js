@@ -48,7 +48,7 @@ function skinTex(c) {
 }
 function buildFighter(p, L) {
   if (p.body) disposeObj(p.body);
-  p.tmp = []; p.springs = []; p.anims = []; p.L = L; p.arch = L.arch || null; p.morale = 0;
+  p.tmp = []; p.springs = []; p.anims = []; p.L = L; p.arch = L.arch || null; p.stance = L.stance || 'basic'; p.morale = 0;
   const body = p.body = new THREE.Group(); p.g.add(body);
   const D = bodyDims(L), fem = D.fem, op = L.ghost ? .45 : 1;
   const ghost = m => { if (op < 1) { m.transparent = true; m.opacity = op; } return m; };
