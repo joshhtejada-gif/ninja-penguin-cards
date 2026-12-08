@@ -24,11 +24,11 @@ let crTab = 'body', creatorFirst = false, creatorLook = null;
 function openCreator(first) {
   creatorFirst = !!first; creatorLook = { ...ensureLook() }; creatorLook.acc = (creatorLook.acc || []).slice();
   state = 'menu'; showScreen('custOv'); $('custOv').classList.add('creator');
-  playerPeng.showcase = false; playerPeng.rotY = .25; oppPeng.g.visible = oppPeng.blob.visible = false;
+  playerPeng.showcase = false; playerPeng.rotY = .25; playerPeng.baseX = 0; playerPeng.offX = 0; oppPeng.g.visible = oppPeng.blob.visible = false;
   crTab = 'body'; renderCreator(); creatorCam();
 }
 function creatorCam() {
-  const x = pX(playerPeng), face = crTab === 'face' || crTab === 'hair' || crTab === 'head';
+  const x = playerPeng.baseX + playerPeng.offX, face = crTab === 'face' || crTab === 'hair' || crTab === 'head';
   const narrow = innerWidth < 640;
   if (face) camTo(V(x + (narrow ? 0 : .32), narrow ? 2.0 : 1.95, 1.75), V(x + (narrow ? 0 : .28), narrow ? 1.55 : 1.8, 0), .5);
   else camTo(V(x + (narrow ? 0 : .95), narrow ? 2.2 : 1.55, 4.1), V(x + (narrow ? 0 : .8), narrow ? .55 : 1.05, 0), .5);
@@ -105,7 +105,7 @@ let custTab = 'outfits';
 function openCustom() {
   showScreen('custOv'); $('custOv').classList.remove('creator');
   renderCustom();
-  playerPeng.showcase = true;
+  playerPeng.showcase = true; playerPeng.baseX = innerWidth > 720 ? -1 : 0; playerPeng.offX = 0; oppPeng.g.visible = oppPeng.blob.visible = false; camTo(V(0, 1.6, 5.2), V(-.2, 1.1, 0), .5);
 }
 function custLook() { return S.look || (S.look = ensureLook()); }
 function renderCustom() {

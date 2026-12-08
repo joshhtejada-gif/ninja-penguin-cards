@@ -81,7 +81,7 @@ function magSync() {
   const id = topOverlay(), ct = $('coverTitle'), sk = $('sideKana');
   // vertical side title
   const creator = id === 'custOv' && $('custOv').classList.contains('creator');
-  const kana = HUB.on ? '格闘ジム' : id === 'cardsOv' && /deck/i.test(($('cardsBox') || {}).textContent || '') ? 'デッキ構築' : creator ? 'キャラ作成' : SIDE_KANA[id];
+  const kana = HUB.on ? '格闘ジム' : id === 'cardsOv' && typeof cardsMode !== 'undefined' && cardsMode === 'deck' ? 'デッキ構築' : creator ? 'キャラ作成' : SIDE_KANA[id];
   if (kana && state !== 'title') { if (sk.dataset.k !== kana) { sk.dataset.k = kana; sk.innerHTML = kana + '<small>' + (creator ? 'CREATE' : 'SPECIAL') + '</small>'; } sk.classList.add('on'); }
   else sk.classList.remove('on');
   sk.classList.toggle('left', id === 'custOv' || id === 'selOv');

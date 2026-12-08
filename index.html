@@ -551,7 +551,8 @@
   @keyframes mvName{0%{opacity:0;transform:translateX(-50%) scale(1.8) skewX(-12deg)}12%{opacity:1;transform:translateX(-50%) scale(1) skewX(-8deg)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-12px) skewX(-8deg)}}
   #crack{position:fixed;inset:0;z-index:17;pointer-events:none;opacity:0}#crack svg{width:100%;height:100%}
   #crack.on{animation:crackA 1.3s ease-out both} @keyframes crackA{0%{opacity:1}70%{opacity:.9}100%{opacity:0}}
-  .secrets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+  .secrets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 auto 10px;max-width:420px}
+  .rar{-webkit-text-fill-color:#111!important;color:#111!important}
   .ci.qq{aspect-ratio:200/280;display:flex;align-items:center;justify-content:center;background:radial-gradient(#2a1640,#08040c);border:2px dashed #b57bff;border-radius:8px;font:400 30px var(--f-pop);color:#b57bff;-webkit-text-stroke:.08em #000}
   .vemb{position:absolute;top:12%;font-size:clamp(40px,7vw,80px);filter:drop-shadow(0 0 12px rgba(255,255,255,.6)) drop-shadow(3px 3px 0 #000);animation:ovIn .5s .4s both}
   .side.l .vemb{left:6%}.side.r .vemb{right:6%}
@@ -6151,11 +6152,11 @@ let crTab = 'body', creatorFirst = false, creatorLook = null;
 function openCreator(first) {
   creatorFirst = !!first; creatorLook = { ...ensureLook() }; creatorLook.acc = (creatorLook.acc || []).slice();
   state = 'menu'; showScreen('custOv'); $('custOv').classList.add('creator');
-  playerPeng.showcase = false; playerPeng.rotY = .25; oppPeng.g.visible = oppPeng.blob.visible = false;
+  playerPeng.showcase = false; playerPeng.rotY = .25; playerPeng.baseX = 0; playerPeng.offX = 0; oppPeng.g.visible = oppPeng.blob.visible = false;
   crTab = 'body'; renderCreator(); creatorCam();
 }
 function creatorCam() {
-  const x = pX(playerPeng), face = crTab === 'face' || crTab === 'hair' || crTab === 'head';
+  const x = playerPeng.baseX + playerPeng.offX, face = crTab === 'face' || crTab === 'hair' || crTab === 'head';
   const narrow = innerWidth < 640;
   if (face) camTo(V(x + (narrow ? 0 : .32), narrow ? 2.0 : 1.95, 1.75), V(x + (narrow ? 0 : .28), narrow ? 1.55 : 1.8, 0), .5);
   else camTo(V(x + (narrow ? 0 : .95), narrow ? 2.2 : 1.55, 4.1), V(x + (narrow ? 0 : .8), narrow ? .55 : 1.05, 0), .5);
@@ -6232,7 +6233,7 @@ let custTab = 'outfits';
 function openCustom() {
   showScreen('custOv'); $('custOv').classList.remove('creator');
   renderCustom();
-  playerPeng.showcase = true;
+  playerPeng.showcase = true; playerPeng.baseX = innerWidth > 720 ? -1 : 0; playerPeng.offX = 0; oppPeng.g.visible = oppPeng.blob.visible = false; camTo(V(0, 1.6, 5.2), V(-.2, 1.1, 0), .5);
 }
 function custLook() { return S.look || (S.look = ensureLook()); }
 function renderCustom() {
@@ -6484,7 +6485,7 @@ function magSync() {
   const id = topOverlay(), ct = $('coverTitle'), sk = $('sideKana');
   // vertical side title
   const creator = id === 'custOv' && $('custOv').classList.contains('creator');
-  const kana = HUB.on ? '格闘ジム' : id === 'cardsOv' && /deck/i.test(($('cardsBox') || {}).textContent || '') ? 'デッキ構築' : creator ? 'キャラ作成' : SIDE_KANA[id];
+  const kana = HUB.on ? '格闘ジム' : id === 'cardsOv' && typeof cardsMode !== 'undefined' && cardsMode === 'deck' ? 'デッキ構築' : creator ? 'キャラ作成' : SIDE_KANA[id];
   if (kana && state !== 'title') { if (sk.dataset.k !== kana) { sk.dataset.k = kana; sk.innerHTML = kana + '<small>' + (creator ? 'CREATE' : 'SPECIAL') + '</small>'; } sk.classList.add('on'); }
   else sk.classList.remove('on');
   sk.classList.toggle('left', id === 'custOv' || id === 'selOv');
