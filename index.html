@@ -56,7 +56,7 @@
   #rule .fx{color:#7ffcff;font-weight:700;margin-top:2px}
   .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,6,3,.62);padding:16px;box-sizing:border-box}
   .hide{display:none!important}
-  .box{background:#3a2616;border:3px solid #ffd76a;border-radius:16px;padding:18px 22px;max-width:600px;width:100%;
+  .box{background:#3a2616;border:3px solid var(--clan,#ffd76a);border-radius:16px;padding:18px 22px;max-width:600px;width:100%;
     max-height:92vh;overflow:auto;box-sizing:border-box;text-align:center}
   .box.wide{max-width:900px}
   .box h1{margin:0 0 8px;font-size:clamp(22px,4vw,32px)}
@@ -141,6 +141,26 @@
   .it .ic{font-size:26px;line-height:1.1}
   .it.sel{border-color:#7ffcff;box-shadow:0 0 0 2px #7ffcff}
   .tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+  #combo{display:flex;gap:3px;justify-content:center;align-items:center;margin-top:2px;font-size:11px}
+  #combo small{font-size:9px;letter-spacing:.12em;opacity:.7;margin-right:3px}
+  #combo span{width:16px;height:16px;border-radius:5px;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:10px}
+  #combo span.on{background:rgba(255,215,106,.35);box-shadow:0 0 8px #ffd76a}
+  .clanline{font-weight:700;color:var(--clan2,#ffd76a)}
+  .clans{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
+  @media (max-width:720px){.clans{grid-template-columns:1fr}}
+  .clan{background:rgba(0,0,0,.28);border:2px solid var(--cc);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
+  .clan .ce{font-size:42px;line-height:1} .clan h2{margin:0;color:var(--cc)}
+  .clan .cs{font-weight:800;letter-spacing:.15em;text-transform:uppercase;font-size:11px;opacity:.9}
+  .cimgs{display:flex;align-items:flex-end;justify-content:center;gap:6px} .cimgs img{width:58%;max-width:180px}
+  .cimgs .ccard{width:32%;max-width:100px;border-radius:8px;transform:rotate(6deg);box-shadow:0 0 18px var(--cc)}
+  .map{position:relative;width:100%;aspect-ratio:16/9;max-height:46vh;border-radius:14px;overflow:hidden;margin:8px 0;
+    background:radial-gradient(ellipse 46% 42% at 50% 54%,#7a9a4a 0 60%,#c8b878 61% 66%,transparent 67%),radial-gradient(circle at 20% 28%,rgba(255,90,30,.35),transparent 22%),radial-gradient(circle at 80% 28%,rgba(220,240,255,.45),transparent 22%),linear-gradient(180deg,#2a6a9a,#123a6a)}
+  .node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px;background:rgba(20,12,6,.8);border:2px solid rgba(255,215,106,.5);border-radius:12px;padding:5px 8px;cursor:pointer;min-width:84px}
+  .node .ni{font-size:26px} .node b{font-size:12px} .node small{font-size:12px;min-height:14px}
+  .node.sel{border-color:#7ffcff;box-shadow:0 0 0 3px #7ffcff} .node.lock{opacity:.6;filter:grayscale(.5)} .node.done{border-color:#ffd76a;box-shadow:0 0 14px #ffd76a} .node.home{border-color:var(--clan,#ffd76a)}
+  .mapinfo{background:rgba(0,0,0,.25);border-radius:12px;padding:10px 12px} .mapinfo h3{text-align:center;margin:0 0 4px}
+  .earned{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+  .earned span{background:rgba(255,255,255,.08);border-radius:8px;padding:3px 8px;font-size:12px;opacity:.5} .earned span.on{opacity:1;background:#2e7d4f}
   .bossinfo{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:rgba(0,0,0,.28);border-radius:12px;padding:10px 12px;text-align:left;margin:8px 0}
   .bossinfo .bi{flex:1 1 260px;min-width:0}
   .tend{flex:0 1 220px;display:flex;flex-direction:column;gap:3px}
@@ -308,7 +328,7 @@
   <div>Loading<span id="ldots">...</span></div><div class="tip" id="tip">Win a round with a <b>power card</b> ⚡ to set off its power.</div></div>
 <div id="hud">
   <div class="panel side" id="pPanel"><div class="tiles"></div><div class="name"></div><div class="sub"></div></div>
-  <div class="panel center"><button id="pauseBtn" tabindex="-1" title="Pause (Esc)" aria-label="Pause"><i></i><i></i></button><div id="time">1:00</div><div id="score">YOU <b id="sp">0</b> – <b id="so">0</b> OPP</div></div>
+  <div class="panel center"><button id="pauseBtn" tabindex="-1" title="Pause (Esc)" aria-label="Pause"><i></i><i></i></button><div id="time">1:00</div><div id="score">YOU <b id="sp">0</b> – <b id="so">0</b> OPP</div><div id="combo"></div></div>
   <div class="panel side right" id="oPanel"><div class="tiles"></div><div class="name"></div><div class="sub"></div></div>
 </div>
 <div id="msg"></div>
@@ -334,7 +354,10 @@
       <li>⚡ <b>Power cards</b> have a glowing number. Win a round with one to set off its power: lower number wins next round, opponent −2 next round, block an element, change an element, or discard one of the opponent's won cards.</li>
       <li>Matches deal from your 20-card deck. Every win gives you a card pack.</li>
       <li>Win 3 matches at a belt to unlock the <b>Belt Test</b>. <b>Boss fights</b> are first to 5 round wins: pick a 7-card loadout, cards don't refill, and when both of you run out you restock with 4, then 3, then 2 cards.</li>
-      <li>Reach black belt to challenge <b>Sensei</b>.</li>
+      <li><b>Dojo bonuses:</b> 🔥 cards get +1 in the Fire Dojo, 💧 +1 in the Water Dojo, ❄️ +1 in the Snow Dojo. Sensei's Temple gives a random element +2 each round. The Classic Dojo has no bonus.</li>
+      <li><b>Combos:</b> win 3 rounds in a row with the same element for an Inferno, Riptide or Frost Chain: your next card gets +3 and you peek at one enemy card.</li>
+      <li><b>Clans:</b> pick a home dojo and earn your belts there. At black belt you become its master and can challenge the other two dojos (3 belt tests and a dojo master each).</li>
+      <li>Master all three dojos to face <b>Sensei</b> and become Grandmaster of All Dojos.</li>
     </ul>
     <p class="hint">Click or tap a card · or use ← → to choose, ↑ to play, ↓ to flip · Esc to pause</p>
     <button class="btn" data-a="menu">Back</button>
@@ -347,6 +370,8 @@
 <div class="overlay hide" id="cardsOv"><div class="box wide" id="cardsBox"></div></div>
 <div class="overlay hide" id="custOv"><div class="box" id="custBox"></div></div>
 <div class="overlay hide" id="statsOv"><div class="box" id="statsBox"></div></div>
+<div class="overlay hide" id="clanOv"><div class="box wide" id="clanBox"></div></div>
+<div class="overlay hide" id="mapOv"><div class="box wide" id="mapBox"></div></div>
 <div class="overlay hide" id="loadoutOv"><div class="box wide" id="loadoutBox"></div></div>
 <div class="overlay hide" id="setOv"><div class="box" id="setBox"></div></div>
 <div class="overlay hide" id="achOv"><div class="box wide" id="achBox"></div></div>
@@ -494,6 +519,45 @@ const BOSSES = [
 const SENSEI = { id: 'sensei', tend: { fire: .34, water: .33, snow: .33 }, name: 'Sensei', dojo: 'sensei', trick: 'none', title: 'The Final Master', color: '#e6d4ff',
   taunt: 'Show me everything you have learned, young one.', rule: 'Sensei reads your every move, blocks your sets and uses power cards perfectly. Beat him to become a Master.',
   look: { body: 0x55576a, band: 0xf4f4f4, head: 'senseihat', beard: true, brow: 0xf0f0f0 } };
+// ---------- clans, rival dojos and their masters ----------
+const CLANS = {
+  fire: { name: 'Fire Dojo', clan: 'Fire Clan', emblem: '🔥', color: '#ff6a3a', soft: '#ffb347', style: 'Aggressive', sig: 'fire.12.5.0',
+    desc: 'Hit hard and finish fast. Fire fighters love big numbers and never back down.', outfit: 'fireclan', master: 'firemaster' },
+  water: { name: 'Water Dojo', clan: 'Water Clan', emblem: '🌊', color: '#3aa0ff', soft: '#7fd4ff', style: 'Patient', sig: 'water.12.5.1',
+    desc: 'Flow around your opponent. Water fighters wait, read and counter.', outfit: 'waterclan', master: 'watermaster' },
+  snow: { name: 'Snow Dojo', clan: 'Snow Clan', emblem: '❄️', color: '#9fdcff', soft: '#e6f6ff', style: 'Defensive', sig: 'snow.12.5.5',
+    desc: 'Stand firm like the mountain. Snow fighters guard their cards and build sets.', outfit: 'snowclan', master: 'snowmaster' },
+};
+const RIVAL_RANKS = [['White', 0xf4f4f4], ['Green', 0x3fbf5a], ['Brown', 0x8a5a2b], ['Black', 0x151515]];
+const rb = (id, name, dojo, trick, title, color, taunt, rule, look, tend, rank) => ({ id, name, belt: rank, dojo, trick, title, color, taunt, rule, look, tend, rival: dojo });
+const RIVALS = {
+  fire: [
+    rb('kaji', 'Kaji the Spark', 'fire', 'storm', 'Fire Dojo Test I', '#ffb347', 'Keep up with my sparks!', BOSSES[5].rule, { body: 0x5a1a10, band: 0xff8a2a, wear: 'flamesuit', aura: 0xff8a2a }, { fire: .6, water: .2, snow: .2 }, 0),
+    rb('ashkite', 'Ash Kite', 'fire', 'mirror', 'Fire Dojo Test II', '#ff7a5a', 'I learn every move you make.', BOSSES[4].rule, { body: 0x2a1a1a, band: 0xff4a2a, head: 'flamemask', wear: 'ninjasuit' }, { fire: .55, water: .2, snow: .25 }, 1),
+    rb('pyra', 'Pyra', 'fire', 'lava', 'Fire Dojo Test III', '#ff5a1a', 'The floor is mine. Jump or burn!', BOSSES[1].rule, { body: 0x7a1a08, band: 0xffd23a, head: 'flames', wear: 'fireclangi' }, { fire: .65, water: .15, snow: .2 }, 2),
+  ],
+  water: [
+    rb('mizu', 'Mizu', 'water', 'tide', 'Water Dojo Test I', '#7fd4ff', 'Can you find your cards in the current?', BOSSES[2].rule, { body: 0x0c3a6b, band: 0x7fd4ff, head: 'wavehood' }, { fire: .2, water: .6, snow: .2 }, 0),
+    rb('coral', 'Coral Fang', 'water', 'phantom', 'Water Dojo Test II', '#ff8a9a', 'Blink and your cards are mine.', BOSSES[6].rule, { body: 0x1a4a6a, band: 0xff8a9a, wear: 'wavesuit', ghost: true }, { fire: .2, water: .55, snow: .25 }, 1),
+    rb('undertow', 'Undertow', 'water', 'shadow', 'Water Dojo Test III', '#3a6aff', 'The deep hides everything.', BOSSES[0].rule, { body: 0x0a1a3a, band: 0x3a6aff, head: 'mask', headColor: 0x0a2a5a, eye: 0x6ac8ff }, { fire: .25, water: .55, snow: .2 }, 2),
+  ],
+  snow: [
+    rb('yuki', 'Yuki', 'snow', 'freeze', 'Snow Dojo Test I', '#dff4ff', 'Your fingers are getting cold.', BOSSES[3].rule, { body: 0x7fb0d0, band: 0xffffff, head: 'icecrown' }, { fire: .2, water: .2, snow: .6 }, 0),
+    rb('hail', 'Hailstorm', 'snow', 'storm', 'Snow Dojo Test II', '#bfe6ff', 'Hail is just angry snow.', BOSSES[5].rule, { body: 0x5a6a7a, band: 0xbfe6ff, head: 'cloud', wear: 'icearmor' }, { fire: .25, water: .2, snow: .55 }, 1),
+    rb('permafrost', 'Permafrost', 'snow', 'tide', 'Snow Dojo Test III', '#9fdcff', 'An avalanche of cards is coming.', BOSSES[2].rule, { body: 0xdfe8f4, band: 0x3a6a9a, wear: 'snowclanfur', head: 'furhat' }, { fire: .2, water: .25, snow: .55 }, 2),
+  ],
+};
+const MASTERS = {
+  fire: { id: 'magmar', name: 'Magmar the Unbroken', belt: 3, dojo: 'fire', trick: 'lavafloor', title: 'Master of the Fire Dojo', color: '#ff4a1a', rival: 'fire', master: true,
+    taunt: 'Mountains crumble. I do not.', rule: 'The floor is lava for the whole fight. Every 2 rounds it surges: tap fast (or mash Space) to stay up, or lose one of your won cards.',
+    look: { body: 0x3a0a04, band: 0xff4a00, head: 'horns', headColor: 0x1a0602, wear: 'firemasterrobe', aura: 0xff5a10 }, tend: { fire: .6, water: .2, snow: .2 } },
+  water: { id: 'ryuu', name: 'Ryuu of the Deep Tide', belt: 3, dojo: 'water', trick: 'flood', title: 'Master of the Water Dojo', color: '#2a8aff', rival: 'water', master: true,
+    taunt: 'The tide always comes back.', rule: 'The mat floods. Every 2 rounds the water rises and soaks 2 of your cards: soaked cards get −2 that round.',
+    look: { body: 0x0a2a5a, band: 0x4fd8ff, head: 'wavehood', wear: 'watermasterrobe', hand: 'staff', aura: 0x4fd8ff }, tend: { fire: .2, water: .6, snow: .2 } },
+  snow: { id: 'frost', name: 'Grandmother Frost', belt: 3, dojo: 'snow', trick: 'blizzard', title: 'Master of the Snow Dojo', color: '#e6f6ff', rival: 'snow', master: true,
+    taunt: 'Bundle up, little one. It gets cold.', rule: 'A blizzard blows every round and buries 2 of your cards in snow. You can still play them, but you cannot see what they are.',
+    look: { body: 0xb8d0e0, band: 0xffffff, head: 'furhat', wear: 'snowmasterrobe', hand: 'wand', brow: 0xffffff, aura: 0xdff4ff }, tend: { fire: .2, water: .2, snow: .6 } },
+};
 const TRICK_NAMES = { shadow: "Shadow's hidden cards", lava: "Blaze's lava", tide: "Tide's wave", freeze: "Frostbite's freeze",
   mirror: "Mirror's copy", storm: "Storm's meter", phantom: "Phantom's swap" };
 
@@ -535,7 +599,7 @@ function starterDeck() {
   return cards;
 }
 function freshSave() {
-  const s = { v: 1, colors: 1, belt: 0, beltWins: 0, coll: {}, deck: [], packs: [], cust: { band: 'red', head: null, back: 'scarf' },
+  const s = { v: 1, colors: 1, clan: null, rivals: {}, belt: 0, beltWins: 0, coll: {}, deck: [], packs: [], cust: { band: 'red', head: null, back: 'scarf' },
     master: false, bosses: [], muted: false,
     stats: { wins: 0, losses: 0, draws: 0, streak: 0, best: 0, played: { fire: 0, snow: 0, water: 0 },
       dojo: { classic: 0, fire: 0, water: 0, snow: 0, sensei: 0 }, packs: 0 } };
@@ -564,6 +628,8 @@ if (!S.colors) {
   for (const id in S.coll) { const nid = cardFromId(id).id; coll[nid] = (coll[nid] || 0) + S.coll[id]; }
   S.coll = coll; S.deck = S.deck.map(id => cardFromId(id).id); S.colors = 1;
 }
+S.rivals = S.rivals || {};
+for (const d of ELEMENTS) S.rivals[d] = Object.assign({ belt: 0, wins: 0, master: false }, S.rivals[d] || {});
 const fresh = freshSave();
 S.stats = Object.assign(fresh.stats, S.stats || {});
 for (const k of ['played', 'dojo']) S.stats[k] = Object.assign(fresh.stats[k], S.stats[k] || {});
@@ -2293,6 +2359,7 @@ function setLook(p, L) {
   if (L.back) { if (L.backColor !== undefined && !BACKP[L.back]) buildItem(p, L.back, L.backColor); else buildPiece(p, 'back', L.back); }
   if (L.hand) buildPiece(p, 'hand', L.hand);
   if (L.beard) buildItem(p, 'beard');
+  if (L.emblem) emblemBadge(p, L.emblem);
   p.aura = L.aura || 0;
   // side effects of some pieces: headband colour, hidden headband or belt, eyebrow colour, glowing eyes
   m.band.color.setHex(p.bandColor ?? L.band ?? 0xd8343a);
@@ -2303,7 +2370,7 @@ function setLook(p, L) {
   if (L.ghost) p.g.traverse(o => { if (o.material && !o.userData.outline && !o.material.isShaderMaterial) { o.material.transparent = true; o.material.opacity = op; } });
 }
 function playerLook() {
-  return { band: (BAND_COLORS.find(b => b.id === S.cust.band) || BAND_COLORS[0]).c, head: S.cust.head, back: S.cust.back, body: S.cust.body, wear: S.cust.wear, hand: S.cust.hand };
+  return { band: (BAND_COLORS.find(b => b.id === S.cust.band) || BAND_COLORS[0]).c, head: S.cust.head, back: S.cust.back, body: S.cust.body, wear: S.cust.wear, hand: S.cust.hand, emblem: S.clan };
 }
 
 // ---------- outfits: full sets (head + body + extras) that also mix and match ----------
@@ -2369,6 +2436,9 @@ function condOK(c) {
   if (c.ach) return !!(S.ach && S.ach[c.ach]);
   if (c.sensei) return S.master;
   if (c.outfit) return outfitUnlocked(OUTFITS.find(o => o.id === c.outfit));
+  if (c.style) return S.clan === c.style || S.rivals[c.style].master;
+  if (c.homeMaster) return S.clan === c.homeMaster && S.belt >= 8;
+  if (c.grand) return !!S.grand;
   return false;
 }
 const outfitUnlocked = o => o.cond.pack ? S.drops.includes(o.id) : condOK(o.cond);
@@ -2379,6 +2449,9 @@ function condText(c, o) {
   if (c.ach) return `Achievement: ${(ACHS.find(a => a.id === c.ach) || {}).name}`;
   if (c.sensei) return 'Beat Sensei';
   if (c.outfit) return `Unlock the ${(OUTFITS.find(x => x.id === c.outfit) || {}).name} outfit`;
+  if (c.style) return `Join or master the ${CLANS[c.style].name}`;
+  if (c.homeMaster) return `Reach black belt in the ${CLANS[c.homeMaster].name} (home)`;
+  if (c.grand) return 'Become Grandmaster of all dojos';
   return '';
 }
 const pieceUnlocked = id => { const it = ITEMS.find(i => i.id === id); if (it) return unlocked(it); const o = outfitOf(id); return !o || outfitUnlocked(o); };
@@ -2565,6 +2638,44 @@ function loserReact(p) {
   const r = pick(['sit', 'fall', 'stomp']);
   pAct(p, r, r === 'fall' ? { dir: p === playerPeng ? -1 : 1, dur: 99 } : r === 'stomp' ? { dur: 2.2 } : {});
   setFace(p, r === 'stomp' ? 'angry' : 'sad', 6);
+}
+
+// ---------- clan outfits: style sets, master sets, and the grandmaster robe ----------
+OUTFITS.push(
+  { id: 'fireclan', name: 'Fire Clan Gi', ico: '🔥', r: 2, pieces: { head: 'longband', wear: 'fireclangi' }, cond: { style: 'fire' } },
+  { id: 'waterclan', name: 'Water Clan Robe', ico: '🌊', r: 2, pieces: { head: 'wavehood', wear: 'waterclanrobe' }, cond: { style: 'water' } },
+  { id: 'snowclan', name: 'Snow Clan Furs', ico: '❄️', r: 2, pieces: { head: 'furhat', wear: 'snowclanfur' }, cond: { style: 'snow' } },
+  { id: 'firemaster', name: 'Fire Master', ico: '🌋', r: 4, pieces: { head: 'horns', wear: 'firemasterrobe', back: 'katana' }, cond: { homeMaster: 'fire' } },
+  { id: 'watermaster', name: 'Water Master', ico: '🐉', r: 4, pieces: { head: 'wavehood', wear: 'watermasterrobe', hand: 'staff' }, cond: { homeMaster: 'water' } },
+  { id: 'snowmaster', name: 'Snow Master', ico: '🏔️', r: 4, pieces: { head: 'furhat', wear: 'snowmasterrobe', hand: 'wand' }, cond: { homeMaster: 'snow' } },
+  { id: 'grand', name: 'Grandmaster of All Dojos', ico: '🌟', r: 4, pieces: { head: 'grandcrown', wear: 'grandrobe', back: 'cape' }, cond: { grand: 1 } },
+);
+Object.assign(PIECE_NAMES, { fireclangi: 'Fire Clan Gi', waterclanrobe: 'Water Clan Robe', snowclanfur: 'Snow Clan Furs', furhat: 'Fur Hat',
+  firemasterrobe: 'Fire Master Robe', watermasterrobe: 'Water Master Robe', snowmasterrobe: 'Snow Master Robe', grandrobe: 'Grandmaster Robe', grandcrown: 'Three-Gem Crown' });
+Object.assign(WEAR, {
+  fireclangi(p) { garment(p, 'fireclangi', .2, 1.3, g => { fill(g, '#b3121f'); flamesUp(g); g.fillStyle = '#16121a'; g.fillRect(0, 0, 512, 40); vneck(g, 66, 200); }); sleeves(p, 0x16121a); },
+  waterclanrobe(p) { garment(p, 'waterclanrobe', .02, 1.3, g => { fill(g, '#1a5aa8'); wavePattern(g, '#bfe8ff'); g.fillStyle = '#0c2a5a'; g.fillRect(0, 460, 512, 52); }, { k: 1.06, flare: .08 }); sleeves(p, 0x1a5aa8, true); },
+  snowclanfur(p) { garment(p, 'snowclanfur', .1, 1.3, g => { fill(g, '#eef4fa'); g.fillStyle = '#c8d8e8'; for (let i = 0; i < 90; i++) ell(g, rnd(0, 512), rnd(0, 512), rnd(6, 14), rnd(4, 9), rnd(0, 3)); g.fillStyle = '#5a8ab8'; g.fillRect(0, 230, 512, 30); }, { k: 1.08 }); sleeves(p, 0xeef4fa, true); },
+  firemasterrobe(p) { garment(p, 'firemasterrobe', .01, 1.32, g => { fill(g, '#120a0e'); flamesUp(g); g.fillStyle = '#ffcf4a'; g.fillRect(250, 0, 12, 512); }, { k: 1.08, flare: .14 }); sleeves(p, 0x120a0e, true);
+    for (const s of [-1, 1]) { const f = mk(p.bodyAcc, new THREE.ConeGeometry(.12, .4, 8), new THREE.MeshBasicMaterial({ color: hot(0xff6a10, 1.8) }), s * .45, 1.25, -.05, 0); p.anims.push({ m: f, k: 'flame', s: s * 2 }); } },
+  watermasterrobe(p) { garment(p, 'watermasterrobe', .01, 1.32, g => { fill(g, '#0a2a5a'); wavePattern(g, '#4fd8ff'); g.fillStyle = '#ffcf4a'; g.fillRect(0, 480, 512, 32); g.fillRect(250, 0, 12, 512); }, { k: 1.08, flare: .14 }); sleeves(p, 0x0a2a5a, true); },
+  snowmasterrobe(p) { garment(p, 'snowmasterrobe', .01, 1.32, g => { fill(g, '#f4f8fc'); g.strokeStyle = '#8ac8ff'; g.lineWidth = 4; for (let i = 0; i < 18; i++) { const x = rnd(0, 512), y = rnd(0, 512); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; g.beginPath(); g.moveTo(x - Math.cos(a) * 14, y - Math.sin(a) * 14); g.lineTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14); g.stroke(); } } g.fillStyle = '#9ac8e8'; g.fillRect(250, 0, 12, 512); }, { k: 1.08, flare: .14 }); sleeves(p, 0xf4f8fc, true); },
+  grandrobe(p) { garment(p, 'grandrobe', .01, 1.32, g => { const cols = ['#c0202a', '#1a5aa8', '#eef4fa']; for (let i = 0; i < 6; i++) { g.fillStyle = cols[i % 3]; g.fillRect(0, i * 86, 512, 86); } g.fillStyle = '#ffcf4a'; for (let i = 1; i < 6; i++) g.fillRect(0, i * 86 - 4, 512, 8); }, { k: 1.08, flare: .14 }); sleeves(p, 0xffcf4a, true); },
+});
+Object.assign(HEADP, {
+  furhat(p) { const g = H(p), w = toon(0xf4f8fc); mk(g, new THREE.CylinderGeometry(.42, .44, .3, 24), w, 0, .36, 0); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; mk(g, SPH, w, Math.cos(a) * .42, .24, Math.sin(a) * .42, 0).scale.setScalar(.09); } mk(g, SPH, toon(0x5a8ab8), 0, .56, 0, .6).scale.setScalar(.09); p.bandHide = true; },
+  grandcrown(p) { const g = H(p), gm = toon(0xffd76a, { emissive: 0x3a2a00 }); mk(g, new THREE.CylinderGeometry(.3, .27, .2, 20, 1, true), toon(0xffd76a, { emissive: 0x3a2a00, side: THREE.DoubleSide }), 0, .44, 0, 0);
+    [[0xff4a2a, -.12], [0x3aa0ff, 0], [0xdff4ff, .12]].forEach(([c, x]) => mk(g, SPH, new THREE.MeshBasicMaterial({ color: hot(c, 1.6) }), x, .46, .28, 0).scale.setScalar(.05));
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; mk(g, new THREE.ConeGeometry(.05, .16, 8), gm, Math.sin(a) * .29, .62, Math.cos(a) * .29, 0); } },
+});
+// the home clan's emblem, worn as a badge on the chest
+const emblemTex = {};
+function emblemBadge(p, clan) {
+  const tex = emblemTex[clan] || (emblemTex[clan] = canvasTex(128, 128, g => { g.fillStyle = CLANS[clan].color; g.beginPath(); g.arc(64, 64, 60, 0, Math.PI * 2); g.fill(); g.lineWidth = 8; g.strokeStyle = '#ffd76a'; g.stroke();
+    g.font = '70px "Apple Color Emoji","Segoe UI Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(CLANS[clan].emblem, 64, 70); }));
+  const m = new THREE.Mesh(new THREE.CircleGeometry(.11, 24), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+  m.position.set(-.26, .95, .55); m.rotation.y = -.42; m.rotation.x = -.1;
+  p.bodyAcc.add(m);
 }
 
 // the two fighters
@@ -3571,6 +3682,42 @@ function art(el, m, r) {
   }
   return artCache[key] = c;
 }
+// signature legendary cards for each clan (move index 5)
+MOVES.fire.push(['Phoenix Inferno', (g, r) => {
+  const cx = 165, cy = 150;
+  for (const s of [-1, 1]) { // great flaming wings
+    g.save(); g.translate(cx, cy); g.scale(s, 1);
+    const gr = g.createLinearGradient(0, 0, 160, -60); gr.addColorStop(0, '#ffe066'); gr.addColorStop(.5, '#ff8a1a'); gr.addColorStop(1, 'rgba(255,40,0,.2)');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(0, 10); g.quadraticCurveTo(60, -110, 160, -90); g.lineTo(120, -60); g.lineTo(165, -40); g.lineTo(110, -20); g.lineTo(150, 5); g.quadraticCurveTo(70, 20, 0, 30); g.fill();
+    g.restore();
+  }
+  for (let i = 0; i < 14; i++) flame(g, cx + rnd(-120, 120), cy + rnd(-80, 40), rnd(.5, 1), rnd(-.5, .5));
+  fireball(g, cx, cy - 10, 60);
+  g.fillStyle = '#fff3a0'; g.beginPath(); g.moveTo(cx - 14, cy - 70); g.quadraticCurveTo(cx, cy - 110, cx + 14, cy - 70); g.fill();
+  drawPeng(g, { x: cx, y: 300, s: 1.2, fl: 2.9, fr: 2.9 });
+  for (let i = 0; i < 8; i++) flame(g, cx + rnd(-140, 140), 380 + rnd(-10, 20), rnd(.6, 1));
+}]);
+MOVES.water.push(['Tsunami Dragon', (g, r) => {
+  const gr = g.createLinearGradient(0, 200, 0, CH); gr.addColorStop(0, '#7fd4ff'); gr.addColorStop(1, '#0b4fa8');
+  g.fillStyle = gr; g.beginPath(); g.moveTo(0, CH); g.lineTo(0, 300); g.bezierCurveTo(80, 230, 200, 330, 320, 260); g.lineTo(320, CH); g.fill();
+  g.lineCap = 'round';
+  const pts = [[40, 330], [70, 220], [150, 170], [230, 210], [250, 120], [190, 60]];
+  for (let w = 46; w > 10; w -= 12) { g.strokeStyle = w > 30 ? '#2f8fff' : '#9fdcff'; g.lineWidth = w; g.beginPath(); g.moveTo(...pts[0]); for (let i = 1; i < pts.length - 1; i++) g.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2); g.stroke(); }
+  g.fillStyle = '#2f8fff'; ell(g, 190, 60, 42, 30, -.4);
+  g.fillStyle = '#e8f8ff'; g.beginPath(); g.moveTo(170, 40); g.lineTo(150, 0); g.lineTo(185, 35); g.fill(); g.beginPath(); g.moveTo(200, 35); g.lineTo(215, -2); g.lineTo(212, 40); g.fill();
+  g.fillStyle = '#fff4a0'; ell(g, 205, 55, 8, 6); ell(g, 178, 62, 7, 5);
+  for (let i = 0; i < 16; i++) drop(g, rnd(20, 300), rnd(40, 300), rnd(5, 9));
+  drawPeng(g, { x: 110, y: 330, s: 1.05, fl: 2.6, fr: 2.2, tilt: .1 });
+}]);
+MOVES.snow.push(['Absolute Zero', (g, r) => {
+  const gr = g.createRadialGradient(165, 260, 20, 165, 260, 260); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(160,215,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, CW, CH);
+  g.save(); g.translate(0, 0);
+  for (let i = 0; i < 9; i++) { const x = 20 + i * 35, h = 120 + Math.sin(i * 1.7) * 60 + (i === 4 ? 120 : 0); const g2 = g.createLinearGradient(x, 400, x, 400 - h); g2.addColorStop(0, '#7fc4f0'); g2.addColorStop(1, '#ffffff'); g.fillStyle = g2; g.beginPath(); g.moveTo(x - 18, 400); g.lineTo(x, 400 - h); g.lineTo(x + 18, 400); g.fill(); }
+  g.restore();
+  drawPeng(g, { x: 165, y: 300, s: 1.05, fl: 2.9, fr: 2.9 });
+  for (let i = 0; i < 22; i++) flake(g, rnd(10, 310), rnd(10, 380), rnd(6, 13));
+}]);
 
 // ---------- card faces ----------
 // rarity is the frame (plain, silver, gold, glowing, rainbow); the set colour is the gem and the band
@@ -3675,6 +3822,12 @@ function overlayTex(kind) {
     g.font = '900 40px system-ui,sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = '#1f5f8f'; g.lineWidth = 8;
     g.strokeText('FROZEN', CW / 2, CH / 2 + 14); g.fillText('FROZEN', CW / 2, CH / 2 + 14);
   });
+  if (kind === 'snowed') return ovTex[kind] = canvasTex(CW, CH, g => { // buried in snow: the card's face can't be seen
+    rr(g, 0, 0, CW, CH, 26); const gr = g.createLinearGradient(0, 0, 0, CH); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#cfe2f4'); g.fillStyle = gr; g.fill();
+    g.fillStyle = 'rgba(150,190,230,.5)'; for (let i = 0; i < 40; i++) ell(g, rnd(10, 310), rnd(10, 440), rnd(10, 30), rnd(6, 16));
+    g.strokeStyle = '#ffffff'; g.lineWidth = 3; for (let i = 0; i < 14; i++) { const x = rnd(30, 290), y = rnd(30, 420); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; g.beginPath(); g.moveTo(x - Math.cos(a) * 12, y - Math.sin(a) * 12); g.lineTo(x + Math.cos(a) * 12, y + Math.sin(a) * 12); g.stroke(); } }
+    g.font = '900 40px system-ui,sans-serif'; g.textAlign = 'center'; g.fillStyle = '#5a8ab8'; g.fillText('❄ ? ❄', CW / 2, CH / 2 + 14);
+  });
   if (kind === 'blocked') return ovTex[kind] = canvasTex(CW, CH, g => {
     rr(g, 0, 0, CW, CH, 26); g.fillStyle = 'rgba(30,10,10,.62)'; g.fill();
     g.strokeStyle = '#ff4a3a'; g.lineWidth = 22;
@@ -3777,8 +3930,8 @@ const LAST = ['Waddles', 'Flipper', 'Pebbles', 'Tux', 'Puddles', 'Slushy', 'Nugg
 const BODY_COLORS = [0x1c1f2a, 0x2a1f3d, 0x1f2d3d, 0x2d2d2d, 0x1f3326, 0x3a2318];
 const OPP_BANDS = [0x3b7bd8, 0x2fbf71, 0xf2c12e, 0x9b59b6, 0xff7f50, 0x16a3a3, 0xe84393];
 const oppW = b => { const t = b / 8; return [62 - 30 * t, 27, 9 + 9 * t, 2 + 9 * t, 4 * t]; };
-function makeOpp() {
-  const b = clamp(S.belt + Math.floor(Math.random() * 3) - 1, 0, 8);
+function makeOpp(base = S.belt) {
+  const b = clamp(base + Math.floor(Math.random() * 3) - 1, 0, 8);
   const tier = b <= 2 ? 0 : b <= 5 ? 1 : 2;
   const look = { body: pick(BODY_COLORS), band: pick(OPP_BANDS) };
   if (Math.random() < .5) { const it = pick(ITEMS.filter(i => !i.sensei && i.belt <= b + 1)); look[it.slot] = it.id; }
@@ -3787,6 +3940,8 @@ function makeOpp() {
 }
 function bossOpp(B) {
   if (B === SENSEI) return { name: B.name, belt: 8, tier: 3, look: B.look, hasFlip: true, flipUsed: false, power: .2, w: [20, 26, 26, 18, 10], sensei: true };
+  if (B.master) return { name: B.name, belt: 8, tier: 3, look: B.look, hasFlip: true, flipUsed: false, power: .16, w: [24, 26, 26, 16, 8] };
+  if (B.rival) return { name: B.name, belt: 5 + B.belt, tier: 2, look: B.look, hasFlip: true, flipUsed: false, power: .12, w: oppW(6 + B.belt) };
   return { name: B.name, belt: Math.min(8, B.belt + 1), tier: B.belt <= 3 ? 1 : 2, look: B.look, hasFlip: B.belt >= 4, flipUsed: false,
     power: .1, w: oppW(Math.min(8, B.belt + 2)) };
 }
@@ -3799,6 +3954,14 @@ let flipUsed = false, flipArmed = false, now = 0, sched = [], restartAt = 0, pau
 let opp = makeOpp(), nextOpp = opp;
 let matchKind = 'normal', boss = null, round = 0, pile = [], usedPile = [];
 const newEff = () => ({ low: false, pMod: 0, oMod: 0, blockP: null, blockO: null, change: null });
+let comboEl = null, comboN = 0, comboFired = null, comboBonus = false, revealOne = false;
+const CHAINS = { fire: 'INFERNO CHAIN', water: 'RIPTIDE CHAIN', snow: 'FROST CHAIN' };
+function doCombo(el) { // 3 wins in a row with the same element
+  gradeFlash(.55, .45, ELHEX[el]); slam(CHAINS[el], hex(ELHEX[el])); SND.play('slam'); camShake(.4);
+  setTimeout(() => announce('COMBO!', hex(ELHEX[el]), 'Next card +3 · peek at one enemy card'), 500);
+  MS.combos = (MS.combos || 0) + 1; comboBonus = true;
+  performAttack({ card: { el, m: Math.floor(Math.random() * 5), r: 1, num: 8 }, el, num: 8, from: playerPeng, to: oppPeng });
+}
 let eff = newEff(), effNext = newEff(), trick = null, lastPlayed = null, stormMod = 0, ev = null, phantomT = 3, pStreak = 0, lostRounds = 0;
 function roundEmote(w, l) {
   if (w.act || w.down) return;
@@ -3824,10 +3987,12 @@ const meNear = () => isBossFight() ? playerColl.length >= BOSS_WINS - 1 : setPro
 const isClose = () => oppNear() || meNear() || (isBossFight() ? playerColl.length + oppColl.length >= 5 : playerColl.length + oppColl.length >= 6);
 
 // effective element and number of a card this round, after power effects
+const DOJO_EL = { fire: 'fire', water: 'water', snow: 'snow' };
+function dojoBonus(el) { return dojoId === 'sensei' ? (eff.bonusEl === el ? 2 : 0) : DOJO_EL[dojoId] === el ? 1 : 0; }
 function effCard(c, side) {
   let el = c.el;
   if (eff.change && el === eff.change[0]) el = eff.change[1];
-  return { el, num: c.num + (side === 'p' ? eff.pMod : eff.oMod) };
+  return { el, num: c.num + (side === 'p' ? eff.pMod - (c.soaked ? 2 : 0) : eff.oMod) + dojoBonus(el) };
 }
 // +1 player wins, -1 opponent wins, 0 tie
 function duel(pc, oc, flip) {
@@ -3946,9 +4111,10 @@ function layoutOpp() {
 }
 function refreshCardStatus() {
   hand.forEach(o => {
-    setOverlay(o, o.frozen ? 'frozen' : o.card.el === eff.blockP ? 'blocked' : null);
+    setOverlay(o, o.frozen ? 'frozen' : o.snowed ? 'snowed' : o.card.el === eff.blockP ? 'blocked' : null);
     const ch = eff.change && o.card.el === eff.change[0];
-    setBadge(o, ch ? 'el:' + eff.change[1] : eff.pMod ? (eff.pMod > 0 ? '+' : '-') + Math.abs(eff.pMod) : null);
+    const mod = effCard(o.card, 'p').num - o.card.num;
+    setBadge(o, ch ? 'el:' + eff.change[1] : mod ? (mod > 0 ? '+' : '-') + Math.abs(mod) : null);
   });
 }
 
@@ -4013,11 +4179,12 @@ function deal() {
 }
 
 // ---------- match flow ----------
-let MS = {}, END = { prev: 0 };
-function startMatch(kind = 'normal', B = null) {
+let MS = {}, END = { prev: 0 }, matchCtx = {};
+function startMatch(kind = 'normal', B = null, o = {}) {
   const prob = deckProblem();
   if (prob) { openCards('deck', prob); return; }
-  const dj = B ? B.dojo : pick(DOJO_LIST);
+  const dj = B ? B.dojo : o.dojo || S.clan || pick(DOJO_LIST);
+  matchCtx = { dojo: dj, rival: !B && S.clan && ELEMENTS.includes(dj) && dj !== S.clan ? dj : null };
   if (!dojoCache[dj] && !window.__fast) { // first visit to this dojo: build it behind a loading screen
     hideScreens(); state = 'loading'; showLoading(true);
     setTimeout(() => { setDojo(dj); renderer.compile(scene, camera); setTimeout(() => { showLoading(false); startMatch2(kind, B, dj); }, 600); }, 60);
@@ -4030,6 +4197,7 @@ function startMatch2(kind, B, dj) {
   [...allCards].forEach(removeCard);
   matchKind = kind; boss = B;
   if (B) opp = bossOpp(B);
+  else if (matchCtx.rival) opp = makeOpp(5 + S.rivals[matchCtx.rival].belt);
   else { opp = nextOpp; nextOpp = makeOpp(); }
   applyOpp();
   for (const p of [playerPeng, oppPeng]) { p.down = 0; p.fly = 0; p.offX = 0; p.showcase = false; p.kb = 0; p.act = null; }
@@ -4042,6 +4210,7 @@ function startMatch2(kind, B, dj) {
   BF = B ? { restock: 0, played: {}, oppUsed: [], pool: bossPool(B), hasFlip: false, flipSpent: false } : null;
   pile = shuffle(S.deck.map(cardFromId)); usedPile = [];
   round = 0; eff = newEff(); effNext = newEff(); trick = null; lastPlayed = null; stormMod = 0; ev = null; phantomT = 3; pStreak = 0; lostRounds = 0;
+  comboEl = null; comboN = 0; comboFired = null; comboBonus = false; revealOne = false;
   fightTok++; attacking = false; DIM.target = 0; camReset(0);
   hideEv();
   if (!B) for (let i = 0; i < 5; i++) deal();
@@ -4058,7 +4227,8 @@ function begin() {
   hideScreens();
   state = 'event';
   SND.play('gong');
-  showMsg(DOJOS[dojoId].name, '#ffd76a', boss ? `${boss.name}: ${boss.title}` : `vs ${opp.name}`);
+  const bonus = DOJO_EL[dojoId] ? `${DOJOS[dojoId].name.toUpperCase()}: ${EMOJI[DOJO_EL[dojoId]]} cards +1` : dojoId === 'sensei' ? "SENSEI'S TEMPLE: a random element +2 each round" : 'CLASSIC DOJO: no bonus, pure skill';
+  showMsg(DOJOS[dojoId].name, '#ffd76a', bonus);
   schedule(1.1, () => { msgEl.classList.remove('show'); beginRound(); });
 }
 function runSteps(steps, done) { const next = () => { const s = steps.shift(); if (s) s(next); else done(); }; next(); }
@@ -4067,19 +4237,25 @@ const TRICK_DESC = { shadow: 'Their card stays hidden this round', lava: 'Lava r
 function beginRound() {
   round++;
   eff = effNext; effNext = newEff();
-  hand.forEach(o => o.frozen = false);
+  hand.forEach(o => { o.frozen = false; o.snowed = false; o.card.soaked = false; });
+  if (dojoId === 'sensei') eff.bonusEl = pick(ELEMENTS);
+  if (comboBonus) { eff.pMod += 3; revealOne = true; comboBonus = false; }
   trick = boss ? (boss.trick === 'all' ? pick(Object.keys(TRICK_NAMES)) : boss.trick) : null;
   const all = boss && boss.trick === 'all', steps = [];
   if (all) steps.push(done => { SND.play('zap'); showMsg(`Grandmaster uses ${TRICK_NAMES[trick]}!`, '#ffd76a', TRICK_DESC[trick]); schedule(1.5, () => { msgEl.classList.remove('show'); done(); }); });
   if (trick === 'tide' && (all || (round > 1 && round % 2 === 1))) steps.push(tideShuffle);
   if (trick === 'storm' && (all || round > 1)) steps.push(stormMeter);
   if (trick === 'freeze') steps.push(freezeCard);
+  if (trick === 'flood' && round % 2 === 0) steps.push(floodEvent);
+  if (trick === 'blizzard') steps.push(blizzardEvent);
+  if (dojoId === 'sensei') steps.push(done => { showMsg(`Sensei's blessing: ${EMOJI[eff.bonusEl]} +2`, '#e6d4ff', 'This round only'); SND.play('chime', 88, .12); schedule(1.1, () => { msgEl.classList.remove('show'); done(); }); });
   if (steps.length) state = 'event';
   updateHUD();
   runSteps(steps, enterPick);
 }
 function enterPick() {
   pickLeft = PICK_TIME;
+  if (revealOne && oppHand.length) { const o = pick(oppHand); o.rotY = 0; o.faceUp = true; o.revealed = true; revealOne = false; SND.play('swoosh'); }
   eff.pMod += stormMod; stormMod = 0;
   if (!hand.some(canPlay)) { eff.blockP = null; hand.forEach(o => o.frozen = false); }
   state = 'pick';
@@ -4120,6 +4296,7 @@ function play(i) {
   const oFlip = ai.flip;
   if (oFlip) opp.flipUsed = true;
   hand.forEach(h => { setOverlay(h, null); setBadge(h, null); });
+  oppHand.forEach(o => { if (o.revealed) { o.revealed = false; o.rotY = Math.PI; o.faceUp = false; } });
   setOverlay(mine, null);
   updateFlipUI(); updateHUD();
   SND.play('swoosh');
@@ -4175,7 +4352,7 @@ function resolve(mine, theirs, flip, hidden) {
   const a = mine.card, b = theirs.card;
   const res = duel(a, b, flip);
   if (res === 0) {
-    oppStreak = 0; pStreak = 0; MS.ties++;
+    oppStreak = 0; pStreak = 0; MS.ties++; comboN = 0; comboEl = null;
     usedPile.push(a);
     showMsg('Tie!', '#f3ead6', hidden ? 'Both cards are discarded' : 'Same element and number · both cards discarded');
     SND.play('hit', 'snow', 2);
@@ -4211,12 +4388,14 @@ function resolve(mine, theirs, flip, hidden) {
       pStreak++; MS.won++; MS.best = Math.max(MS.best, pStreak);
       MS.legendWin = wc.r >= 4 ? we.el : null;
       if (wc.r >= 4) { MS.ults++; unlockAch('first_legend'); }
-      if (pStreak >= 2) announce(`COMBO x${pStreak}!`, '#ffd76a', `${pStreak} rounds in a row`);
+      if (a.el === comboEl) comboN++; else { comboEl = a.el; comboN = 1; }
+      if (comboN >= 3) { comboN = 0; comboFired = a.el; }
       else if (we.el !== le.el && le.num > we.num) announce('SUPER EFFECTIVE!', hex(ELHEX[we.el]), `${EMOJI[we.el]} beats a higher ${EMOJI[le.el]}`);
       else if ((we.el === le.el && we.num - le.num === 1) || oppNearBefore) announce('CLOSE CALL!', '#ff9a6a', oppNearBefore ? 'They were one card from winning!' : 'Won by a single point');
-    } else { pStreak = 0; lostRounds++; MS.lost++; if (oppNear()) MS.oppHad2 = true; }
+    } else { pStreak = 0; lostRounds++; MS.lost++; comboN = 0; comboEl = null; if (oppNear()) MS.oppHad2 = true; }
     updateHUD();
-    schedule(pw ? 2 : 1.3, () => finish(mine, theirs));
+    if (comboFired) { const el = comboFired; comboFired = null; schedule(.8, () => doCombo(el)); schedule(3.6, () => finish(mine, theirs)); }
+    else schedule(pw ? 2 : 1.3, () => finish(mine, theirs));
   } });
 }
 
@@ -4227,6 +4406,7 @@ function finish(mine, theirs) {
   if (checkEnd()) return;
   const all = boss && boss.trick === 'all', steps = [];
   if (trick === 'lava' && (all || round % 3 === 0)) steps.push(lavaEvent);
+  if (trick === 'lavafloor' && round % 2 === 0) steps.push(done => lavaEvent(done, 12, 2.8));
   if (trick === 'phantom' && (all || round % 4 === 0)) steps.push(phantomEvent);
   if (steps.length) state = 'event';
   runSteps(steps, () => {
@@ -4298,10 +4478,9 @@ function stormMeter(done) {
     tap() { this.hit(); },
   };
 }
-function lavaEvent(done) {
+function lavaEvent(done, need = 10, limit = 3.2) {
   lava.visible = true; lava.position.y = -.2; lava.material.uniforms.opacity.value = 0;
   SND.play('rumble');
-  const need = 10, limit = 3.2;
   let taps = 0, t = 0;
   showEv(`<div class="ev"><h3>🔥 LAVA! Tap fast to jump out!</h3><div class="fill"><i></i></div>
     <p><small>Tap anywhere or mash Space · <span class="lt">3.2</span>s</small></p></div>`, true);
@@ -4337,6 +4516,18 @@ function lavaEvent(done) {
       schedule(1.4, () => { hideEv(); done(); });
     },
   };
+}
+function floodEvent(done) { // Ryuu: the mat floods and soaks two of your cards (-2 this round)
+  showMsg('🌊 The mat floods!', '#4fd8ff', 'Two of your cards are soaked: −2 this round');
+  bigWave(() => { shuffle(hand.slice()).slice(0, 2).forEach(o => { o.card.soaked = true; o.shake = .5; }); refreshCardStatus(); });
+  schedule(1.8, () => { msgEl.classList.remove('show'); done(); });
+}
+function blizzardEvent(done) { // Grandmother Frost: two cards get buried in snow and can't be seen
+  showMsg('🌨️ A blizzard blows in!', '#e6f6ff', 'Two of your cards are buried in snow');
+  emitter(() => V(rnd(-6, 6), rnd(1, 5), rnd(-2, 3)), 1.2, pos => emit('flake', pos, 4, { dir: V(1, -.3, 0), speed: 4, size: 1.4 }), .02);
+  SND.play('wave');
+  schedule(.6, () => { shuffle(hand.slice()).slice(0, Math.min(2, hand.length - 1)).forEach(o => { o.snowed = true; o.shake = .4; }); refreshCardStatus(); });
+  schedule(1.4, () => { msgEl.classList.remove('show'); done(); });
 }
 const ARROWS = { ArrowLeft: '⬅️', ArrowUp: '⬆️', ArrowDown: '⬇️', ArrowRight: '➡️' };
 function phantomEvent(done) {
@@ -4395,9 +4586,16 @@ function end(outcome, reason) {
   else { if (outcome === 'lose') st.losses++; else st.draws++; st.streak = 0; }
   let pack = null, beltUp = null, masterUp = false;
   if (outcome === 'win') {
-    if (matchKind === 'normal') { if (S.belt < 8) S.beltWins = Math.min(3, S.beltWins + 1); pack = packForBelt(opp.belt); }
+    if (matchKind === 'normal') {
+      if (matchCtx.rival) { const R = S.rivals[matchCtx.rival]; if (R.belt < 3) R.wins = Math.min(3, R.wins + 1); }
+      else if (dojoId === S.clan || !S.clan) { if (S.belt < 8) S.beltWins = Math.min(3, S.beltWins + 1); }
+      pack = packForBelt(opp.belt);
+    }
     else if (matchKind === 'boss') { if (!S.bosses.includes(boss.id)) S.bosses.push(boss.id); S.belt = Math.min(8, S.belt + 1); S.beltWins = 0; pack = 'boss'; beltUp = S.belt; }
-    else { masterUp = !S.master; S.master = true; if (!S.bosses.includes('sensei')) S.bosses.push('sensei'); pack = 'sensei'; }
+    else if (matchKind === 'rival') { const R = S.rivals[boss.rival]; R.belt = Math.min(3, R.belt + 1); R.wins = 0; if (!S.bosses.includes(boss.id)) S.bosses.push(boss.id); pack = 'boss'; END.rivalUp = boss.rival; }
+    else if (matchKind === 'master') { const d = boss.rival; S.rivals[d].master = true; if (!S.bosses.includes(boss.id)) S.bosses.push(boss.id); pack = 'sensei';
+      const sig = CLANS[d].sig; if (!S.coll[sig]) S.coll[sig] = 1; END.masterUp = d; }
+    else { masterUp = !S.master; S.master = true; if (!S.bosses.includes('sensei')) S.bosses.push('sensei'); pack = 'sensei'; if (allMastered() && !S.grand) { S.grand = true; END.grandUp = true; } }
     S.packs.push(pack);
   }
   if (outcome === 'win') {
@@ -4413,7 +4611,9 @@ function end(outcome, reason) {
   if (outcome === 'win') { SND.play('fanfare'); celebrate(playerPeng, true, MS.legendWin); loserReact(oppPeng); showMsg(matchKind === 'normal' ? 'You Win! 🏆' : `You beat ${boss.name}!`, '#7dff8a', reason); }
   else if (outcome === 'lose') { SND.play('lose'); celebrate(oppPeng, false); loserReact(playerPeng); showMsg('You Lose', '#ff7b6b', reason); }
   else { SND.play('draw'); pAct(playerPeng, 'shrug'); pAct(oppPeng, 'shrug'); showMsg("It's a Draw", '#f3ead6', reason); }
-  if (outcome === 'win' && matchKind !== 'normal') schedule(1.2, () => cinematic(() => masterUp ? masterMoment(showEnd) : beltUp !== null ? beltMoment(beltUp, showEnd) : showEnd()));
+  const moment = done => END.grandUp ? (END.grandUp = false, grandMoment(done)) : masterUp ? masterMoment(done) : END.masterUp ? (dojoMasterMoment(END.masterUp, done), END.masterUp = null)
+    : END.rivalUp ? (rivalBeltMoment(END.rivalUp, done), END.rivalUp = null) : beltUp !== null ? beltMoment(beltUp, done) : done();
+  if (outcome === 'win' && matchKind !== 'normal') schedule(1.2, () => cinematic(() => moment(showEnd)));
   else schedule(1.4, () => { msgEl.classList.remove('show'); showEnd(); });
   return true;
 }
@@ -4439,9 +4639,25 @@ function cinematic(done) {
   schedule(4.2, () => { camTo(CAM_POS, CAM_LOOK, .8); msgEl.classList.remove('show'); });
   schedule(5.0, done);
 }
+const allMastered = () => !!S.clan && S.belt >= 8 && ELEMENTS.filter(d => d !== S.clan).every(d => S.rivals[d].master);
+const rivalReady = d => S.belt >= 8 && S.clan !== d && S.rivals[d].belt < 3 && S.rivals[d].wins >= 3;
+const masterReady = d => S.belt >= 8 && S.clan !== d && S.rivals[d].belt >= 3 && !S.rivals[d].master;
+const rivalChip = r => `<span class="belt${r === 3 ? ' black' : ''}" style="background:${hex(RIVAL_RANKS[r][1])};color:${r === 0 ? '#2b1b10' : '#fff'}">${RIVAL_RANKS[r][0]} Belt</span>`;
+function bigMoment(title, sub, unl, color, done) {
+  const ov = document.getElementById('beltOv');
+  ov.innerHTML = `<div class="bb"><h2 style="color:${color}">${title}</h2><p>${sub}</p>${unl.length ? `<div class="unl">🔓 <b>Unlocked:</b> ${unl.join(' · ')}</div>` : ''}</div>`;
+  ov.classList.remove('hide'); playerPeng.cheer = 3; SND.play('belt');
+  const at = new THREE.Vector3(playerPeng.baseX, 1.8, 0);
+  for (const t of [0, .4, .8, 1.2]) schedule(t, () => burst(at, 60, [0xffd76a, 0xffffff, new THREE.Color(color).getHex()], { speed: 3.5, size: .06, life: 1.6, grav: 3, up: 3 }));
+  schedule(4, () => { ov.classList.add('hide'); done(); });
+}
+function rivalBeltMoment(d, done) { const r = S.rivals[d].belt; bigMoment(`${CLANS[d].emblem} ${RIVAL_RANKS[r][0].toUpperCase()} BELT!`, `in the ${CLANS[d].name}`, r >= 3 ? [`👑 Challenge ${MASTERS[d].name}`] : [], CLANS[d].color, done); }
+function dojoMasterMoment(d, done) { bigMoment(`👑 MASTER OF THE ${CLANS[d].name.toUpperCase()}`, `You defeated ${MASTERS[d].name}`, [`${CLANS[d].emblem} ${CLANS[d].clan} emblem`, `👘 ${OUTFITS.find(o => o.id === CLANS[d].outfit).name}`, `🃏 ${MOVES[d][5][0]} card`], CLANS[d].color, done); }
+function grandMoment(done) { bigMoment('🌟 GRANDMASTER OF ALL DOJOS', 'You mastered every dojo and defeated Sensei', ['🌟 Grandmaster title', '👘 Grandmaster of All Dojos outfit'], '#ffd76a', done); }
 function unlockList(b) {
   return [...BAND_COLORS.filter(x => x.belt === b).map(x => `<span style="color:${hex(x.c)}">●</span> ${x.name} headband`),
-    ...ITEMS.filter(x => !x.sensei && x.belt === b).map(x => `${x.ico} ${x.name}`)];
+    ...ITEMS.filter(x => !x.sensei && x.belt === b).map(x => `${x.ico} ${x.name}`),
+    ...(b === 8 && S.clan ? [`👑 Master of the ${CLANS[S.clan].name}`, `👘 ${OUTFITS.find(o => o.id === CLANS[S.clan].master).name} outfit`, '🗺️ Rival dojos open'] : [])];
 }
 function beltMoment(b, done) {
   const ov = document.getElementById('beltOv'), unl = unlockList(b);
@@ -4522,7 +4738,7 @@ function leaveTitle() {
   SND.init(); SND.play('slam');
   for (const p of titlePengs) { disposeObj(p.g); scene.remove(p.blob); }
   titlePengs = [];
-  goMenu();
+  if (!S.clan) openClanSelect(); else goMenu();
 }
 
 // ---------- vs screen before each match ----------
@@ -4641,7 +4857,7 @@ function renderTiles(id, coll) {
   }).join('') + (hid.length ? `<div class="grp">${hid.map(() => '<span class="tile hid">?</span>').join('')}</div>` : '');
 }
 const BOSS_SHORT = { shadow: '🌑 Hidden cards', lava: '🔥 Lava every 3 rounds', tide: '🌊 Wave every 2 rounds', freeze: '❄️ Freezes a card',
-  mirror: '🪞 Copies you', storm: '⚡ Storm meter', phantom: '👻 Swap every 4 rounds', none: '🧙 Final master' };
+  mirror: '🪞 Copies you', storm: '⚡ Storm meter', phantom: '👻 Swap every 4 rounds', none: '🧙 Final master', lavafloor: '🌋 Lava floor', flood: '🌊 Flooding mat', blizzard: '🌨️ Blizzard hides cards' };
 function updateHUD() {
   renderTiles('pPanel', playerColl);
   renderTiles('oPanel', oppColl);
@@ -4658,6 +4874,7 @@ function updateHUD() {
   document.querySelector('#oPanel').classList.toggle('hot', oppNear());
   document.getElementById('score').innerHTML = BF ? `YOU <b id="sp">${playerColl.length}</b>/${BOSS_WINS} – <b id="so">${oppColl.length}</b>/${BOSS_WINS} ${boss === SENSEI ? 'SENSEI' : 'BOSS'}` : `YOU <b id="sp">${playerColl.length}</b> – <b id="so">${oppColl.length}</b> OPP`;
   for (const [id, v] of [['sp', playerColl.length], ['so', oppColl.length]]) { const el = document.getElementById(id); if (el.textContent !== String(v)) { el.textContent = v; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
+  document.getElementById('combo').innerHTML = `<small>COMBO</small>${[0, 1, 2].map(i => `<span class="${i < comboN ? 'on' : ''}">${comboEl && i < comboN ? EMOJI[comboEl] : '·'}</span>`).join('')}`;
   updateTime();
   if (Math.abs(hudEl.getBoundingClientRect().bottom + 6 - lastHud) > 1) layout();
 }
@@ -4690,7 +4907,7 @@ function flash(v = .85) {
 }
 
 // ---------- screens ----------
-const SCREENS = ['loadoutOv', 'titleOv', 'menuOv', 'rulesOv', 'introOv', 'endOv', 'pauseOv', 'packOv', 'cardsOv', 'custOv', 'statsOv', 'setOv', 'achOv'];
+const SCREENS = ['clanOv', 'mapOv', 'loadoutOv', 'titleOv', 'menuOv', 'rulesOv', 'introOv', 'endOv', 'pauseOv', 'packOv', 'cardsOv', 'custOv', 'statsOv', 'setOv', 'achOv'];
 const $ = id => document.getElementById(id);
 function hideScreens() { SCREENS.forEach(id => $(id).classList.add('hide')); playerPeng.showcase = false; }
 function showScreen(id) { hideScreens(); $(id).classList.remove('hide'); }
@@ -4715,15 +4932,17 @@ function goMenu() {
 function renderMenu() {
   const prob = deckProblem();
   $('menuBox').innerHTML = `<h1>🐧 Ninja Penguin Card Battle</h1>
-    ${S.master ? '<div class="master">🏆 MASTER 🏆</div>' : ''}
+    ${S.grand ? '<div class="master">🌟 GRANDMASTER OF ALL DOJOS 🌟</div>' : S.master ? '<div class="master">🏆 MASTER 🏆</div>' : ''}
+    ${S.clan ? `<p class="clanline">${CLANS[S.clan].emblem} <b>${CLANS[S.clan].clan}</b>${S.belt >= 8 ? ` · 👑 Master of the ${CLANS[S.clan].name}` : ''}</p>` : ''}
     ${welcomeBack ? `<p style="color:#7dff8a;font-weight:700">Welcome back! Here are ${welcomeBack} free card packs for the belts you already earned.</p>` : ''}
     <p>Your belt: ${chip(S.belt)} · ${progressText()}</p>
     <p>Next opponent: <b>${nextOpp.name}</b> ${chip(nextOpp.belt)}</p>
     ${prob ? `<p class="warn">⚠️ ${prob} Fix it in the Deck Builder.</p>` : ''}
-    <button class="btn big" data-a="play">▶ Play Match</button>
+    ${S.clan ? `<button class="btn big" data-a="play">▶ Train at the ${CLANS[S.clan].name}</button>` : `<button class="btn big" data-a="clan">🏯 Choose your home dojo</button><button class="btn" data-a="play" style="width:100%;margin-top:6px">▶ Quick match</button>`}
     ${testReady() ? `<button class="btn big boss" data-a="test">🥋 Belt Test: vs ${BOSSES[S.belt].name}</button>` : ''}
-    ${S.belt >= 8 ? `<button class="btn big sensei" data-a="sensei">🧙 ${S.master ? 'Rematch' : 'Challenge'} Sensei</button>` : ''}
+    ${allMastered() || S.master ? `<button class="btn big sensei" data-a="sensei">🧙 ${S.master ? 'Rematch' : 'Challenge'} Sensei</button>` : ''}
     <div class="mgrid">
+      <button class="btn" data-a="map">🗺️ Dojo Map</button>
       <button class="btn" data-a="packs" ${S.packs.length ? '' : 'disabled'}>📦 Packs${S.packs.length ? `<span class="badge">${S.packs.length}</span>` : ''}</button>
       <button class="btn" data-a="cards">🃏 My Cards</button>
       <button class="btn" data-a="deck">🛠️ Deck Builder</button>
@@ -4737,7 +4956,7 @@ function renderMenu() {
     <p class="hint">Press ↑ or Enter to play</p>`;
 }
 function showIntro(B) {
-  const sub = B === SENSEI ? 'Final Challenge' : `Belt Test · ${BELTS[B.belt][0]} → ${BELTS[B.belt + 1][0]} Belt`;
+  const sub = B === SENSEI ? 'Final Challenge' : B.master ? `Dojo Master · ${CLANS[B.rival].name}` : B.rival ? `${CLANS[B.rival].name} Belt Test · ${RIVAL_RANKS[B.belt][0]} → ${RIVAL_RANKS[B.belt + 1][0]} Belt` : `Belt Test · ${BELTS[B.belt][0]} → ${BELTS[B.belt + 1][0]} Belt`;
   $('introBox').innerHTML = `<div class="btitle">${sub}</div>
     <p class="bname" style="color:${B.color}">${B.name}</p><div class="btitle">${B.title}</div>
     <p class="taunt">“${B.taunt}”</p>
@@ -4761,8 +4980,9 @@ function renderEnd(outcome, reason, pack) {
     ${rewards ? `<p><b>Rewards</b></p><div>${rewards}</div>` : ''}
     ${n ? `<button class="btn big" data-a="packs">📦 Open Pack${n > 1 ? `s (${n})` : ''}</button>` : ''}
     ${testReady() ? `<button class="btn big boss" data-a="test">🥋 Take the Belt Test: vs ${BOSSES[S.belt].name}</button>` : ''}
-    ${S.belt >= 8 && !S.master ? `<button class="btn big sensei" data-a="sensei">🧙 Challenge Sensei</button>` : ''}
-    <div class="row"><button class="btn" data-a="play">▶ Play Again (↑)</button><button class="btn" data-a="menu">🏠 Main Menu</button></div>
+    ${allMastered() && !S.grand ? `<button class="btn big sensei" data-a="sensei">🧙 Challenge Sensei</button>` : ''}
+    ${matchCtx.rival && rivalReady(matchCtx.rival) ? `<button class="btn big boss" data-a="rivaltest" data-v="${matchCtx.rival}">🥋 Belt Test: vs ${RIVALS[matchCtx.rival][S.rivals[matchCtx.rival].belt].name}</button>` : ''}
+    <div class="row"><button class="btn" data-a="${matchKind === 'normal' ? 'train' : 'play'}" data-v="${matchCtx.dojo || ''}">▶ Play Again (↑)</button><button class="btn" data-a="map">🗺️ Dojo Map</button><button class="btn" data-a="menu">🏠 Main Menu</button></div>
     <p>Next opponent: <b>${nextOpp.name}</b> ${chip(nextOpp.belt)}</p>`;
   showScreen('endOv');
   setTimeout(() => { const b = $('endBox').querySelector('.beltprog i'); if (b) b.style.width = to + '%'; if (to > from) SND.play('riser', .9, 1); }, 350);
@@ -4964,6 +5184,75 @@ function openStats() {
   showScreen('statsOv');
 }
 
+// ---------- clans: choose a home dojo ----------
+function applyTheme() {
+  const c = S.clan ? CLANS[S.clan] : null, r = document.documentElement.style;
+  r.setProperty('--clan', c ? c.color : '#ffd76a'); r.setProperty('--clan2', c ? c.soft : '#ffd76a');
+}
+function openClanSelect() {
+  state = 'menu'; hideScreens(); hudEl.style.visibility = bottomEl.style.visibility = 'hidden';
+  const tmp = makePenguin(); tmp.baseX = 0; tmp.rotY = 0;
+  const shots = {};
+  for (const d of ELEMENTS) {
+    const o = OUTFITS.find(x => x.id === CLANS[d].outfit);
+    setLook(tmp, { band: 0xd8343a, body: S.cust.body, emblem: d, ...o.pieces }); setBelt(tmp, S.belt);
+    tmp.act = null; animPenguin(tmp, 1 / 60);
+    shots[d] = snapPortrait(tmp, 'happy', { body: true });
+  }
+  disposeObj(tmp.g); scene.remove(tmp.blob);
+  $('clanBox').innerHTML = `<h1>Choose your home dojo</h1><p>Your home dojo is your clan. You earn your belts there first, then challenge the other dojos.</p>
+    <div class="clans">${ELEMENTS.map(d => { const C = CLANS[d], sig = cardFromId(C.sig);
+      return `<div class="clan" style="--cc:${C.color}"><div class="ce">${C.emblem}</div><h2>${C.name}</h2><div class="cs">${C.style}</div>
+        <div class="cimgs"><img src="${shots[d]}" alt="${C.clan} outfit"><img class="ccard" src="${cardImg(sig)}" alt="${MOVES[d][5][0]}"></div>
+        <p>${C.desc}</p><p class="hint">You get: the ${OUTFITS.find(x => x.id === C.outfit).name} and the legendary <b>${MOVES[d][5][0]}</b> card.</p>
+        <button class="btn big" style="background:linear-gradient(${C.soft},${C.color});color:#1a0f08" data-a="joinclan" data-v="${d}">${C.emblem} Join the ${C.clan}</button></div>`; }).join('')}</div>`;
+  showScreen('clanOv');
+}
+function joinClan(d) {
+  const C = CLANS[d], o = OUTFITS.find(x => x.id === C.outfit);
+  S.clan = d;
+  ['head', 'wear', 'back', 'hand'].forEach(k => S.cust[k] = o.pieces[k] || null);
+  S.coll[C.sig] = (S.coll[C.sig] || 0) + 1;
+  // swap the weakest card of that element in the deck for the legendary
+  const mine = S.deck.map((id, i) => ({ c: cardFromId(id), i })).filter(x => x.c.el === d).sort((a, b) => a.c.num - b.c.num);
+  if (S.deck.length >= DECK_SIZE && mine.length) S.deck[mine[0].i] = C.sig; else if (S.deck.length < DECK_SIZE) S.deck.push(C.sig);
+  save(); applyTheme(); setLook(playerPeng, playerLook());
+  toastMsg(C.emblem, 'YOU JOINED', C.clan); SND.play('fanfare');
+  goMenu();
+}
+// ---------- dojo map ----------
+let mapSel = null;
+function dojoStatus(d) {
+  if (d === 'classic') return { t: 'Free play · no belts here', s: 'open' };
+  if (d === 'sensei') return allMastered() || S.master ? { t: S.grand ? '🌟 Grandmaster!' : 'Sensei awaits you', s: S.grand ? 'done' : 'open' } : { t: '🔒 Master all three dojos', s: 'lock' };
+  if (d === S.clan) return S.belt >= 8 ? { t: `🏠 Home · 👑 Mastered`, s: 'done' } : { t: `🏠 Home · ${chip(S.belt)} ${progressText()}`, s: 'open' };
+  if (!S.clan || S.belt < 8) return { t: `🔒 ${S.clan ? 'Reach black belt at home first' : 'Choose a home dojo first'}`, s: 'lock' };
+  const R = S.rivals[d];
+  return R.master ? { t: '👑 Mastered', s: 'done' } : { t: `${rivalChip(R.belt)} ${R.belt < 3 ? `${R.wins}/3 wins to the next test` : `Challenge ${MASTERS[d].name}!`}`, s: 'open' };
+}
+function openMap(sel) {
+  mapSel = sel || mapSel || S.clan || 'classic';
+  const nodes = [['classic', 50, 52, '🥋', 'Classic Dojo'], ['fire', 22, 30, '🌋', 'Fire Dojo'], ['water', 22, 78, '🌊', 'Water Dojo'], ['snow', 78, 30, '🏔️', 'Snow Dojo'], ['sensei', 78, 76, '⛩️', "Sensei's Temple"]];
+  const st = dojoStatus(mapSel), d = mapSel, btns = [];
+  if (st.s !== 'lock') {
+    if (d === 'classic') btns.push(`<button class="btn big" data-a="train" data-v="classic">▶ Free play</button>`);
+    else if (d === 'sensei') btns.push(`<button class="btn big sensei" data-a="sensei">🧙 ${S.master ? 'Rematch' : 'Challenge'} Sensei</button>`);
+    else if (d === S.clan) { btns.push(`<button class="btn big" data-a="train" data-v="${d}">▶ Train at home</button>`); if (testReady()) btns.push(`<button class="btn big boss" data-a="test">🥋 Belt Test: vs ${BOSSES[S.belt].name}</button>`); }
+    else { btns.push(`<button class="btn big" data-a="train" data-v="${d}">▶ Train here</button>`);
+      if (rivalReady(d)) btns.push(`<button class="btn big boss" data-a="rivaltest" data-v="${d}">🥋 Belt Test: vs ${RIVALS[d][S.rivals[d].belt].name}</button>`);
+      if (masterReady(d)) btns.push(`<button class="btn big boss" data-a="masterfight" data-v="${d}">👑 Challenge ${MASTERS[d].name}</button>`); }
+  }
+  const earned = ELEMENTS.includes(d) ? (() => { const C = CLANS[d], R = S.rivals[d];
+    return `<div class="earned"><span class="${S.coll[C.sig] ? 'on' : ''}">🃏 ${MOVES[d][5][0]}</span><span class="${outfitUnlocked(OUTFITS.find(o => o.id === C.outfit)) ? 'on' : ''}">👘 ${C.clan} style</span><span class="${S.clan === d || R.master ? 'on' : ''}">${C.emblem} Emblem</span></div>`; })() : '';
+  const bonus = DOJO_EL[d] ? `${EMOJI[DOJO_EL[d]]} cards +1 here` : d === 'sensei' ? 'A random element gets +2 each round' : 'No bonus: pure skill';
+  $('mapBox').innerHTML = `<h2>🗺️ Dojo Map</h2>
+    <div class="map">${nodes.map(([id, x, y, ico, name]) => { const s = dojoStatus(id);
+      return `<button class="node ${s.s} ${mapSel === id ? 'sel' : ''} ${S.clan === id ? 'home' : ''}" style="left:${x}%;top:${y}%" data-a="mapsel" data-v="${id}"><span class="ni">${ico}</span><b>${name}</b><small>${s.s === 'lock' ? '🔒' : s.s === 'done' ? '👑' : S.clan === id ? '🏠' : ''}</small></button>`; }).join('')}</div>
+    <div class="mapinfo"><h3>${nodes.find(n => n[0] === d)[4]}</h3><p>${st.t}</p><p class="hint">${bonus}</p>${earned}${btns.join('')}</div>
+    <div class="row"><button class="btn" data-a="menu">Back</button></div>`;
+  showScreen('mapOv');
+}
+
 // ---------- boss loadout: pick 7 cards (and restocks of 4, 3, 2) ----------
 let LO = null, flipImgUrl = '';
 function flipCardImg() {
@@ -5018,7 +5307,7 @@ function loAuto() {
 function action(a, v) {
   if (a === 'play') return startMatch('normal');
   if (a === 'test') return testReady() && startMatch('boss', BOSSES[S.belt]);
-  if (a === 'sensei') return S.belt >= 8 && startMatch('sensei', SENSEI);
+  if (a === 'sensei') return (allMastered() || S.master) && startMatch('sensei', SENSEI);
   if (a === 'fight') { if (state !== 'intro') return; if (BF) { state = 'loadout'; return openLoadout(LOADOUT, false); } return begin(); }
   if (a === 'menu') {
     if (paused) { $('rulesOv').classList.add('hide'); return; } // "Back" from how-to-play inside the pause menu
@@ -5032,6 +5321,13 @@ function action(a, v) {
   if (a === 'rules') return paused ? $('rulesOv').classList.remove('hide') : showScreen('rulesOv');
   if (a === 'mute') { SND.setMuted(!S.muted); document.querySelectorAll('[data-a="mute"]').forEach(b => b.textContent = muteLabel()); return; }
   if (a === 'resume') return togglePause();
+  if (a === 'joinclan') return joinClan(v);
+  if (a === 'clan') return openClanSelect();
+  if (a === 'map') return openMap();
+  if (a === 'mapsel') return openMap(v);
+  if (a === 'train') return startMatch('normal', null, { dojo: v });
+  if (a === 'rivaltest') return rivalReady(v) && startMatch('rival', RIVALS[v][S.rivals[v].belt]);
+  if (a === 'masterfight') return masterReady(v) && startMatch('master', MASTERS[v]);
   if (a === 'loadd') { if (LO.picks.length + LO.flip < LO.n && loLeft(v) > 0) LO.picks.push(v); else SND.play('buzz'); return renderLoadout(); }
   if (a === 'lorm') { LO.picks.splice(+v, 1); return renderLoadout(); }
   if (a === 'loflip') { if (LO.flip) LO.flip = false; else if (LO.picks.length < LO.n) LO.flip = true; return renderLoadout(); }
@@ -5200,6 +5496,7 @@ applyQuality();
 resize();
 updateHUD();
 updateFlipUI();
+applyTheme();
 setDojo('classic');
 try { renderer.compile(scene, camera); } catch (e) {}
 if (window.__fast) goMenu(); else showTitle();

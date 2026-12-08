@@ -339,3 +339,39 @@ function art(el, m, r) {
   }
   return artCache[key] = c;
 }
+// signature legendary cards for each clan (move index 5)
+MOVES.fire.push(['Phoenix Inferno', (g, r) => {
+  const cx = 165, cy = 150;
+  for (const s of [-1, 1]) { // great flaming wings
+    g.save(); g.translate(cx, cy); g.scale(s, 1);
+    const gr = g.createLinearGradient(0, 0, 160, -60); gr.addColorStop(0, '#ffe066'); gr.addColorStop(.5, '#ff8a1a'); gr.addColorStop(1, 'rgba(255,40,0,.2)');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(0, 10); g.quadraticCurveTo(60, -110, 160, -90); g.lineTo(120, -60); g.lineTo(165, -40); g.lineTo(110, -20); g.lineTo(150, 5); g.quadraticCurveTo(70, 20, 0, 30); g.fill();
+    g.restore();
+  }
+  for (let i = 0; i < 14; i++) flame(g, cx + rnd(-120, 120), cy + rnd(-80, 40), rnd(.5, 1), rnd(-.5, .5));
+  fireball(g, cx, cy - 10, 60);
+  g.fillStyle = '#fff3a0'; g.beginPath(); g.moveTo(cx - 14, cy - 70); g.quadraticCurveTo(cx, cy - 110, cx + 14, cy - 70); g.fill();
+  drawPeng(g, { x: cx, y: 300, s: 1.2, fl: 2.9, fr: 2.9 });
+  for (let i = 0; i < 8; i++) flame(g, cx + rnd(-140, 140), 380 + rnd(-10, 20), rnd(.6, 1));
+}]);
+MOVES.water.push(['Tsunami Dragon', (g, r) => {
+  const gr = g.createLinearGradient(0, 200, 0, CH); gr.addColorStop(0, '#7fd4ff'); gr.addColorStop(1, '#0b4fa8');
+  g.fillStyle = gr; g.beginPath(); g.moveTo(0, CH); g.lineTo(0, 300); g.bezierCurveTo(80, 230, 200, 330, 320, 260); g.lineTo(320, CH); g.fill();
+  g.lineCap = 'round';
+  const pts = [[40, 330], [70, 220], [150, 170], [230, 210], [250, 120], [190, 60]];
+  for (let w = 46; w > 10; w -= 12) { g.strokeStyle = w > 30 ? '#2f8fff' : '#9fdcff'; g.lineWidth = w; g.beginPath(); g.moveTo(...pts[0]); for (let i = 1; i < pts.length - 1; i++) g.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2); g.stroke(); }
+  g.fillStyle = '#2f8fff'; ell(g, 190, 60, 42, 30, -.4);
+  g.fillStyle = '#e8f8ff'; g.beginPath(); g.moveTo(170, 40); g.lineTo(150, 0); g.lineTo(185, 35); g.fill(); g.beginPath(); g.moveTo(200, 35); g.lineTo(215, -2); g.lineTo(212, 40); g.fill();
+  g.fillStyle = '#fff4a0'; ell(g, 205, 55, 8, 6); ell(g, 178, 62, 7, 5);
+  for (let i = 0; i < 16; i++) drop(g, rnd(20, 300), rnd(40, 300), rnd(5, 9));
+  drawPeng(g, { x: 110, y: 330, s: 1.05, fl: 2.6, fr: 2.2, tilt: .1 });
+}]);
+MOVES.snow.push(['Absolute Zero', (g, r) => {
+  const gr = g.createRadialGradient(165, 260, 20, 165, 260, 260); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(160,215,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, CW, CH);
+  g.save(); g.translate(0, 0);
+  for (let i = 0; i < 9; i++) { const x = 20 + i * 35, h = 120 + Math.sin(i * 1.7) * 60 + (i === 4 ? 120 : 0); const g2 = g.createLinearGradient(x, 400, x, 400 - h); g2.addColorStop(0, '#7fc4f0'); g2.addColorStop(1, '#ffffff'); g.fillStyle = g2; g.beginPath(); g.moveTo(x - 18, 400); g.lineTo(x, 400 - h); g.lineTo(x + 18, 400); g.fill(); }
+  g.restore();
+  drawPeng(g, { x: 165, y: 300, s: 1.05, fl: 2.9, fr: 2.9 });
+  for (let i = 0; i < 22; i++) flake(g, rnd(10, 310), rnd(10, 380), rnd(6, 13));
+}]);

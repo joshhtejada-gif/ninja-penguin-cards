@@ -102,6 +102,12 @@ function overlayTex(kind) {
     g.font = '900 40px system-ui,sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = '#1f5f8f'; g.lineWidth = 8;
     g.strokeText('FROZEN', CW / 2, CH / 2 + 14); g.fillText('FROZEN', CW / 2, CH / 2 + 14);
   });
+  if (kind === 'snowed') return ovTex[kind] = canvasTex(CW, CH, g => { // buried in snow: the card's face can't be seen
+    rr(g, 0, 0, CW, CH, 26); const gr = g.createLinearGradient(0, 0, 0, CH); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#cfe2f4'); g.fillStyle = gr; g.fill();
+    g.fillStyle = 'rgba(150,190,230,.5)'; for (let i = 0; i < 40; i++) ell(g, rnd(10, 310), rnd(10, 440), rnd(10, 30), rnd(6, 16));
+    g.strokeStyle = '#ffffff'; g.lineWidth = 3; for (let i = 0; i < 14; i++) { const x = rnd(30, 290), y = rnd(30, 420); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; g.beginPath(); g.moveTo(x - Math.cos(a) * 12, y - Math.sin(a) * 12); g.lineTo(x + Math.cos(a) * 12, y + Math.sin(a) * 12); g.stroke(); } }
+    g.font = '900 40px system-ui,sans-serif'; g.textAlign = 'center'; g.fillStyle = '#5a8ab8'; g.fillText('❄ ? ❄', CW / 2, CH / 2 + 14);
+  });
   if (kind === 'blocked') return ovTex[kind] = canvasTex(CW, CH, g => {
     rr(g, 0, 0, CW, CH, 26); g.fillStyle = 'rgba(30,10,10,.62)'; g.fill();
     g.strokeStyle = '#ff4a3a'; g.lineWidth = 22;

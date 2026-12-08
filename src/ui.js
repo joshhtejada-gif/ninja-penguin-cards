@@ -14,7 +14,7 @@ function renderTiles(id, coll) {
   }).join('') + (hid.length ? `<div class="grp">${hid.map(() => '<span class="tile hid">?</span>').join('')}</div>` : '');
 }
 const BOSS_SHORT = { shadow: '🌑 Hidden cards', lava: '🔥 Lava every 3 rounds', tide: '🌊 Wave every 2 rounds', freeze: '❄️ Freezes a card',
-  mirror: '🪞 Copies you', storm: '⚡ Storm meter', phantom: '👻 Swap every 4 rounds', none: '🧙 Final master' };
+  mirror: '🪞 Copies you', storm: '⚡ Storm meter', phantom: '👻 Swap every 4 rounds', none: '🧙 Final master', lavafloor: '🌋 Lava floor', flood: '🌊 Flooding mat', blizzard: '🌨️ Blizzard hides cards' };
 function updateHUD() {
   renderTiles('pPanel', playerColl);
   renderTiles('oPanel', oppColl);
@@ -31,6 +31,7 @@ function updateHUD() {
   document.querySelector('#oPanel').classList.toggle('hot', oppNear());
   document.getElementById('score').innerHTML = BF ? `YOU <b id="sp">${playerColl.length}</b>/${BOSS_WINS} – <b id="so">${oppColl.length}</b>/${BOSS_WINS} ${boss === SENSEI ? 'SENSEI' : 'BOSS'}` : `YOU <b id="sp">${playerColl.length}</b> – <b id="so">${oppColl.length}</b> OPP`;
   for (const [id, v] of [['sp', playerColl.length], ['so', oppColl.length]]) { const el = document.getElementById(id); if (el.textContent !== String(v)) { el.textContent = v; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
+  document.getElementById('combo').innerHTML = `<small>COMBO</small>${[0, 1, 2].map(i => `<span class="${i < comboN ? 'on' : ''}">${comboEl && i < comboN ? EMOJI[comboEl] : '·'}</span>`).join('')}`;
   updateTime();
   if (Math.abs(hudEl.getBoundingClientRect().bottom + 6 - lastHud) > 1) layout();
 }
@@ -63,7 +64,7 @@ function flash(v = .85) {
 }
 
 // ---------- screens ----------
-const SCREENS = ['loadoutOv', 'titleOv', 'menuOv', 'rulesOv', 'introOv', 'endOv', 'pauseOv', 'packOv', 'cardsOv', 'custOv', 'statsOv', 'setOv', 'achOv'];
+const SCREENS = ['clanOv', 'mapOv', 'loadoutOv', 'titleOv', 'menuOv', 'rulesOv', 'introOv', 'endOv', 'pauseOv', 'packOv', 'cardsOv', 'custOv', 'statsOv', 'setOv', 'achOv'];
 const $ = id => document.getElementById(id);
 function hideScreens() { SCREENS.forEach(id => $(id).classList.add('hide')); playerPeng.showcase = false; }
 function showScreen(id) { hideScreens(); $(id).classList.remove('hide'); }
@@ -88,15 +89,17 @@ function goMenu() {
 function renderMenu() {
   const prob = deckProblem();
   $('menuBox').innerHTML = `<h1>🐧 Ninja Penguin Card Battle</h1>
-    ${S.master ? '<div class="master">🏆 MASTER 🏆</div>' : ''}
+    ${S.grand ? '<div class="master">🌟 GRANDMASTER OF ALL DOJOS 🌟</div>' : S.master ? '<div class="master">🏆 MASTER 🏆</div>' : ''}
+    ${S.clan ? `<p class="clanline">${CLANS[S.clan].emblem} <b>${CLANS[S.clan].clan}</b>${S.belt >= 8 ? ` · 👑 Master of the ${CLANS[S.clan].name}` : ''}</p>` : ''}
     ${welcomeBack ? `<p style="color:#7dff8a;font-weight:700">Welcome back! Here are ${welcomeBack} free card packs for the belts you already earned.</p>` : ''}
     <p>Your belt: ${chip(S.belt)} · ${progressText()}</p>
     <p>Next opponent: <b>${nextOpp.name}</b> ${chip(nextOpp.belt)}</p>
     ${prob ? `<p class="warn">⚠️ ${prob} Fix it in the Deck Builder.</p>` : ''}
-    <button class="btn big" data-a="play">▶ Play Match</button>
+    ${S.clan ? `<button class="btn big" data-a="play">▶ Train at the ${CLANS[S.clan].name}</button>` : `<button class="btn big" data-a="clan">🏯 Choose your home dojo</button><button class="btn" data-a="play" style="width:100%;margin-top:6px">▶ Quick match</button>`}
     ${testReady() ? `<button class="btn big boss" data-a="test">🥋 Belt Test: vs ${BOSSES[S.belt].name}</button>` : ''}
-    ${S.belt >= 8 ? `<button class="btn big sensei" data-a="sensei">🧙 ${S.master ? 'Rematch' : 'Challenge'} Sensei</button>` : ''}
+    ${allMastered() || S.master ? `<button class="btn big sensei" data-a="sensei">🧙 ${S.master ? 'Rematch' : 'Challenge'} Sensei</button>` : ''}
     <div class="mgrid">
+      <button class="btn" data-a="map">🗺️ Dojo Map</button>
       <button class="btn" data-a="packs" ${S.packs.length ? '' : 'disabled'}>📦 Packs${S.packs.length ? `<span class="badge">${S.packs.length}</span>` : ''}</button>
       <button class="btn" data-a="cards">🃏 My Cards</button>
       <button class="btn" data-a="deck">🛠️ Deck Builder</button>
@@ -110,7 +113,7 @@ function renderMenu() {
     <p class="hint">Press ↑ or Enter to play</p>`;
 }
 function showIntro(B) {
-  const sub = B === SENSEI ? 'Final Challenge' : `Belt Test · ${BELTS[B.belt][0]} → ${BELTS[B.belt + 1][0]} Belt`;
+  const sub = B === SENSEI ? 'Final Challenge' : B.master ? `Dojo Master · ${CLANS[B.rival].name}` : B.rival ? `${CLANS[B.rival].name} Belt Test · ${RIVAL_RANKS[B.belt][0]} → ${RIVAL_RANKS[B.belt + 1][0]} Belt` : `Belt Test · ${BELTS[B.belt][0]} → ${BELTS[B.belt + 1][0]} Belt`;
   $('introBox').innerHTML = `<div class="btitle">${sub}</div>
     <p class="bname" style="color:${B.color}">${B.name}</p><div class="btitle">${B.title}</div>
     <p class="taunt">“${B.taunt}”</p>
@@ -134,8 +137,9 @@ function renderEnd(outcome, reason, pack) {
     ${rewards ? `<p><b>Rewards</b></p><div>${rewards}</div>` : ''}
     ${n ? `<button class="btn big" data-a="packs">📦 Open Pack${n > 1 ? `s (${n})` : ''}</button>` : ''}
     ${testReady() ? `<button class="btn big boss" data-a="test">🥋 Take the Belt Test: vs ${BOSSES[S.belt].name}</button>` : ''}
-    ${S.belt >= 8 && !S.master ? `<button class="btn big sensei" data-a="sensei">🧙 Challenge Sensei</button>` : ''}
-    <div class="row"><button class="btn" data-a="play">▶ Play Again (↑)</button><button class="btn" data-a="menu">🏠 Main Menu</button></div>
+    ${allMastered() && !S.grand ? `<button class="btn big sensei" data-a="sensei">🧙 Challenge Sensei</button>` : ''}
+    ${matchCtx.rival && rivalReady(matchCtx.rival) ? `<button class="btn big boss" data-a="rivaltest" data-v="${matchCtx.rival}">🥋 Belt Test: vs ${RIVALS[matchCtx.rival][S.rivals[matchCtx.rival].belt].name}</button>` : ''}
+    <div class="row"><button class="btn" data-a="${matchKind === 'normal' ? 'train' : 'play'}" data-v="${matchCtx.dojo || ''}">▶ Play Again (↑)</button><button class="btn" data-a="map">🗺️ Dojo Map</button><button class="btn" data-a="menu">🏠 Main Menu</button></div>
     <p>Next opponent: <b>${nextOpp.name}</b> ${chip(nextOpp.belt)}</p>`;
   showScreen('endOv');
   setTimeout(() => { const b = $('endBox').querySelector('.beltprog i'); if (b) b.style.width = to + '%'; if (to > from) SND.play('riser', .9, 1); }, 350);
@@ -337,6 +341,75 @@ function openStats() {
   showScreen('statsOv');
 }
 
+// ---------- clans: choose a home dojo ----------
+function applyTheme() {
+  const c = S.clan ? CLANS[S.clan] : null, r = document.documentElement.style;
+  r.setProperty('--clan', c ? c.color : '#ffd76a'); r.setProperty('--clan2', c ? c.soft : '#ffd76a');
+}
+function openClanSelect() {
+  state = 'menu'; hideScreens(); hudEl.style.visibility = bottomEl.style.visibility = 'hidden';
+  const tmp = makePenguin(); tmp.baseX = 0; tmp.rotY = 0;
+  const shots = {};
+  for (const d of ELEMENTS) {
+    const o = OUTFITS.find(x => x.id === CLANS[d].outfit);
+    setLook(tmp, { band: 0xd8343a, body: S.cust.body, emblem: d, ...o.pieces }); setBelt(tmp, S.belt);
+    tmp.act = null; animPenguin(tmp, 1 / 60);
+    shots[d] = snapPortrait(tmp, 'happy', { body: true });
+  }
+  disposeObj(tmp.g); scene.remove(tmp.blob);
+  $('clanBox').innerHTML = `<h1>Choose your home dojo</h1><p>Your home dojo is your clan. You earn your belts there first, then challenge the other dojos.</p>
+    <div class="clans">${ELEMENTS.map(d => { const C = CLANS[d], sig = cardFromId(C.sig);
+      return `<div class="clan" style="--cc:${C.color}"><div class="ce">${C.emblem}</div><h2>${C.name}</h2><div class="cs">${C.style}</div>
+        <div class="cimgs"><img src="${shots[d]}" alt="${C.clan} outfit"><img class="ccard" src="${cardImg(sig)}" alt="${MOVES[d][5][0]}"></div>
+        <p>${C.desc}</p><p class="hint">You get: the ${OUTFITS.find(x => x.id === C.outfit).name} and the legendary <b>${MOVES[d][5][0]}</b> card.</p>
+        <button class="btn big" style="background:linear-gradient(${C.soft},${C.color});color:#1a0f08" data-a="joinclan" data-v="${d}">${C.emblem} Join the ${C.clan}</button></div>`; }).join('')}</div>`;
+  showScreen('clanOv');
+}
+function joinClan(d) {
+  const C = CLANS[d], o = OUTFITS.find(x => x.id === C.outfit);
+  S.clan = d;
+  ['head', 'wear', 'back', 'hand'].forEach(k => S.cust[k] = o.pieces[k] || null);
+  S.coll[C.sig] = (S.coll[C.sig] || 0) + 1;
+  // swap the weakest card of that element in the deck for the legendary
+  const mine = S.deck.map((id, i) => ({ c: cardFromId(id), i })).filter(x => x.c.el === d).sort((a, b) => a.c.num - b.c.num);
+  if (S.deck.length >= DECK_SIZE && mine.length) S.deck[mine[0].i] = C.sig; else if (S.deck.length < DECK_SIZE) S.deck.push(C.sig);
+  save(); applyTheme(); setLook(playerPeng, playerLook());
+  toastMsg(C.emblem, 'YOU JOINED', C.clan); SND.play('fanfare');
+  goMenu();
+}
+// ---------- dojo map ----------
+let mapSel = null;
+function dojoStatus(d) {
+  if (d === 'classic') return { t: 'Free play · no belts here', s: 'open' };
+  if (d === 'sensei') return allMastered() || S.master ? { t: S.grand ? '🌟 Grandmaster!' : 'Sensei awaits you', s: S.grand ? 'done' : 'open' } : { t: '🔒 Master all three dojos', s: 'lock' };
+  if (d === S.clan) return S.belt >= 8 ? { t: `🏠 Home · 👑 Mastered`, s: 'done' } : { t: `🏠 Home · ${chip(S.belt)} ${progressText()}`, s: 'open' };
+  if (!S.clan || S.belt < 8) return { t: `🔒 ${S.clan ? 'Reach black belt at home first' : 'Choose a home dojo first'}`, s: 'lock' };
+  const R = S.rivals[d];
+  return R.master ? { t: '👑 Mastered', s: 'done' } : { t: `${rivalChip(R.belt)} ${R.belt < 3 ? `${R.wins}/3 wins to the next test` : `Challenge ${MASTERS[d].name}!`}`, s: 'open' };
+}
+function openMap(sel) {
+  mapSel = sel || mapSel || S.clan || 'classic';
+  const nodes = [['classic', 50, 52, '🥋', 'Classic Dojo'], ['fire', 22, 30, '🌋', 'Fire Dojo'], ['water', 22, 78, '🌊', 'Water Dojo'], ['snow', 78, 30, '🏔️', 'Snow Dojo'], ['sensei', 78, 76, '⛩️', "Sensei's Temple"]];
+  const st = dojoStatus(mapSel), d = mapSel, btns = [];
+  if (st.s !== 'lock') {
+    if (d === 'classic') btns.push(`<button class="btn big" data-a="train" data-v="classic">▶ Free play</button>`);
+    else if (d === 'sensei') btns.push(`<button class="btn big sensei" data-a="sensei">🧙 ${S.master ? 'Rematch' : 'Challenge'} Sensei</button>`);
+    else if (d === S.clan) { btns.push(`<button class="btn big" data-a="train" data-v="${d}">▶ Train at home</button>`); if (testReady()) btns.push(`<button class="btn big boss" data-a="test">🥋 Belt Test: vs ${BOSSES[S.belt].name}</button>`); }
+    else { btns.push(`<button class="btn big" data-a="train" data-v="${d}">▶ Train here</button>`);
+      if (rivalReady(d)) btns.push(`<button class="btn big boss" data-a="rivaltest" data-v="${d}">🥋 Belt Test: vs ${RIVALS[d][S.rivals[d].belt].name}</button>`);
+      if (masterReady(d)) btns.push(`<button class="btn big boss" data-a="masterfight" data-v="${d}">👑 Challenge ${MASTERS[d].name}</button>`); }
+  }
+  const earned = ELEMENTS.includes(d) ? (() => { const C = CLANS[d], R = S.rivals[d];
+    return `<div class="earned"><span class="${S.coll[C.sig] ? 'on' : ''}">🃏 ${MOVES[d][5][0]}</span><span class="${outfitUnlocked(OUTFITS.find(o => o.id === C.outfit)) ? 'on' : ''}">👘 ${C.clan} style</span><span class="${S.clan === d || R.master ? 'on' : ''}">${C.emblem} Emblem</span></div>`; })() : '';
+  const bonus = DOJO_EL[d] ? `${EMOJI[DOJO_EL[d]]} cards +1 here` : d === 'sensei' ? 'A random element gets +2 each round' : 'No bonus: pure skill';
+  $('mapBox').innerHTML = `<h2>🗺️ Dojo Map</h2>
+    <div class="map">${nodes.map(([id, x, y, ico, name]) => { const s = dojoStatus(id);
+      return `<button class="node ${s.s} ${mapSel === id ? 'sel' : ''} ${S.clan === id ? 'home' : ''}" style="left:${x}%;top:${y}%" data-a="mapsel" data-v="${id}"><span class="ni">${ico}</span><b>${name}</b><small>${s.s === 'lock' ? '🔒' : s.s === 'done' ? '👑' : S.clan === id ? '🏠' : ''}</small></button>`; }).join('')}</div>
+    <div class="mapinfo"><h3>${nodes.find(n => n[0] === d)[4]}</h3><p>${st.t}</p><p class="hint">${bonus}</p>${earned}${btns.join('')}</div>
+    <div class="row"><button class="btn" data-a="menu">Back</button></div>`;
+  showScreen('mapOv');
+}
+
 // ---------- boss loadout: pick 7 cards (and restocks of 4, 3, 2) ----------
 let LO = null, flipImgUrl = '';
 function flipCardImg() {
@@ -391,7 +464,7 @@ function loAuto() {
 function action(a, v) {
   if (a === 'play') return startMatch('normal');
   if (a === 'test') return testReady() && startMatch('boss', BOSSES[S.belt]);
-  if (a === 'sensei') return S.belt >= 8 && startMatch('sensei', SENSEI);
+  if (a === 'sensei') return (allMastered() || S.master) && startMatch('sensei', SENSEI);
   if (a === 'fight') { if (state !== 'intro') return; if (BF) { state = 'loadout'; return openLoadout(LOADOUT, false); } return begin(); }
   if (a === 'menu') {
     if (paused) { $('rulesOv').classList.add('hide'); return; } // "Back" from how-to-play inside the pause menu
@@ -405,6 +478,13 @@ function action(a, v) {
   if (a === 'rules') return paused ? $('rulesOv').classList.remove('hide') : showScreen('rulesOv');
   if (a === 'mute') { SND.setMuted(!S.muted); document.querySelectorAll('[data-a="mute"]').forEach(b => b.textContent = muteLabel()); return; }
   if (a === 'resume') return togglePause();
+  if (a === 'joinclan') return joinClan(v);
+  if (a === 'clan') return openClanSelect();
+  if (a === 'map') return openMap();
+  if (a === 'mapsel') return openMap(v);
+  if (a === 'train') return startMatch('normal', null, { dojo: v });
+  if (a === 'rivaltest') return rivalReady(v) && startMatch('rival', RIVALS[v][S.rivals[v].belt]);
+  if (a === 'masterfight') return masterReady(v) && startMatch('master', MASTERS[v]);
   if (a === 'loadd') { if (LO.picks.length + LO.flip < LO.n && loLeft(v) > 0) LO.picks.push(v); else SND.play('buzz'); return renderLoadout(); }
   if (a === 'lorm') { LO.picks.splice(+v, 1); return renderLoadout(); }
   if (a === 'loflip') { if (LO.flip) LO.flip = false; else if (LO.picks.length < LO.n) LO.flip = true; return renderLoadout(); }
@@ -573,6 +653,7 @@ applyQuality();
 resize();
 updateHUD();
 updateFlipUI();
+applyTheme();
 setDojo('classic');
 try { renderer.compile(scene, camera); } catch (e) {}
 if (window.__fast) goMenu(); else showTitle();

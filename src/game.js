@@ -5,8 +5,8 @@ const LAST = ['Waddles', 'Flipper', 'Pebbles', 'Tux', 'Puddles', 'Slushy', 'Nugg
 const BODY_COLORS = [0x1c1f2a, 0x2a1f3d, 0x1f2d3d, 0x2d2d2d, 0x1f3326, 0x3a2318];
 const OPP_BANDS = [0x3b7bd8, 0x2fbf71, 0xf2c12e, 0x9b59b6, 0xff7f50, 0x16a3a3, 0xe84393];
 const oppW = b => { const t = b / 8; return [62 - 30 * t, 27, 9 + 9 * t, 2 + 9 * t, 4 * t]; };
-function makeOpp() {
-  const b = clamp(S.belt + Math.floor(Math.random() * 3) - 1, 0, 8);
+function makeOpp(base = S.belt) {
+  const b = clamp(base + Math.floor(Math.random() * 3) - 1, 0, 8);
   const tier = b <= 2 ? 0 : b <= 5 ? 1 : 2;
   const look = { body: pick(BODY_COLORS), band: pick(OPP_BANDS) };
   if (Math.random() < .5) { const it = pick(ITEMS.filter(i => !i.sensei && i.belt <= b + 1)); look[it.slot] = it.id; }
@@ -15,6 +15,8 @@ function makeOpp() {
 }
 function bossOpp(B) {
   if (B === SENSEI) return { name: B.name, belt: 8, tier: 3, look: B.look, hasFlip: true, flipUsed: false, power: .2, w: [20, 26, 26, 18, 10], sensei: true };
+  if (B.master) return { name: B.name, belt: 8, tier: 3, look: B.look, hasFlip: true, flipUsed: false, power: .16, w: [24, 26, 26, 16, 8] };
+  if (B.rival) return { name: B.name, belt: 5 + B.belt, tier: 2, look: B.look, hasFlip: true, flipUsed: false, power: .12, w: oppW(6 + B.belt) };
   return { name: B.name, belt: Math.min(8, B.belt + 1), tier: B.belt <= 3 ? 1 : 2, look: B.look, hasFlip: B.belt >= 4, flipUsed: false,
     power: .1, w: oppW(Math.min(8, B.belt + 2)) };
 }
@@ -27,6 +29,14 @@ let flipUsed = false, flipArmed = false, now = 0, sched = [], restartAt = 0, pau
 let opp = makeOpp(), nextOpp = opp;
 let matchKind = 'normal', boss = null, round = 0, pile = [], usedPile = [];
 const newEff = () => ({ low: false, pMod: 0, oMod: 0, blockP: null, blockO: null, change: null });
+let comboEl = null, comboN = 0, comboFired = null, comboBonus = false, revealOne = false;
+const CHAINS = { fire: 'INFERNO CHAIN', water: 'RIPTIDE CHAIN', snow: 'FROST CHAIN' };
+function doCombo(el) { // 3 wins in a row with the same element
+  gradeFlash(.55, .45, ELHEX[el]); slam(CHAINS[el], hex(ELHEX[el])); SND.play('slam'); camShake(.4);
+  setTimeout(() => announce('COMBO!', hex(ELHEX[el]), 'Next card +3 · peek at one enemy card'), 500);
+  MS.combos = (MS.combos || 0) + 1; comboBonus = true;
+  performAttack({ card: { el, m: Math.floor(Math.random() * 5), r: 1, num: 8 }, el, num: 8, from: playerPeng, to: oppPeng });
+}
 let eff = newEff(), effNext = newEff(), trick = null, lastPlayed = null, stormMod = 0, ev = null, phantomT = 3, pStreak = 0, lostRounds = 0;
 function roundEmote(w, l) {
   if (w.act || w.down) return;
@@ -52,10 +62,12 @@ const meNear = () => isBossFight() ? playerColl.length >= BOSS_WINS - 1 : setPro
 const isClose = () => oppNear() || meNear() || (isBossFight() ? playerColl.length + oppColl.length >= 5 : playerColl.length + oppColl.length >= 6);
 
 // effective element and number of a card this round, after power effects
+const DOJO_EL = { fire: 'fire', water: 'water', snow: 'snow' };
+function dojoBonus(el) { return dojoId === 'sensei' ? (eff.bonusEl === el ? 2 : 0) : DOJO_EL[dojoId] === el ? 1 : 0; }
 function effCard(c, side) {
   let el = c.el;
   if (eff.change && el === eff.change[0]) el = eff.change[1];
-  return { el, num: c.num + (side === 'p' ? eff.pMod : eff.oMod) };
+  return { el, num: c.num + (side === 'p' ? eff.pMod - (c.soaked ? 2 : 0) : eff.oMod) + dojoBonus(el) };
 }
 // +1 player wins, -1 opponent wins, 0 tie
 function duel(pc, oc, flip) {
@@ -174,9 +186,10 @@ function layoutOpp() {
 }
 function refreshCardStatus() {
   hand.forEach(o => {
-    setOverlay(o, o.frozen ? 'frozen' : o.card.el === eff.blockP ? 'blocked' : null);
+    setOverlay(o, o.frozen ? 'frozen' : o.snowed ? 'snowed' : o.card.el === eff.blockP ? 'blocked' : null);
     const ch = eff.change && o.card.el === eff.change[0];
-    setBadge(o, ch ? 'el:' + eff.change[1] : eff.pMod ? (eff.pMod > 0 ? '+' : '-') + Math.abs(eff.pMod) : null);
+    const mod = effCard(o.card, 'p').num - o.card.num;
+    setBadge(o, ch ? 'el:' + eff.change[1] : mod ? (mod > 0 ? '+' : '-') + Math.abs(mod) : null);
   });
 }
 
@@ -241,11 +254,12 @@ function deal() {
 }
 
 // ---------- match flow ----------
-let MS = {}, END = { prev: 0 };
-function startMatch(kind = 'normal', B = null) {
+let MS = {}, END = { prev: 0 }, matchCtx = {};
+function startMatch(kind = 'normal', B = null, o = {}) {
   const prob = deckProblem();
   if (prob) { openCards('deck', prob); return; }
-  const dj = B ? B.dojo : pick(DOJO_LIST);
+  const dj = B ? B.dojo : o.dojo || S.clan || pick(DOJO_LIST);
+  matchCtx = { dojo: dj, rival: !B && S.clan && ELEMENTS.includes(dj) && dj !== S.clan ? dj : null };
   if (!dojoCache[dj] && !window.__fast) { // first visit to this dojo: build it behind a loading screen
     hideScreens(); state = 'loading'; showLoading(true);
     setTimeout(() => { setDojo(dj); renderer.compile(scene, camera); setTimeout(() => { showLoading(false); startMatch2(kind, B, dj); }, 600); }, 60);
@@ -258,6 +272,7 @@ function startMatch2(kind, B, dj) {
   [...allCards].forEach(removeCard);
   matchKind = kind; boss = B;
   if (B) opp = bossOpp(B);
+  else if (matchCtx.rival) opp = makeOpp(5 + S.rivals[matchCtx.rival].belt);
   else { opp = nextOpp; nextOpp = makeOpp(); }
   applyOpp();
   for (const p of [playerPeng, oppPeng]) { p.down = 0; p.fly = 0; p.offX = 0; p.showcase = false; p.kb = 0; p.act = null; }
@@ -270,6 +285,7 @@ function startMatch2(kind, B, dj) {
   BF = B ? { restock: 0, played: {}, oppUsed: [], pool: bossPool(B), hasFlip: false, flipSpent: false } : null;
   pile = shuffle(S.deck.map(cardFromId)); usedPile = [];
   round = 0; eff = newEff(); effNext = newEff(); trick = null; lastPlayed = null; stormMod = 0; ev = null; phantomT = 3; pStreak = 0; lostRounds = 0;
+  comboEl = null; comboN = 0; comboFired = null; comboBonus = false; revealOne = false;
   fightTok++; attacking = false; DIM.target = 0; camReset(0);
   hideEv();
   if (!B) for (let i = 0; i < 5; i++) deal();
@@ -286,7 +302,8 @@ function begin() {
   hideScreens();
   state = 'event';
   SND.play('gong');
-  showMsg(DOJOS[dojoId].name, '#ffd76a', boss ? `${boss.name}: ${boss.title}` : `vs ${opp.name}`);
+  const bonus = DOJO_EL[dojoId] ? `${DOJOS[dojoId].name.toUpperCase()}: ${EMOJI[DOJO_EL[dojoId]]} cards +1` : dojoId === 'sensei' ? "SENSEI'S TEMPLE: a random element +2 each round" : 'CLASSIC DOJO: no bonus, pure skill';
+  showMsg(DOJOS[dojoId].name, '#ffd76a', bonus);
   schedule(1.1, () => { msgEl.classList.remove('show'); beginRound(); });
 }
 function runSteps(steps, done) { const next = () => { const s = steps.shift(); if (s) s(next); else done(); }; next(); }
@@ -295,19 +312,25 @@ const TRICK_DESC = { shadow: 'Their card stays hidden this round', lava: 'Lava r
 function beginRound() {
   round++;
   eff = effNext; effNext = newEff();
-  hand.forEach(o => o.frozen = false);
+  hand.forEach(o => { o.frozen = false; o.snowed = false; o.card.soaked = false; });
+  if (dojoId === 'sensei') eff.bonusEl = pick(ELEMENTS);
+  if (comboBonus) { eff.pMod += 3; revealOne = true; comboBonus = false; }
   trick = boss ? (boss.trick === 'all' ? pick(Object.keys(TRICK_NAMES)) : boss.trick) : null;
   const all = boss && boss.trick === 'all', steps = [];
   if (all) steps.push(done => { SND.play('zap'); showMsg(`Grandmaster uses ${TRICK_NAMES[trick]}!`, '#ffd76a', TRICK_DESC[trick]); schedule(1.5, () => { msgEl.classList.remove('show'); done(); }); });
   if (trick === 'tide' && (all || (round > 1 && round % 2 === 1))) steps.push(tideShuffle);
   if (trick === 'storm' && (all || round > 1)) steps.push(stormMeter);
   if (trick === 'freeze') steps.push(freezeCard);
+  if (trick === 'flood' && round % 2 === 0) steps.push(floodEvent);
+  if (trick === 'blizzard') steps.push(blizzardEvent);
+  if (dojoId === 'sensei') steps.push(done => { showMsg(`Sensei's blessing: ${EMOJI[eff.bonusEl]} +2`, '#e6d4ff', 'This round only'); SND.play('chime', 88, .12); schedule(1.1, () => { msgEl.classList.remove('show'); done(); }); });
   if (steps.length) state = 'event';
   updateHUD();
   runSteps(steps, enterPick);
 }
 function enterPick() {
   pickLeft = PICK_TIME;
+  if (revealOne && oppHand.length) { const o = pick(oppHand); o.rotY = 0; o.faceUp = true; o.revealed = true; revealOne = false; SND.play('swoosh'); }
   eff.pMod += stormMod; stormMod = 0;
   if (!hand.some(canPlay)) { eff.blockP = null; hand.forEach(o => o.frozen = false); }
   state = 'pick';
@@ -348,6 +371,7 @@ function play(i) {
   const oFlip = ai.flip;
   if (oFlip) opp.flipUsed = true;
   hand.forEach(h => { setOverlay(h, null); setBadge(h, null); });
+  oppHand.forEach(o => { if (o.revealed) { o.revealed = false; o.rotY = Math.PI; o.faceUp = false; } });
   setOverlay(mine, null);
   updateFlipUI(); updateHUD();
   SND.play('swoosh');
@@ -403,7 +427,7 @@ function resolve(mine, theirs, flip, hidden) {
   const a = mine.card, b = theirs.card;
   const res = duel(a, b, flip);
   if (res === 0) {
-    oppStreak = 0; pStreak = 0; MS.ties++;
+    oppStreak = 0; pStreak = 0; MS.ties++; comboN = 0; comboEl = null;
     usedPile.push(a);
     showMsg('Tie!', '#f3ead6', hidden ? 'Both cards are discarded' : 'Same element and number · both cards discarded');
     SND.play('hit', 'snow', 2);
@@ -439,12 +463,14 @@ function resolve(mine, theirs, flip, hidden) {
       pStreak++; MS.won++; MS.best = Math.max(MS.best, pStreak);
       MS.legendWin = wc.r >= 4 ? we.el : null;
       if (wc.r >= 4) { MS.ults++; unlockAch('first_legend'); }
-      if (pStreak >= 2) announce(`COMBO x${pStreak}!`, '#ffd76a', `${pStreak} rounds in a row`);
+      if (a.el === comboEl) comboN++; else { comboEl = a.el; comboN = 1; }
+      if (comboN >= 3) { comboN = 0; comboFired = a.el; }
       else if (we.el !== le.el && le.num > we.num) announce('SUPER EFFECTIVE!', hex(ELHEX[we.el]), `${EMOJI[we.el]} beats a higher ${EMOJI[le.el]}`);
       else if ((we.el === le.el && we.num - le.num === 1) || oppNearBefore) announce('CLOSE CALL!', '#ff9a6a', oppNearBefore ? 'They were one card from winning!' : 'Won by a single point');
-    } else { pStreak = 0; lostRounds++; MS.lost++; if (oppNear()) MS.oppHad2 = true; }
+    } else { pStreak = 0; lostRounds++; MS.lost++; comboN = 0; comboEl = null; if (oppNear()) MS.oppHad2 = true; }
     updateHUD();
-    schedule(pw ? 2 : 1.3, () => finish(mine, theirs));
+    if (comboFired) { const el = comboFired; comboFired = null; schedule(.8, () => doCombo(el)); schedule(3.6, () => finish(mine, theirs)); }
+    else schedule(pw ? 2 : 1.3, () => finish(mine, theirs));
   } });
 }
 
@@ -455,6 +481,7 @@ function finish(mine, theirs) {
   if (checkEnd()) return;
   const all = boss && boss.trick === 'all', steps = [];
   if (trick === 'lava' && (all || round % 3 === 0)) steps.push(lavaEvent);
+  if (trick === 'lavafloor' && round % 2 === 0) steps.push(done => lavaEvent(done, 12, 2.8));
   if (trick === 'phantom' && (all || round % 4 === 0)) steps.push(phantomEvent);
   if (steps.length) state = 'event';
   runSteps(steps, () => {
@@ -526,10 +553,9 @@ function stormMeter(done) {
     tap() { this.hit(); },
   };
 }
-function lavaEvent(done) {
+function lavaEvent(done, need = 10, limit = 3.2) {
   lava.visible = true; lava.position.y = -.2; lava.material.uniforms.opacity.value = 0;
   SND.play('rumble');
-  const need = 10, limit = 3.2;
   let taps = 0, t = 0;
   showEv(`<div class="ev"><h3>🔥 LAVA! Tap fast to jump out!</h3><div class="fill"><i></i></div>
     <p><small>Tap anywhere or mash Space · <span class="lt">3.2</span>s</small></p></div>`, true);
@@ -565,6 +591,18 @@ function lavaEvent(done) {
       schedule(1.4, () => { hideEv(); done(); });
     },
   };
+}
+function floodEvent(done) { // Ryuu: the mat floods and soaks two of your cards (-2 this round)
+  showMsg('🌊 The mat floods!', '#4fd8ff', 'Two of your cards are soaked: −2 this round');
+  bigWave(() => { shuffle(hand.slice()).slice(0, 2).forEach(o => { o.card.soaked = true; o.shake = .5; }); refreshCardStatus(); });
+  schedule(1.8, () => { msgEl.classList.remove('show'); done(); });
+}
+function blizzardEvent(done) { // Grandmother Frost: two cards get buried in snow and can't be seen
+  showMsg('🌨️ A blizzard blows in!', '#e6f6ff', 'Two of your cards are buried in snow');
+  emitter(() => V(rnd(-6, 6), rnd(1, 5), rnd(-2, 3)), 1.2, pos => emit('flake', pos, 4, { dir: V(1, -.3, 0), speed: 4, size: 1.4 }), .02);
+  SND.play('wave');
+  schedule(.6, () => { shuffle(hand.slice()).slice(0, Math.min(2, hand.length - 1)).forEach(o => { o.snowed = true; o.shake = .4; }); refreshCardStatus(); });
+  schedule(1.4, () => { msgEl.classList.remove('show'); done(); });
 }
 const ARROWS = { ArrowLeft: '⬅️', ArrowUp: '⬆️', ArrowDown: '⬇️', ArrowRight: '➡️' };
 function phantomEvent(done) {
@@ -623,9 +661,16 @@ function end(outcome, reason) {
   else { if (outcome === 'lose') st.losses++; else st.draws++; st.streak = 0; }
   let pack = null, beltUp = null, masterUp = false;
   if (outcome === 'win') {
-    if (matchKind === 'normal') { if (S.belt < 8) S.beltWins = Math.min(3, S.beltWins + 1); pack = packForBelt(opp.belt); }
+    if (matchKind === 'normal') {
+      if (matchCtx.rival) { const R = S.rivals[matchCtx.rival]; if (R.belt < 3) R.wins = Math.min(3, R.wins + 1); }
+      else if (dojoId === S.clan || !S.clan) { if (S.belt < 8) S.beltWins = Math.min(3, S.beltWins + 1); }
+      pack = packForBelt(opp.belt);
+    }
     else if (matchKind === 'boss') { if (!S.bosses.includes(boss.id)) S.bosses.push(boss.id); S.belt = Math.min(8, S.belt + 1); S.beltWins = 0; pack = 'boss'; beltUp = S.belt; }
-    else { masterUp = !S.master; S.master = true; if (!S.bosses.includes('sensei')) S.bosses.push('sensei'); pack = 'sensei'; }
+    else if (matchKind === 'rival') { const R = S.rivals[boss.rival]; R.belt = Math.min(3, R.belt + 1); R.wins = 0; if (!S.bosses.includes(boss.id)) S.bosses.push(boss.id); pack = 'boss'; END.rivalUp = boss.rival; }
+    else if (matchKind === 'master') { const d = boss.rival; S.rivals[d].master = true; if (!S.bosses.includes(boss.id)) S.bosses.push(boss.id); pack = 'sensei';
+      const sig = CLANS[d].sig; if (!S.coll[sig]) S.coll[sig] = 1; END.masterUp = d; }
+    else { masterUp = !S.master; S.master = true; if (!S.bosses.includes('sensei')) S.bosses.push('sensei'); pack = 'sensei'; if (allMastered() && !S.grand) { S.grand = true; END.grandUp = true; } }
     S.packs.push(pack);
   }
   if (outcome === 'win') {
@@ -641,7 +686,9 @@ function end(outcome, reason) {
   if (outcome === 'win') { SND.play('fanfare'); celebrate(playerPeng, true, MS.legendWin); loserReact(oppPeng); showMsg(matchKind === 'normal' ? 'You Win! 🏆' : `You beat ${boss.name}!`, '#7dff8a', reason); }
   else if (outcome === 'lose') { SND.play('lose'); celebrate(oppPeng, false); loserReact(playerPeng); showMsg('You Lose', '#ff7b6b', reason); }
   else { SND.play('draw'); pAct(playerPeng, 'shrug'); pAct(oppPeng, 'shrug'); showMsg("It's a Draw", '#f3ead6', reason); }
-  if (outcome === 'win' && matchKind !== 'normal') schedule(1.2, () => cinematic(() => masterUp ? masterMoment(showEnd) : beltUp !== null ? beltMoment(beltUp, showEnd) : showEnd()));
+  const moment = done => END.grandUp ? (END.grandUp = false, grandMoment(done)) : masterUp ? masterMoment(done) : END.masterUp ? (dojoMasterMoment(END.masterUp, done), END.masterUp = null)
+    : END.rivalUp ? (rivalBeltMoment(END.rivalUp, done), END.rivalUp = null) : beltUp !== null ? beltMoment(beltUp, done) : done();
+  if (outcome === 'win' && matchKind !== 'normal') schedule(1.2, () => cinematic(() => moment(showEnd)));
   else schedule(1.4, () => { msgEl.classList.remove('show'); showEnd(); });
   return true;
 }
@@ -667,9 +714,25 @@ function cinematic(done) {
   schedule(4.2, () => { camTo(CAM_POS, CAM_LOOK, .8); msgEl.classList.remove('show'); });
   schedule(5.0, done);
 }
+const allMastered = () => !!S.clan && S.belt >= 8 && ELEMENTS.filter(d => d !== S.clan).every(d => S.rivals[d].master);
+const rivalReady = d => S.belt >= 8 && S.clan !== d && S.rivals[d].belt < 3 && S.rivals[d].wins >= 3;
+const masterReady = d => S.belt >= 8 && S.clan !== d && S.rivals[d].belt >= 3 && !S.rivals[d].master;
+const rivalChip = r => `<span class="belt${r === 3 ? ' black' : ''}" style="background:${hex(RIVAL_RANKS[r][1])};color:${r === 0 ? '#2b1b10' : '#fff'}">${RIVAL_RANKS[r][0]} Belt</span>`;
+function bigMoment(title, sub, unl, color, done) {
+  const ov = document.getElementById('beltOv');
+  ov.innerHTML = `<div class="bb"><h2 style="color:${color}">${title}</h2><p>${sub}</p>${unl.length ? `<div class="unl">🔓 <b>Unlocked:</b> ${unl.join(' · ')}</div>` : ''}</div>`;
+  ov.classList.remove('hide'); playerPeng.cheer = 3; SND.play('belt');
+  const at = new THREE.Vector3(playerPeng.baseX, 1.8, 0);
+  for (const t of [0, .4, .8, 1.2]) schedule(t, () => burst(at, 60, [0xffd76a, 0xffffff, new THREE.Color(color).getHex()], { speed: 3.5, size: .06, life: 1.6, grav: 3, up: 3 }));
+  schedule(4, () => { ov.classList.add('hide'); done(); });
+}
+function rivalBeltMoment(d, done) { const r = S.rivals[d].belt; bigMoment(`${CLANS[d].emblem} ${RIVAL_RANKS[r][0].toUpperCase()} BELT!`, `in the ${CLANS[d].name}`, r >= 3 ? [`👑 Challenge ${MASTERS[d].name}`] : [], CLANS[d].color, done); }
+function dojoMasterMoment(d, done) { bigMoment(`👑 MASTER OF THE ${CLANS[d].name.toUpperCase()}`, `You defeated ${MASTERS[d].name}`, [`${CLANS[d].emblem} ${CLANS[d].clan} emblem`, `👘 ${OUTFITS.find(o => o.id === CLANS[d].outfit).name}`, `🃏 ${MOVES[d][5][0]} card`], CLANS[d].color, done); }
+function grandMoment(done) { bigMoment('🌟 GRANDMASTER OF ALL DOJOS', 'You mastered every dojo and defeated Sensei', ['🌟 Grandmaster title', '👘 Grandmaster of All Dojos outfit'], '#ffd76a', done); }
 function unlockList(b) {
   return [...BAND_COLORS.filter(x => x.belt === b).map(x => `<span style="color:${hex(x.c)}">●</span> ${x.name} headband`),
-    ...ITEMS.filter(x => !x.sensei && x.belt === b).map(x => `${x.ico} ${x.name}`)];
+    ...ITEMS.filter(x => !x.sensei && x.belt === b).map(x => `${x.ico} ${x.name}`),
+    ...(b === 8 && S.clan ? [`👑 Master of the ${CLANS[S.clan].name}`, `👘 ${OUTFITS.find(o => o.id === CLANS[S.clan].master).name} outfit`, '🗺️ Rival dojos open'] : [])];
 }
 function beltMoment(b, done) {
   const ov = document.getElementById('beltOv'), unl = unlockList(b);

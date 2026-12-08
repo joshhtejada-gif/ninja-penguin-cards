@@ -62,6 +62,9 @@ function condOK(c) {
   if (c.ach) return !!(S.ach && S.ach[c.ach]);
   if (c.sensei) return S.master;
   if (c.outfit) return outfitUnlocked(OUTFITS.find(o => o.id === c.outfit));
+  if (c.style) return S.clan === c.style || S.rivals[c.style].master;
+  if (c.homeMaster) return S.clan === c.homeMaster && S.belt >= 8;
+  if (c.grand) return !!S.grand;
   return false;
 }
 const outfitUnlocked = o => o.cond.pack ? S.drops.includes(o.id) : condOK(o.cond);
@@ -72,6 +75,9 @@ function condText(c, o) {
   if (c.ach) return `Achievement: ${(ACHS.find(a => a.id === c.ach) || {}).name}`;
   if (c.sensei) return 'Beat Sensei';
   if (c.outfit) return `Unlock the ${(OUTFITS.find(x => x.id === c.outfit) || {}).name} outfit`;
+  if (c.style) return `Join or master the ${CLANS[c.style].name}`;
+  if (c.homeMaster) return `Reach black belt in the ${CLANS[c.homeMaster].name} (home)`;
+  if (c.grand) return 'Become Grandmaster of all dojos';
   return '';
 }
 const pieceUnlocked = id => { const it = ITEMS.find(i => i.id === id); if (it) return unlocked(it); const o = outfitOf(id); return !o || outfitUnlocked(o); };
@@ -258,6 +264,44 @@ function loserReact(p) {
   const r = pick(['sit', 'fall', 'stomp']);
   pAct(p, r, r === 'fall' ? { dir: p === playerPeng ? -1 : 1, dur: 99 } : r === 'stomp' ? { dur: 2.2 } : {});
   setFace(p, r === 'stomp' ? 'angry' : 'sad', 6);
+}
+
+// ---------- clan outfits: style sets, master sets, and the grandmaster robe ----------
+OUTFITS.push(
+  { id: 'fireclan', name: 'Fire Clan Gi', ico: '🔥', r: 2, pieces: { head: 'longband', wear: 'fireclangi' }, cond: { style: 'fire' } },
+  { id: 'waterclan', name: 'Water Clan Robe', ico: '🌊', r: 2, pieces: { head: 'wavehood', wear: 'waterclanrobe' }, cond: { style: 'water' } },
+  { id: 'snowclan', name: 'Snow Clan Furs', ico: '❄️', r: 2, pieces: { head: 'furhat', wear: 'snowclanfur' }, cond: { style: 'snow' } },
+  { id: 'firemaster', name: 'Fire Master', ico: '🌋', r: 4, pieces: { head: 'horns', wear: 'firemasterrobe', back: 'katana' }, cond: { homeMaster: 'fire' } },
+  { id: 'watermaster', name: 'Water Master', ico: '🐉', r: 4, pieces: { head: 'wavehood', wear: 'watermasterrobe', hand: 'staff' }, cond: { homeMaster: 'water' } },
+  { id: 'snowmaster', name: 'Snow Master', ico: '🏔️', r: 4, pieces: { head: 'furhat', wear: 'snowmasterrobe', hand: 'wand' }, cond: { homeMaster: 'snow' } },
+  { id: 'grand', name: 'Grandmaster of All Dojos', ico: '🌟', r: 4, pieces: { head: 'grandcrown', wear: 'grandrobe', back: 'cape' }, cond: { grand: 1 } },
+);
+Object.assign(PIECE_NAMES, { fireclangi: 'Fire Clan Gi', waterclanrobe: 'Water Clan Robe', snowclanfur: 'Snow Clan Furs', furhat: 'Fur Hat',
+  firemasterrobe: 'Fire Master Robe', watermasterrobe: 'Water Master Robe', snowmasterrobe: 'Snow Master Robe', grandrobe: 'Grandmaster Robe', grandcrown: 'Three-Gem Crown' });
+Object.assign(WEAR, {
+  fireclangi(p) { garment(p, 'fireclangi', .2, 1.3, g => { fill(g, '#b3121f'); flamesUp(g); g.fillStyle = '#16121a'; g.fillRect(0, 0, 512, 40); vneck(g, 66, 200); }); sleeves(p, 0x16121a); },
+  waterclanrobe(p) { garment(p, 'waterclanrobe', .02, 1.3, g => { fill(g, '#1a5aa8'); wavePattern(g, '#bfe8ff'); g.fillStyle = '#0c2a5a'; g.fillRect(0, 460, 512, 52); }, { k: 1.06, flare: .08 }); sleeves(p, 0x1a5aa8, true); },
+  snowclanfur(p) { garment(p, 'snowclanfur', .1, 1.3, g => { fill(g, '#eef4fa'); g.fillStyle = '#c8d8e8'; for (let i = 0; i < 90; i++) ell(g, rnd(0, 512), rnd(0, 512), rnd(6, 14), rnd(4, 9), rnd(0, 3)); g.fillStyle = '#5a8ab8'; g.fillRect(0, 230, 512, 30); }, { k: 1.08 }); sleeves(p, 0xeef4fa, true); },
+  firemasterrobe(p) { garment(p, 'firemasterrobe', .01, 1.32, g => { fill(g, '#120a0e'); flamesUp(g); g.fillStyle = '#ffcf4a'; g.fillRect(250, 0, 12, 512); }, { k: 1.08, flare: .14 }); sleeves(p, 0x120a0e, true);
+    for (const s of [-1, 1]) { const f = mk(p.bodyAcc, new THREE.ConeGeometry(.12, .4, 8), new THREE.MeshBasicMaterial({ color: hot(0xff6a10, 1.8) }), s * .45, 1.25, -.05, 0); p.anims.push({ m: f, k: 'flame', s: s * 2 }); } },
+  watermasterrobe(p) { garment(p, 'watermasterrobe', .01, 1.32, g => { fill(g, '#0a2a5a'); wavePattern(g, '#4fd8ff'); g.fillStyle = '#ffcf4a'; g.fillRect(0, 480, 512, 32); g.fillRect(250, 0, 12, 512); }, { k: 1.08, flare: .14 }); sleeves(p, 0x0a2a5a, true); },
+  snowmasterrobe(p) { garment(p, 'snowmasterrobe', .01, 1.32, g => { fill(g, '#f4f8fc'); g.strokeStyle = '#8ac8ff'; g.lineWidth = 4; for (let i = 0; i < 18; i++) { const x = rnd(0, 512), y = rnd(0, 512); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; g.beginPath(); g.moveTo(x - Math.cos(a) * 14, y - Math.sin(a) * 14); g.lineTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14); g.stroke(); } } g.fillStyle = '#9ac8e8'; g.fillRect(250, 0, 12, 512); }, { k: 1.08, flare: .14 }); sleeves(p, 0xf4f8fc, true); },
+  grandrobe(p) { garment(p, 'grandrobe', .01, 1.32, g => { const cols = ['#c0202a', '#1a5aa8', '#eef4fa']; for (let i = 0; i < 6; i++) { g.fillStyle = cols[i % 3]; g.fillRect(0, i * 86, 512, 86); } g.fillStyle = '#ffcf4a'; for (let i = 1; i < 6; i++) g.fillRect(0, i * 86 - 4, 512, 8); }, { k: 1.08, flare: .14 }); sleeves(p, 0xffcf4a, true); },
+});
+Object.assign(HEADP, {
+  furhat(p) { const g = H(p), w = toon(0xf4f8fc); mk(g, new THREE.CylinderGeometry(.42, .44, .3, 24), w, 0, .36, 0); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; mk(g, SPH, w, Math.cos(a) * .42, .24, Math.sin(a) * .42, 0).scale.setScalar(.09); } mk(g, SPH, toon(0x5a8ab8), 0, .56, 0, .6).scale.setScalar(.09); p.bandHide = true; },
+  grandcrown(p) { const g = H(p), gm = toon(0xffd76a, { emissive: 0x3a2a00 }); mk(g, new THREE.CylinderGeometry(.3, .27, .2, 20, 1, true), toon(0xffd76a, { emissive: 0x3a2a00, side: THREE.DoubleSide }), 0, .44, 0, 0);
+    [[0xff4a2a, -.12], [0x3aa0ff, 0], [0xdff4ff, .12]].forEach(([c, x]) => mk(g, SPH, new THREE.MeshBasicMaterial({ color: hot(c, 1.6) }), x, .46, .28, 0).scale.setScalar(.05));
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; mk(g, new THREE.ConeGeometry(.05, .16, 8), gm, Math.sin(a) * .29, .62, Math.cos(a) * .29, 0); } },
+});
+// the home clan's emblem, worn as a badge on the chest
+const emblemTex = {};
+function emblemBadge(p, clan) {
+  const tex = emblemTex[clan] || (emblemTex[clan] = canvasTex(128, 128, g => { g.fillStyle = CLANS[clan].color; g.beginPath(); g.arc(64, 64, 60, 0, Math.PI * 2); g.fill(); g.lineWidth = 8; g.strokeStyle = '#ffd76a'; g.stroke();
+    g.font = '70px "Apple Color Emoji","Segoe UI Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(CLANS[clan].emblem, 64, 70); }));
+  const m = new THREE.Mesh(new THREE.CircleGeometry(.11, 24), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+  m.position.set(-.26, .95, .55); m.rotation.y = -.42; m.rotation.x = -.1;
+  p.bodyAcc.add(m);
 }
 
 // the two fighters

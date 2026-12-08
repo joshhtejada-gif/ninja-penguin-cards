@@ -122,6 +122,45 @@ const BOSSES = [
 const SENSEI = { id: 'sensei', tend: { fire: .34, water: .33, snow: .33 }, name: 'Sensei', dojo: 'sensei', trick: 'none', title: 'The Final Master', color: '#e6d4ff',
   taunt: 'Show me everything you have learned, young one.', rule: 'Sensei reads your every move, blocks your sets and uses power cards perfectly. Beat him to become a Master.',
   look: { body: 0x55576a, band: 0xf4f4f4, head: 'senseihat', beard: true, brow: 0xf0f0f0 } };
+// ---------- clans, rival dojos and their masters ----------
+const CLANS = {
+  fire: { name: 'Fire Dojo', clan: 'Fire Clan', emblem: '🔥', color: '#ff6a3a', soft: '#ffb347', style: 'Aggressive', sig: 'fire.12.5.0',
+    desc: 'Hit hard and finish fast. Fire fighters love big numbers and never back down.', outfit: 'fireclan', master: 'firemaster' },
+  water: { name: 'Water Dojo', clan: 'Water Clan', emblem: '🌊', color: '#3aa0ff', soft: '#7fd4ff', style: 'Patient', sig: 'water.12.5.1',
+    desc: 'Flow around your opponent. Water fighters wait, read and counter.', outfit: 'waterclan', master: 'watermaster' },
+  snow: { name: 'Snow Dojo', clan: 'Snow Clan', emblem: '❄️', color: '#9fdcff', soft: '#e6f6ff', style: 'Defensive', sig: 'snow.12.5.5',
+    desc: 'Stand firm like the mountain. Snow fighters guard their cards and build sets.', outfit: 'snowclan', master: 'snowmaster' },
+};
+const RIVAL_RANKS = [['White', 0xf4f4f4], ['Green', 0x3fbf5a], ['Brown', 0x8a5a2b], ['Black', 0x151515]];
+const rb = (id, name, dojo, trick, title, color, taunt, rule, look, tend, rank) => ({ id, name, belt: rank, dojo, trick, title, color, taunt, rule, look, tend, rival: dojo });
+const RIVALS = {
+  fire: [
+    rb('kaji', 'Kaji the Spark', 'fire', 'storm', 'Fire Dojo Test I', '#ffb347', 'Keep up with my sparks!', BOSSES[5].rule, { body: 0x5a1a10, band: 0xff8a2a, wear: 'flamesuit', aura: 0xff8a2a }, { fire: .6, water: .2, snow: .2 }, 0),
+    rb('ashkite', 'Ash Kite', 'fire', 'mirror', 'Fire Dojo Test II', '#ff7a5a', 'I learn every move you make.', BOSSES[4].rule, { body: 0x2a1a1a, band: 0xff4a2a, head: 'flamemask', wear: 'ninjasuit' }, { fire: .55, water: .2, snow: .25 }, 1),
+    rb('pyra', 'Pyra', 'fire', 'lava', 'Fire Dojo Test III', '#ff5a1a', 'The floor is mine. Jump or burn!', BOSSES[1].rule, { body: 0x7a1a08, band: 0xffd23a, head: 'flames', wear: 'fireclangi' }, { fire: .65, water: .15, snow: .2 }, 2),
+  ],
+  water: [
+    rb('mizu', 'Mizu', 'water', 'tide', 'Water Dojo Test I', '#7fd4ff', 'Can you find your cards in the current?', BOSSES[2].rule, { body: 0x0c3a6b, band: 0x7fd4ff, head: 'wavehood' }, { fire: .2, water: .6, snow: .2 }, 0),
+    rb('coral', 'Coral Fang', 'water', 'phantom', 'Water Dojo Test II', '#ff8a9a', 'Blink and your cards are mine.', BOSSES[6].rule, { body: 0x1a4a6a, band: 0xff8a9a, wear: 'wavesuit', ghost: true }, { fire: .2, water: .55, snow: .25 }, 1),
+    rb('undertow', 'Undertow', 'water', 'shadow', 'Water Dojo Test III', '#3a6aff', 'The deep hides everything.', BOSSES[0].rule, { body: 0x0a1a3a, band: 0x3a6aff, head: 'mask', headColor: 0x0a2a5a, eye: 0x6ac8ff }, { fire: .25, water: .55, snow: .2 }, 2),
+  ],
+  snow: [
+    rb('yuki', 'Yuki', 'snow', 'freeze', 'Snow Dojo Test I', '#dff4ff', 'Your fingers are getting cold.', BOSSES[3].rule, { body: 0x7fb0d0, band: 0xffffff, head: 'icecrown' }, { fire: .2, water: .2, snow: .6 }, 0),
+    rb('hail', 'Hailstorm', 'snow', 'storm', 'Snow Dojo Test II', '#bfe6ff', 'Hail is just angry snow.', BOSSES[5].rule, { body: 0x5a6a7a, band: 0xbfe6ff, head: 'cloud', wear: 'icearmor' }, { fire: .25, water: .2, snow: .55 }, 1),
+    rb('permafrost', 'Permafrost', 'snow', 'tide', 'Snow Dojo Test III', '#9fdcff', 'An avalanche of cards is coming.', BOSSES[2].rule, { body: 0xdfe8f4, band: 0x3a6a9a, wear: 'snowclanfur', head: 'furhat' }, { fire: .2, water: .25, snow: .55 }, 2),
+  ],
+};
+const MASTERS = {
+  fire: { id: 'magmar', name: 'Magmar the Unbroken', belt: 3, dojo: 'fire', trick: 'lavafloor', title: 'Master of the Fire Dojo', color: '#ff4a1a', rival: 'fire', master: true,
+    taunt: 'Mountains crumble. I do not.', rule: 'The floor is lava for the whole fight. Every 2 rounds it surges: tap fast (or mash Space) to stay up, or lose one of your won cards.',
+    look: { body: 0x3a0a04, band: 0xff4a00, head: 'horns', headColor: 0x1a0602, wear: 'firemasterrobe', aura: 0xff5a10 }, tend: { fire: .6, water: .2, snow: .2 } },
+  water: { id: 'ryuu', name: 'Ryuu of the Deep Tide', belt: 3, dojo: 'water', trick: 'flood', title: 'Master of the Water Dojo', color: '#2a8aff', rival: 'water', master: true,
+    taunt: 'The tide always comes back.', rule: 'The mat floods. Every 2 rounds the water rises and soaks 2 of your cards: soaked cards get −2 that round.',
+    look: { body: 0x0a2a5a, band: 0x4fd8ff, head: 'wavehood', wear: 'watermasterrobe', hand: 'staff', aura: 0x4fd8ff }, tend: { fire: .2, water: .6, snow: .2 } },
+  snow: { id: 'frost', name: 'Grandmother Frost', belt: 3, dojo: 'snow', trick: 'blizzard', title: 'Master of the Snow Dojo', color: '#e6f6ff', rival: 'snow', master: true,
+    taunt: 'Bundle up, little one. It gets cold.', rule: 'A blizzard blows every round and buries 2 of your cards in snow. You can still play them, but you cannot see what they are.',
+    look: { body: 0xb8d0e0, band: 0xffffff, head: 'furhat', wear: 'snowmasterrobe', hand: 'wand', brow: 0xffffff, aura: 0xdff4ff }, tend: { fire: .2, water: .2, snow: .6 } },
+};
 const TRICK_NAMES = { shadow: "Shadow's hidden cards", lava: "Blaze's lava", tide: "Tide's wave", freeze: "Frostbite's freeze",
   mirror: "Mirror's copy", storm: "Storm's meter", phantom: "Phantom's swap" };
 
@@ -163,7 +202,7 @@ function starterDeck() {
   return cards;
 }
 function freshSave() {
-  const s = { v: 1, colors: 1, belt: 0, beltWins: 0, coll: {}, deck: [], packs: [], cust: { band: 'red', head: null, back: 'scarf' },
+  const s = { v: 1, colors: 1, clan: null, rivals: {}, belt: 0, beltWins: 0, coll: {}, deck: [], packs: [], cust: { band: 'red', head: null, back: 'scarf' },
     master: false, bosses: [], muted: false,
     stats: { wins: 0, losses: 0, draws: 0, streak: 0, best: 0, played: { fire: 0, snow: 0, water: 0 },
       dojo: { classic: 0, fire: 0, water: 0, snow: 0, sensei: 0 }, packs: 0 } };
@@ -192,6 +231,8 @@ if (!S.colors) {
   for (const id in S.coll) { const nid = cardFromId(id).id; coll[nid] = (coll[nid] || 0) + S.coll[id]; }
   S.coll = coll; S.deck = S.deck.map(id => cardFromId(id).id); S.colors = 1;
 }
+S.rivals = S.rivals || {};
+for (const d of ELEMENTS) S.rivals[d] = Object.assign({ belt: 0, wins: 0, master: false }, S.rivals[d] || {});
 const fresh = freshSave();
 S.stats = Object.assign(fresh.stats, S.stats || {});
 for (const k of ['played', 'dojo']) S.stats[k] = Object.assign(fresh.stats[k], S.stats[k] || {});

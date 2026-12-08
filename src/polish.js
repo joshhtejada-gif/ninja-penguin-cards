@@ -53,7 +53,7 @@ function leaveTitle() {
   SND.init(); SND.play('slam');
   for (const p of titlePengs) { disposeObj(p.g); scene.remove(p.blob); }
   titlePengs = [];
-  goMenu();
+  if (!S.clan) openClanSelect(); else goMenu();
 }
 
 // ---------- vs screen before each match ----------

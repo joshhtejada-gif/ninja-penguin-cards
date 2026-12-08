@@ -436,6 +436,7 @@ function setLook(p, L) {
   if (L.back) { if (L.backColor !== undefined && !BACKP[L.back]) buildItem(p, L.back, L.backColor); else buildPiece(p, 'back', L.back); }
   if (L.hand) buildPiece(p, 'hand', L.hand);
   if (L.beard) buildItem(p, 'beard');
+  if (L.emblem) emblemBadge(p, L.emblem);
   p.aura = L.aura || 0;
   // side effects of some pieces: headband colour, hidden headband or belt, eyebrow colour, glowing eyes
   m.band.color.setHex(p.bandColor ?? L.band ?? 0xd8343a);
@@ -446,5 +447,5 @@ function setLook(p, L) {
   if (L.ghost) p.g.traverse(o => { if (o.material && !o.userData.outline && !o.material.isShaderMaterial) { o.material.transparent = true; o.material.opacity = op; } });
 }
 function playerLook() {
-  return { band: (BAND_COLORS.find(b => b.id === S.cust.band) || BAND_COLORS[0]).c, head: S.cust.head, back: S.cust.back, body: S.cust.body, wear: S.cust.wear, hand: S.cust.hand };
+  return { band: (BAND_COLORS.find(b => b.id === S.cust.band) || BAND_COLORS[0]).c, head: S.cust.head, back: S.cust.back, body: S.cust.body, wear: S.cust.wear, hand: S.cust.hand, emblem: S.clan };
 }
