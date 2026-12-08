@@ -1,0 +1,201 @@
+const ELEMENTS = ['fire', 'snow', 'water'];
+const EMOJI = { fire: '🔥', snow: '❄️', water: '💧' };
+const BEATS = { fire: 'snow', snow: 'water', water: 'fire' };
+const RARITY = [
+  { name: 'Common', color: 'White', hex: '#f2f2f2', lo: 2, hi: 4, w: 50, glow: 0 },
+  { name: 'Uncommon', color: 'Green', hex: '#3fbf5a', lo: 5, hi: 6, w: 27, glow: .35 },
+  { name: 'Rare', color: 'Blue', hex: '#3a86ff', lo: 7, hi: 8, w: 15, glow: .5 },
+  { name: 'Epic', color: 'Purple', hex: '#a24bff', lo: 9, hi: 10, w: 6.5, glow: .65 },
+  { name: 'Legendary', color: 'Gold', hex: '#ffc93a', lo: 11, hi: 12, w: 1.5, glow: .85 },
+];
+const BELTS = [['White', 0xf4f4f4], ['Yellow', 0xffd93b], ['Orange', 0xff9330], ['Green', 0x3fbf5a], ['Blue', 0x3a7bff],
+  ['Red', 0xe23b3b], ['Purple', 0x9b4bff], ['Brown', 0x8a5a2b], ['Black', 0x151515]];
+const MATCH_TIME = 60, DECK_SIZE = 20, MAX_EL = 8;
+const D = 6; // distance of the card layer in front of the camera
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const hex = n => '#' + n.toString(16).padStart(6, '0');
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rarityOfNum = n => n <= 4 ? 0 : n <= 6 ? 1 : n <= 8 ? 2 : n <= 10 ? 3 : 4;
+
+// ---------- power cards ----------
+// a power card is a normal element card with a glowing number. Win a round with it to set off its power.
+const POWERS = {
+  low: { ico: '🔻', name: 'Low Wins', short: () => 'LOWER WINS', text: () => 'Next round, the lower number wins' },
+  minus: { ico: '📉', name: 'Minus Two', short: () => 'OPPONENT −2', text: () => "Next round, the opponent's card gets −2" },
+  block: { ico: '🚫', name: 'Block', short: a => `BLOCK ${EMOJI[a]}`, text: a => `Next round, the opponent can't play ${EMOJI[a]}` },
+  change: { ico: '🔀', name: 'Change', short: a => `${EMOJI[a.split('>')[0]]} → ${EMOJI[a.split('>')[1]]}`,
+    text: a => `Next round, ${EMOJI[a.split('>')[0]]} cards count as ${EMOJI[a.split('>')[1]]}` },
+  discard: { ico: '💥', name: 'Discard', short: a => `DISCARD ${/^\d$/.test(a) ? RARITY[+a].color.toUpperCase() : EMOJI[a]}`,
+    text: a => `Discard one of the opponent's won ${/^\d$/.test(a) ? RARITY[+a].color.toLowerCase() : EMOJI[a]} cards` },
+};
+const cardId = c => `${c.el}.${c.num}.${c.m}` + (c.p ? `.${c.p}.${c.pa || ''}` : '');
+function cardFromId(id) {
+  const [el, num, m, p, pa] = id.split('.');
+  const c = { el, num: +num, m: +m, r: rarityOfNum(+num) };
+  if (p) { c.p = p; c.pa = pa; }
+  c.id = id;
+  return c;
+}
+function addPower(c) {
+  const p = pick(Object.keys(POWERS));
+  c.p = p; c.pa = '';
+  if (p === 'block') c.pa = pick(ELEMENTS);
+  if (p === 'change') { const a = pick(ELEMENTS); c.pa = a + '>' + pick(ELEMENTS.filter(e => e !== a)); }
+  if (p === 'discard') c.pa = Math.random() < .5 ? pick(ELEMENTS) : String(Math.floor(Math.random() * 5));
+}
+function rollRarity(w) {
+  let x = Math.random() * w.reduce((s, v) => s + v, 0), r = 0;
+  while (r < 4 && x >= w[r]) { x -= w[r]; r++; }
+  return r;
+}
+const BASE_W = RARITY.map(R => R.w);
+function genCard({ el, w = BASE_W, power = 0, minR = 0, r } = {}) {
+  el = el || pick(ELEMENTS);
+  r = r ?? Math.max(minR, rollRarity(w));
+  const R = RARITY[r];
+  const c = { el, r, num: R.lo + Math.floor(Math.random() * (R.hi - R.lo + 1)), m: Math.floor(Math.random() * 5) };
+  if (Math.random() < power) addPower(c);
+  c.id = cardId(c);
+  return c;
+}
+const cardName = c => `${RARITY[c.r].name} ${EMOJI[c.el]} ${c.num}` + (c.p ? ` ⚡${POWERS[c.p].name}` : '');
+
+// ---------- customization ----------
+const BAND_COLORS = [
+  { id: 'red', name: 'Red', c: 0xd8343a, belt: 0 }, { id: 'blue', name: 'Blue', c: 0x3b7bd8, belt: 0 },
+  { id: 'green', name: 'Green', c: 0x2fbf71, belt: 0 }, { id: 'yellow', name: 'Yellow', c: 0xf2c12e, belt: 1 },
+  { id: 'orange', name: 'Orange', c: 0xff7f27, belt: 2 }, { id: 'teal', name: 'Teal', c: 0x16a3a3, belt: 3 },
+  { id: 'pink', name: 'Pink', c: 0xe84393, belt: 4 }, { id: 'purple', name: 'Purple', c: 0x9b59b6, belt: 5 },
+  { id: 'white', name: 'White', c: 0xf4f4f4, belt: 6 }, { id: 'black', name: 'Black', c: 0x151515, belt: 7 },
+  { id: 'gold', name: 'Gold', c: 0xffc93a, belt: 8 },
+];
+// slot "head" = one hat or face item, slot "back" = one back item
+const ITEMS = [
+  { id: 'scarf', name: 'Red Scarf', slot: 'back', belt: 0, ico: '🧣' },
+  { id: 'shades', name: 'Cool Shades', slot: 'head', belt: 1, ico: '🕶️' },
+  { id: 'kasa', name: 'Bamboo Hat', slot: 'head', belt: 2, ico: '👒' },
+  { id: 'cape', name: 'Hero Cape', slot: 'back', belt: 3, ico: '🦸' },
+  { id: 'patch', name: 'Eye Patch', slot: 'head', belt: 4, ico: '🏴‍☠️' },
+  { id: 'horns', name: 'Oni Horns', slot: 'head', belt: 5, ico: '👹' },
+  { id: 'katana', name: 'Katana', slot: 'back', belt: 6, ico: '🗡️' },
+  { id: 'helmet', name: 'Samurai Helmet', slot: 'head', belt: 7, ico: '⛑️' },
+  { id: 'wings', name: 'Dragon Wings', slot: 'back', belt: 7, ico: '🐉' },
+  { id: 'crown', name: 'Golden Crown', slot: 'head', belt: 8, ico: '👑' },
+  { id: 'mask', name: 'Ninja Mask', slot: 'head', sensei: true, ico: '🥷' },
+];
+
+// ---------- bosses ----------
+const BOSSES = [
+  { id: 'shadow', name: 'Shadow', belt: 0, dojo: 'classic', trick: 'shadow', title: 'Master of Secrets', color: '#b57bff',
+    taunt: "You'll never see my cards coming.", rule: 'Their cards stay face down, even after they play them. You only see who won each round.',
+    look: { body: 0x0d0d14, band: 0x5b2a86, head: 'mask', headColor: 0x221133, eye: 0xc08bff, aura: 0x6a3fa0 } },
+  { id: 'blaze', name: 'Blaze', belt: 1, dojo: 'fire', trick: 'lava', title: 'The Living Flame', color: '#ff8a3a',
+    taunt: 'Hope you can jump. The floor is lava!', rule: 'Every 3 rounds lava rises. Tap fast (or mash Space) to jump out, or lose one of your won cards.',
+    look: { body: 0x7a1a08, band: 0xff6a00, head: 'flames', aura: 0xff6a00 } },
+  { id: 'tide', name: 'Tide', belt: 2, dojo: 'water', trick: 'tide', title: 'Ruler of the Waves', color: '#4fd8ff',
+    taunt: "Let's see you find your cards after this!", rule: 'Every 2 rounds a wave washes across the mat and shuffles your hand around.',
+    look: { body: 0x0c3a6b, band: 0x3fe0d0, back: 'cape', backColor: 0x1a8fd8 } },
+  { id: 'frostbite', name: 'Frostbite', belt: 3, dojo: 'snow', trick: 'freeze', title: 'The Ice Queen', color: '#bfeaff',
+    taunt: 'Your cards are about to get very... cold.', rule: "Every round, one random card in your hand freezes and can't be played that round.",
+    look: { body: 0x5a9fd0, band: 0xffffff, head: 'icecrown' } },
+  { id: 'mirror', name: 'Mirror', belt: 4, dojo: 'classic', trick: 'mirror', title: 'The Copycat', color: '#d9e2ec',
+    taunt: 'Anything you can do, I can do too.', rule: 'Half the time, Mirror copies the last card you played. Stay unpredictable!',
+    look: { body: 0xc8d2de, band: 0x6d7480, metal: true, head: 'visor' } },
+  { id: 'storm', name: 'Storm', belt: 5, dojo: 'water', trick: 'storm', title: 'Bringer of Thunder', color: '#ffe14a',
+    taunt: 'Feel the lightning!', rule: 'Before each round a meter swings. Hit Space (or tap) at the right moment. Perfect: your next card +2. Miss: −2.',
+    look: { body: 0x3a4250, band: 0xffe14a, head: 'cloud' } },
+  { id: 'phantom', name: 'Phantom', belt: 6, dojo: 'snow', trick: 'phantom', title: 'The Vanishing Blade', color: '#7ff0e0',
+    taunt: "Now you see me... now you don't.", rule: 'Every 4 rounds Phantom tries to swap one of your won cards with theirs. Press the arrow shown on screen in time to dodge!',
+    look: { body: 0xd8dce8, band: 0x16a3a3, ghost: true, back: 'katana' } },
+  { id: 'grandmaster', name: 'Grandmaster', belt: 7, dojo: 'fire', trick: 'all', title: 'Keeper of the Black Belt', color: '#ffd76a',
+    taunt: 'I have mastered every trick. Have you?', rule: "Uses a different boss's trick every round: shadow, lava, tide, freeze, mirror, storm or phantom.",
+    look: { body: 0x111111, band: 0xffc93a, head: 'helmet', back: 'cape', backColor: 0xb3121f } },
+];
+const SENSEI = { id: 'sensei', name: 'Sensei', dojo: 'sensei', trick: 'none', title: 'The Final Master', color: '#e6d4ff',
+  taunt: 'Show me everything you have learned, young one.', rule: 'Sensei reads your every move, blocks your sets and uses power cards perfectly. Beat him to become a Master.',
+  look: { body: 0x55576a, band: 0xf4f4f4, head: 'senseihat', beard: true } };
+const TRICK_NAMES = { shadow: "Shadow's hidden cards", lava: "Blaze's lava", tide: "Tide's wave", freeze: "Frostbite's freeze",
+  mirror: "Mirror's copy", storm: "Storm's meter", phantom: "Phantom's swap" };
+
+// ---------- packs ----------
+const PACKS = {
+  bronze: { name: 'Bronze Pack', size: 3, col: '#d08a4a', w: [55, 28, 12, 4.5, .5], power: .08 },
+  silver: { name: 'Silver Pack', size: 4, col: '#c9d2de', w: [45, 30, 16, 7, 2], power: .1 },
+  gold: { name: 'Gold Pack', size: 5, col: '#ffc93a', w: [38, 30, 19, 10, 3], power: .12 },
+  boss: { name: 'Boss Pack', size: 5, col: '#ff5b4b', w: [30, 30, 24, 12, 4], power: .15, guar: 3 },
+  sensei: { name: 'Sensei Pack', size: 6, col: '#b07bff', w: [20, 28, 28, 16, 8], power: .2, guar: 4 },
+};
+const packForBelt = b => b <= 2 ? 'bronze' : b <= 5 ? 'silver' : 'gold';
+
+// ---------- dojos ----------
+const DOJOS = {
+  classic: { name: 'Classic Dojo', bg: 0x2b1b10, floor: 0xffffff, mat: 0xc9b77a, paper: '#f3ead6', frame: '#4a2e1a', kanji: '忍',
+    hemi: [0xfff2dd, 0x553322, .85], sun: [0xffffff, .8], amb: 'dust', ambCol: 0xffe6b0 },
+  fire: { name: 'Fire Dojo', bg: 0x2a0c05, floor: 0xff8f70, mat: 0x8a2a12, paper: '#ffb27a', frame: '#2a0a04', kanji: '火',
+    hemi: [0xffb080, 0x551a0a, .8], sun: [0xffa060, .95], amb: 'ember', ambCol: 0xff8a2a },
+  water: { name: 'Water Dojo', bg: 0x0b2236, floor: 0x9ac8ff, mat: 0x3f7fb8, paper: '#cfe9ff', frame: '#0d3557', kanji: '水',
+    hemi: [0xcfe8ff, 0x1a3a55, .85], sun: [0xbfe0ff, .8], amb: 'bubble', ambCol: 0xbfe8ff },
+  snow: { name: 'Snow Dojo', bg: 0x203040, floor: 0xdde8f5, mat: 0xe8f2fb, paper: '#f4faff', frame: '#5b7c99', kanji: '雪',
+    hemi: [0xffffff, 0x6a88a8, .95], sun: [0xffffff, .75], amb: 'snow', ambCol: 0xffffff },
+  sensei: { name: "Sensei's Temple", bg: 0x1d1030, floor: 0xd9b8a0, mat: 0x7a2a3a, paper: '#fff0c8', frame: '#5a1020', kanji: '師',
+    hemi: [0xffe2b0, 0x3a1840, .85], sun: [0xffd58a, .95], amb: 'petal', ambCol: 0xffb7d5 },
+};
+const DOJO_LIST = ['classic', 'fire', 'water', 'snow'];
+
+// ---------- save ----------
+const SAVE_KEY = 'ninjaPenguinSave';
+function starterDeck() {
+  const cards = [];
+  for (const [el, c] of [['fire', 4], ['water', 4], ['snow', 3]]) {
+    for (let i = 0; i < c; i++) cards.push(genCard({ el, r: 0 }));
+    for (let i = 0; i < 2; i++) cards.push(genCard({ el, r: 1 }));
+    cards.push(genCard({ el, r: 2 }));
+  }
+  return cards;
+}
+function freshSave() {
+  const s = { v: 1, belt: 0, beltWins: 0, coll: {}, deck: [], packs: [], cust: { band: 'red', head: null, back: 'scarf' },
+    master: false, bosses: [], muted: false,
+    stats: { wins: 0, losses: 0, draws: 0, streak: 0, best: 0, played: { fire: 0, snow: 0, water: 0 },
+      dojo: { classic: 0, fire: 0, water: 0, snow: 0, sensei: 0 }, packs: 0 } };
+  for (const c of starterDeck()) { s.coll[c.id] = (s.coll[c.id] || 0) + 1; s.deck.push(c.id); }
+  return s;
+}
+let S;
+let welcomeBack = 0;
+try { S = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) {}
+if (!S || S.v !== 1) {
+  S = freshSave();
+  // carry over belts from the older version of the game, plus a pack for every belt already earned
+  let old = 0;
+  try { old = parseInt(localStorage.getItem('ninjaPenguinWins'), 10) || 0; } catch (e) {}
+  if (old > 0) {
+    S.belt = Math.min(8, Math.floor(old / 3));
+    S.beltWins = S.belt < 8 ? old % 3 : 0;
+    S.stats.wins = old;
+    for (let i = 0; i < S.belt; i++) S.packs.push('silver');
+    welcomeBack = S.belt;
+  }
+}
+const fresh = freshSave();
+S.stats = Object.assign(fresh.stats, S.stats || {});
+for (const k of ['played', 'dojo']) S.stats[k] = Object.assign(fresh.stats[k], S.stats[k] || {});
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+save();
+
+const unlocked = x => x.sensei ? S.master : x.belt <= S.belt;
+const lockText = x => x.sensei ? 'Beat Sensei' : `${BELTS[x.belt][0]} Belt`;
+const chip = b => `<span class="belt${b === 8 ? ' black' : ''}" style="background:${hex(BELTS[b][1])};color:${b <= 2 ? '#2b1b10' : '#fff'}">${BELTS[b][0]} Belt</span>`;
+const testReady = () => S.belt < 8 && S.beltWins >= 3;
+const progressText = () => S.belt >= 8 ? (S.master ? 'Master!' : 'Top rank! Challenge Sensei') :
+  testReady() ? `Belt Test ready: beat ${BOSSES[S.belt].name}!` : `${S.beltWins}/3 wins to the Belt Test`;
+function deckProblem(ids = S.deck) {
+  if (ids.length !== DECK_SIZE) return `Your deck has ${ids.length}/${DECK_SIZE} cards.`;
+  const cnt = {}, el = { fire: 0, snow: 0, water: 0 };
+  for (const id of ids) { cnt[id] = (cnt[id] || 0) + 1; el[id.split('.')[0]]++; }
+  for (const id in cnt) if (cnt[id] > (S.coll[id] || 0)) return 'Your deck uses cards you do not own.';
+  for (const e of ELEMENTS) if (el[e] > MAX_EL) return `Max ${MAX_EL} ${EMOJI[e]} cards in a deck.`;
+  return '';
+}

@@ -1,0 +1,465 @@
+
+// ---------- HUD ----------
+function showMsg(text, color, sub) {
+  msgEl.innerHTML = `<span style="color:${color}">${text}</span>${sub ? `<small>${sub}</small>` : ''}`;
+  msgEl.classList.add('show');
+}
+function renderTiles(id, coll) {
+  const hid = coll.filter(k => k.hidden);
+  document.querySelector(`#${id} .tiles`).innerHTML = ELEMENTS.map(e => {
+    const cs = coll.filter(k => k.el === e && !k.hidden).sort((x, y) => x.r - y.r);
+    const tiles = cs.length ? cs.map(k => `<span class="tile" style="background:${RARITY[k.r].hex}">${EMOJI[e]}</span>`).join('')
+      : `<span class="tile empty">${EMOJI[e]}</span>`;
+    return `<div class="grp">${tiles}</div>`;
+  }).join('') + (hid.length ? `<div class="grp">${hid.map(() => '<span class="tile hid">?</span>').join('')}</div>` : '');
+}
+const BOSS_SHORT = { shadow: '🌑 Hidden cards', lava: '🔥 Lava every 3 rounds', tide: '🌊 Wave every 2 rounds', freeze: '❄️ Freezes a card',
+  mirror: '🪞 Copies you', storm: '⚡ Storm meter', phantom: '👻 Swap every 4 rounds', none: '🧙 Final master' };
+function updateHUD() {
+  renderTiles('pPanel', playerColl);
+  renderTiles('oPanel', oppColl);
+  document.querySelector('#pPanel .name').innerHTML = `You ${chip(S.belt)}`;
+  document.querySelector('#pPanel .sub').textContent = matchKind === 'normal' ? progressText() : boss === SENSEI ? 'Final challenge' : 'Belt Test';
+  document.querySelector('#oPanel .name').innerHTML = `${opp.name} ${chip(opp.belt)}`;
+  const bossTxt = boss ? ' · ' + (boss.trick === 'all' ? (trick ? `🎲 ${TRICK_NAMES[trick]}` : '🎲 Every trick') : BOSS_SHORT[boss.trick]) : '';
+  document.querySelector('#oPanel .sub').innerHTML = `Streak<span class="dots">${[0, 1, 2].map(i => `<span class="${i < oppStreak ? 'on' : ''}"></span>`).join('')}</span>` +
+    (opp.hasFlip ? ` · 🔄 ${opp.flipUsed ? 'used' : 'ready'}` : '') + bossTxt;
+  document.getElementById('sp').textContent = playerColl.length;
+  document.getElementById('so').textContent = oppColl.length;
+  updateTime();
+  if (Math.abs(hudEl.getBoundingClientRect().bottom + 6 - lastHud) > 1) layout();
+}
+const timeEl = document.getElementById('time');
+function updateTime() {
+  const t = Math.ceil(timeLeft);
+  timeEl.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  timeEl.classList.toggle('low', t <= 10);
+}
+const flipEl = document.getElementById('flip'), ruleEl = document.getElementById('rule');
+function updateFlipUI() {
+  flipEl.classList.toggle('armed', flipArmed);
+  flipEl.classList.toggle('used', flipUsed);
+  document.getElementById('flipState').textContent = flipUsed ? 'Used' : flipArmed ? 'ON for this round' : 'Tap or ↓ to use';
+  ruleEl.classList.toggle('flipped', flipArmed);
+  const base = flipArmed ? 'FLIPPED: ❄️ beats 🔥 · 💧 beats ❄️ · 🔥 beats 💧' : '🔥 beats ❄️ · ❄️ beats 💧 · 💧 beats 🔥';
+  const f = [], short = innerWidth < 600, sg = n => (n > 0 ? '+' : '−') + Math.abs(n);
+  if (eff.low) f.push(short ? '🔻 Low wins' : '🔻 Lower number wins');
+  if (eff.pMod) f.push(short ? `You ${sg(eff.pMod)}` : `Your card ${sg(eff.pMod)}`);
+  if (eff.oMod) f.push(short ? `Opp ${sg(eff.oMod)}` : `${opp.name} ${sg(eff.oMod)}`);
+  if (eff.blockP) f.push(short ? `🚫 You: ${EMOJI[eff.blockP]}` : `🚫 You can't play ${EMOJI[eff.blockP]}`);
+  if (eff.blockO) f.push(short ? `🚫 Opp: ${EMOJI[eff.blockO]}` : `🚫 ${opp.name} can't play ${EMOJI[eff.blockO]}`);
+  if (eff.change) f.push(short ? `${EMOJI[eff.change[0]]}→${EMOJI[eff.change[1]]}` : `🔀 ${EMOJI[eff.change[0]]} counts as ${EMOJI[eff.change[1]]}`);
+  ruleEl.innerHTML = `<div class="base">${base}</div>${f.length ? `<div class="fx">⚡ ${f.join(' · ')}</div>` : ''}`;
+}
+function flash(v = .85) {
+  const f = document.getElementById('flash');
+  f.style.opacity = v; f.classList.add('on');
+  requestAnimationFrame(() => requestAnimationFrame(() => { f.classList.remove('on'); f.style.opacity = ''; }));
+}
+
+// ---------- screens ----------
+const SCREENS = ['menuOv', 'rulesOv', 'introOv', 'endOv', 'pauseOv', 'packOv', 'cardsOv', 'custOv', 'statsOv'];
+const $ = id => document.getElementById(id);
+function hideScreens() { SCREENS.forEach(id => $(id).classList.add('hide')); playerPeng.showcase = false; }
+function showScreen(id) { hideScreens(); $(id).classList.remove('hide'); }
+const openScreen = () => SCREENS.find(id => !$(id).classList.contains('hide'));
+const muteLabel = () => S.muted ? '🔇 Sound: Off' : '🔊 Sound: On';
+
+function goMenu() {
+  state = 'menu'; paused = false; sched = []; camAnim = null;
+  camera.position.copy(CAM_POS); camLook.copy(CAM_LOOK); camera.lookAt(camLook);
+  [...allCards].forEach(removeCard); hand = []; oppHand = [];
+  hideEv(); lava.visible = false;
+  hudEl.style.visibility = bottomEl.style.visibility = 'hidden';
+  msgEl.classList.remove('show');
+  $('beltOv').classList.add('hide');
+  boss = null; matchKind = 'normal';
+  opp = nextOpp; applyOpp();
+  for (const p of [playerPeng, oppPeng]) { p.down = 0; p.fly = 0; p.offX = 0; p.kb = 0; }
+  setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
+  setDojo('classic'); SND.setTheme('classic'); SND.setDuck(.8);
+  renderMenu(); showScreen('menuOv');
+}
+function renderMenu() {
+  const prob = deckProblem();
+  $('menuBox').innerHTML = `<h1>🐧 Ninja Penguin Card Battle</h1>
+    ${S.master ? '<div class="master">🏆 MASTER 🏆</div>' : ''}
+    ${welcomeBack ? `<p style="color:#7dff8a;font-weight:700">Welcome back! Here are ${welcomeBack} free card packs for the belts you already earned.</p>` : ''}
+    <p>Your belt: ${chip(S.belt)} · ${progressText()}</p>
+    <p>Next opponent: <b>${nextOpp.name}</b> ${chip(nextOpp.belt)}</p>
+    ${prob ? `<p class="warn">⚠️ ${prob} Fix it in the Deck Builder.</p>` : ''}
+    <button class="btn big" data-a="play">▶ Play Match</button>
+    ${testReady() ? `<button class="btn big boss" data-a="test">🥋 Belt Test: vs ${BOSSES[S.belt].name}</button>` : ''}
+    ${S.belt >= 8 ? `<button class="btn big sensei" data-a="sensei">🧙 ${S.master ? 'Rematch' : 'Challenge'} Sensei</button>` : ''}
+    <div class="mgrid">
+      <button class="btn" data-a="packs" ${S.packs.length ? '' : 'disabled'}>📦 Packs${S.packs.length ? `<span class="badge">${S.packs.length}</span>` : ''}</button>
+      <button class="btn" data-a="cards">🃏 My Cards</button>
+      <button class="btn" data-a="deck">🛠️ Deck Builder</button>
+      <button class="btn" data-a="custom">🎨 Customize</button>
+      <button class="btn" data-a="stats">📊 Stats</button>
+      <button class="btn" data-a="rules">📜 How to Play</button>
+    </div>
+    <div class="row"><button class="btn" data-a="mute">${muteLabel()}</button></div>
+    <p class="hint">Press ↑ or Enter to play</p>`;
+}
+function showIntro(B) {
+  const sub = B === SENSEI ? 'Final Challenge' : `Belt Test · ${BELTS[B.belt][0]} → ${BELTS[B.belt + 1][0]} Belt`;
+  $('introBox').innerHTML = `<div class="btitle">${sub}</div>
+    <p class="bname" style="color:${B.color}">${B.name}</p><div class="btitle">${B.title}</div>
+    <p class="taunt">“${B.taunt}”</p>
+    <p class="trule"><b>Special rule:</b> ${B.rule}</p>
+    <p>Arena: <b>${DOJOS[B.dojo].name}</b></p>
+    <button class="btn big boss" data-a="fight">⚔️ Fight! (↑)</button>
+    <div class="row"><button class="btn" data-a="menu">Back</button></div>`;
+  showScreen('introOv');
+  oppPeng.cheer = 2;
+  SND.play('rumble');
+}
+function renderEnd(outcome, reason, pack) {
+  const title = outcome === 'win' ? (matchKind === 'normal' ? 'You Win! 🏆' : `You beat ${boss.name}! 🏆`) : outcome === 'lose' ? 'You Lose' : "It's a Draw";
+  const n = S.packs.length;
+  $('endBox').innerHTML = `<h1>${title}</h1><p>${reason}</p>
+    <p>Cards won: You ${playerColl.length} – ${oppColl.length} ${opp.name}</p>
+    <p>Your belt: ${chip(S.belt)} · ${progressText()}</p>
+    ${pack ? `<p>📦 You earned a <b style="color:${PACKS[pack].col}">${PACKS[pack].name}</b>!</p>` : ''}
+    ${n ? `<button class="btn big" data-a="packs">📦 Open Pack${n > 1 ? `s (${n})` : ''}</button>` : ''}
+    ${testReady() ? `<button class="btn big boss" data-a="test">🥋 Take the Belt Test: vs ${BOSSES[S.belt].name}</button>` : ''}
+    ${S.belt >= 8 && !S.master ? `<button class="btn big sensei" data-a="sensei">🧙 Challenge Sensei</button>` : ''}
+    <div class="row"><button class="btn" data-a="play">▶ Play Again (↑)</button><button class="btn" data-a="menu">🏠 Main Menu</button></div>
+    <p>Next opponent: <b>${nextOpp.name}</b> ${chip(nextOpp.belt)}</p>`;
+  showScreen('endOv');
+}
+function togglePause() {
+  if (!['pick', 'reveal', 'event'].includes(state)) return;
+  paused = !paused;
+  SND.setDuck(paused ? .3 : 1);
+  if (paused) {
+    $('pauseBox').innerHTML = `<h1>⏸ Paused</h1>
+      <button class="btn big" data-a="resume">▶ Resume (Esc)</button>
+      <div class="row"><button class="btn" data-a="mute">${muteLabel()}</button><button class="btn" data-a="rules">📜 How to Play</button></div>
+      <div class="row"><button class="btn" data-a="quit">🏳️ Quit Match</button></div>
+      <p class="hint">Quitting counts as a loss.</p>`;
+    $('pauseOv').classList.remove('hide');
+  } else { $('pauseOv').classList.add('hide'); $('rulesOv').classList.add('hide'); }
+}
+
+// ---------- packs ----------
+let packTimers = [], packState = null;
+function openPacks() {
+  if (!S.packs.length) return goMenu();
+  if (welcomeBack) welcomeBack = 0;
+  const kind = S.packs.shift(), P = PACKS[kind] || PACKS.bronze;
+  const cards = [];
+  for (let i = 0; i < P.size; i++) cards.push(genCard({ w: P.w, power: P.power, minR: P.guar && i === P.size - 1 ? P.guar : 0 }));
+  cards.sort((a, b) => a.r - b.r || !!a.p - !!b.p);
+  const isNew = cards.map(c => !S.coll[c.id]);
+  cards.forEach(c => S.coll[c.id] = (S.coll[c.id] || 0) + 1);
+  S.stats.packs++; save();
+  if (!backUrl) backUrl = backCanvas.toDataURL('image/png');
+  $('packBox').innerHTML = `<h2 style="color:${P.col}">📦 ${P.name}</h2><p>${P.size} cards${P.guar ? ` · guaranteed ${RARITY[P.guar].name} or better` : ''}</p>
+    <div class="packrow">${cards.map((c, i) => `<div class="pc" style="--c:${RARITY[c.r].hex}"><div class="in"><div class="b"><img src="${backUrl}" alt=""></div>
+      <div class="f"><img src="${cardImg(c)}" alt=""></div></div>${isNew[i] ? '<span class="new">NEW</span>' : ''}
+      <div class="rn" style="color:${c.p ? '#7ffcff' : RARITY[c.r].hex}">${RARITY[c.r].name}${c.p ? ' ⚡' : ''}</div></div>`).join('')}</div>
+    <p class="hint" id="packHint">Tap to reveal faster</p><div class="row" id="packBtns"></div>`;
+  showScreen('packOv');
+  SND.play('pack');
+  const els = [...$('packBox').querySelectorAll('.pc')];
+  packState = { els, cards, done: false };
+  packTimers.forEach(clearTimeout); packTimers = [];
+  let t = 700;
+  els.forEach((el, i) => {
+    const c = cards[i], charge = c.r >= 2 || c.p ? 450 + 380 * c.r : 0;
+    if (charge) { packTimers.push(setTimeout(() => { el.classList.add('charge'); SND.play('riser', charge / 1000, c.r); }, t)); t += charge; }
+    packTimers.push(setTimeout(() => flipPc(el, c), t));
+    t += 480;
+  });
+  packTimers.push(setTimeout(packDone, t + 150));
+}
+function flipPc(el, c) {
+  if (el.classList.contains('flip')) return;
+  el.classList.remove('charge'); el.classList.add('flip');
+  if (c.r >= 1 || c.p) el.classList.add('glow');
+  SND.play('swoosh'); SND.play('reveal', c.r);
+  if (c.r === 4) flash(.7);
+}
+function packDone() {
+  if (!packState || packState.done) return;
+  packState.done = true;
+  packTimers.forEach(clearTimeout); packTimers = [];
+  packState.els.forEach((el, i) => flipPc(el, packState.cards[i]));
+  $('packHint').classList.add('hide');
+  const n = S.packs.length;
+  $('packBtns').innerHTML = (n ? `<button class="btn big" data-a="packs">📦 Open Next Pack (${n})</button>` : '') +
+    `<button class="btn" data-a="deck">🛠️ Deck Builder</button><button class="btn" data-a="menu">Done</button>`;
+}
+$('packOv').addEventListener('click', e => { if (packState && !packState.done && !e.target.closest('[data-a]')) packDone(); });
+
+// ---------- my cards & deck builder ----------
+let cardsMode = 'cards', fEl = 'all', fR = 'all', deckNote = '';
+function openCards(mode, note = '') { cardsMode = mode; deckNote = note; renderCards(); showScreen('cardsOv'); }
+const countIds = ids => ids.reduce((m, id) => (m[id] = (m[id] || 0) + 1, m), {});
+const cardSort = (a, b) => ELEMENTS.indexOf(a.el) - ELEMENTS.indexOf(b.el) || b.r - a.r || b.num - a.num || !!b.p - !!a.p;
+function canAdd(id) {
+  const inDeck = countIds(S.deck), el = id.split('.')[0];
+  return S.deck.length < DECK_SIZE && (inDeck[id] || 0) < (S.coll[id] || 0) && S.deck.filter(d => d.startsWith(el + '.')).length < MAX_EL;
+}
+function renderCards() {
+  const owned = Object.keys(S.coll).filter(id => S.coll[id] > 0).map(cardFromId).sort(cardSort);
+  const total = Object.values(S.coll).reduce((s, v) => s + v, 0);
+  const list = owned.filter(c => (fEl === 'all' || c.el === fEl) && (fR === 'all' || (fR === 'p' ? !!c.p : c.r === +fR)));
+  const inDeck = countIds(S.deck), deck = cardsMode === 'deck';
+  const fb = (a, v, label, cur) => `<button class="btn ${cur === v ? 'sel' : ''}" data-a="${a}" data-v="${v}">${label}</button>`;
+  const elc = ELEMENTS.map(e => `${EMOJI[e]} ${S.deck.filter(d => d.startsWith(e + '.')).length}`).join(' · ');
+  const prob = deckProblem();
+  $('cardsBox').innerHTML = `<h2>${deck ? '🛠️ Deck Builder' : '🃏 My Cards'}</h2>
+    <p>You own <b>${total}</b> cards (${owned.length} different).${deck ? '' : ' Win matches to earn card packs.'}</p>
+    ${deck ? `<div class="deckbar"><b>Deck ${S.deck.length}/${DECK_SIZE}</b><span>${elc}</span>
+      <button class="btn" data-a="autodeck">✨ Auto-build</button><button class="btn" data-a="cleardeck">🗑️ Clear</button></div>
+      <p class="${prob ? 'warn' : ''}" style="${prob ? '' : 'color:#7dff8a;font-weight:700'}">${prob || '✅ Your deck is ready!'}</p>
+      ${deckNote && prob ? `<p class="warn">${deckNote}</p>` : ''}
+      <p class="hint">Tap a card in your deck to remove it. Tap a card below to add it. Max ${MAX_EL} of one element. You need 3 colors of one element for a set!</p>
+      <div class="cgrid dgrid">${S.deck.length ? S.deck.slice().sort((a, b) => cardSort(cardFromId(a), cardFromId(b))).map(id =>
+        `<div class="ci" data-a="rm" data-v="${id}" title="${cardName(cardFromId(id))}"><img src="${cardImg(cardFromId(id))}" alt=""></div>`).join('') : '<div class="empty">Your deck is empty.</div>'}</div>
+      <h3>Your collection</h3>` : ''}
+    <div class="filters">${fb('fel', 'all', 'All', fEl)}${ELEMENTS.map(e => fb('fel', e, EMOJI[e], fEl)).join('')}</div>
+    <div class="filters">${fb('frar', 'all', 'All', fR)}${RARITY.map((R, i) => fb('frar', String(i), `<span class="rar" style="background:${R.hex}">${R.name}</span>`, fR)).join('')}${fb('frar', 'p', '⚡ Power', fR)}</div>
+    <div class="cgrid">${list.length ? list.map(c => {
+      const id = c.id, have = S.coll[id], used = inDeck[id] || 0;
+      return `<div class="ci ${deck && !canAdd(id) ? 'out' : ''}" ${deck ? `data-a="add" data-v="${id}"` : ''} title="${cardName(c)}">
+        <img src="${cardImg(c)}" alt="${cardName(c)}"><span class="cnt">×${have}</span>${used ? `<span class="ind">${used} in deck</span>` : ''}</div>`;
+    }).join('') : '<div class="empty">No cards match these filters.</div>'}</div>
+    <div class="row"><button class="btn big" data-a="menu">Done</button></div>`;
+}
+function autoDeck() {
+  const pool = [];
+  for (const id in S.coll) for (let i = 0; i < S.coll[id]; i++) pool.push(cardFromId(id));
+  const ranked = {};
+  for (const el of ELEMENTS) {
+    const mine = pool.filter(c => c.el === el).sort((a, b) => b.num - a.num || !!b.p - !!a.p);
+    const first = [], seen = new Set();
+    for (const c of mine) if (!seen.has(c.r)) { seen.add(c.r); first.push(c); } // one of each color first, for sets
+    ranked[el] = [...first, ...mine.filter(c => !first.includes(c))];
+  }
+  const deck = [];
+  let added = true;
+  while (deck.length < DECK_SIZE && added) {
+    added = false;
+    for (const el of ELEMENTS) {
+      if (deck.length >= DECK_SIZE) break;
+      if (deck.filter(c => c.el === el).length >= MAX_EL || !ranked[el].length) continue;
+      deck.push(ranked[el].shift()); added = true;
+    }
+  }
+  S.deck = deck.map(c => c.id);
+  save();
+}
+
+// ---------- customize ----------
+function openCustom() {
+  showScreen('custOv');
+  renderCustom();
+  playerPeng.showcase = true;
+}
+function renderCustom() {
+  const sw = BAND_COLORS.map(b => {
+    const ok = unlocked(b);
+    return `<div style="text-align:center"><button class="swc ${S.cust.band === b.id ? 'sel' : ''} ${ok ? '' : 'locked'}" style="background:${hex(b.c)}"
+      ${ok ? `data-a="band" data-v="${b.id}"` : 'disabled'} title="${b.name}${ok ? '' : ' · unlocks at ' + lockText(b)}">${ok ? '' : '<span class="lk">🔒</span>'}</button>
+      <div class="lkt">${ok ? b.name : lockText(b)}</div></div>`;
+  }).join('');
+  const items = slot => `<button class="it ${!S.cust[slot] ? 'sel' : ''}" data-a="item" data-v="none-${slot}"><span class="ic">🚫</span>None</button>` +
+    ITEMS.filter(i => i.slot === slot).map(i => {
+      const ok = unlocked(i);
+      return `<button class="it ${S.cust[slot] === i.id ? 'sel' : ''} ${ok ? '' : 'locked'}" ${ok ? `data-a="item" data-v="${i.id}"` : 'disabled'}>
+        <span class="ic">${i.ico}</span>${i.name}${ok ? '' : `<span class="lk">🔒</span><span class="lkt">${lockText(i)}</span>`}</button>`;
+    }).join('');
+  $('custBox').innerHTML = `<h2>🎨 Customize</h2>
+    <h3>Headband color</h3><div class="sw">${sw}</div>
+    <h3>Hat or face item</h3><div class="sw">${items('head')}</div>
+    <h3>Back item</h3><div class="sw">${items('back')}</div>
+    <p class="hint">🔒 Locked items show which belt unlocks them. Earn belts to unlock more!</p>
+    <button class="btn big" data-a="menu">Done</button>`;
+}
+
+// ---------- stats ----------
+function openStats() {
+  const st = S.stats, total = st.wins + st.losses + st.draws;
+  const rate = total ? Math.round(st.wins / total * 100) : 0;
+  const pl = st.played, favEl = ELEMENTS.reduce((a, b) => pl[b] > pl[a] ? b : a);
+  const fav = pl[favEl] ? `${EMOJI[favEl]} ${favEl[0].toUpperCase() + favEl.slice(1)} <small style="display:inline">(${pl[favEl]} played)</small>` : '—';
+  const owned = Object.keys(S.coll).filter(id => S.coll[id] > 0).map(cardFromId)
+    .sort((a, b) => b.r - a.r || !!b.p - !!a.p || b.num - a.num);
+  const rare = owned[0];
+  const dj = ['classic', 'fire', 'water', 'snow', 'sensei'].map(d => `${DOJOS[d].name}: <b>${st.dojo[d] || 0}</b>`).join(' · ');
+  const bl = [...BOSSES, SENSEI].map(B => `<span class="${S.bosses.includes(B.id) ? 'on' : ''}">${S.bosses.includes(B.id) ? '✅' : '🔒'} ${B.name}</span>`).join('');
+  $('statsBox').innerHTML = `<h2>📊 Stats</h2>
+    <div class="stats">
+      <div class="stat"><small>Wins</small><b>${st.wins}</b></div>
+      <div class="stat"><small>Losses</small><b>${st.losses}</b>${st.draws ? ` <small style="display:inline">· ${st.draws} draws</small>` : ''}</div>
+      <div class="stat"><small>Win rate</small><b>${rate}%</b></div>
+      <div class="stat"><small>Best win streak</small><b>${st.best}</b> <small style="display:inline">(now ${st.streak})</small></div>
+      <div class="stat"><small>Favorite element</small><b>${fav}</b></div>
+      <div class="stat"><small>Packs opened</small><b>${st.packs}</b></div>
+      <div class="stat full" style="display:flex;gap:10px;align-items:center">${rare ? `<img src="${cardImg(rare)}" style="width:64px;border-radius:6px" alt="">` : ''}
+        <div><small>Rarest card owned</small><b style="color:${rare ? RARITY[rare.r].hex : '#fff'}">${rare ? cardName(rare) : '—'}</b><br><small style="display:inline">${rare ? MOVES[rare.el][rare.m][0] : ''}</small></div></div>
+      <div class="stat full"><small>Matches played in each dojo</small>${dj}</div>
+      <div class="stat full"><small>Bosses beaten: ${S.bosses.length}/${BOSSES.length + 1}</small><div class="bosslist">${bl}</div></div>
+    </div>
+    <div class="row"><button class="btn big" data-a="menu">Done</button></div>`;
+  showScreen('statsOv');
+}
+
+// ---------- actions ----------
+function action(a, v) {
+  if (a === 'play') return startMatch('normal');
+  if (a === 'test') return testReady() && startMatch('boss', BOSSES[S.belt]);
+  if (a === 'sensei') return S.belt >= 8 && startMatch('sensei', SENSEI);
+  if (a === 'fight') return state === 'intro' && begin();
+  if (a === 'menu') {
+    if (paused) { $('rulesOv').classList.add('hide'); return; } // "Back" from how-to-play inside the pause menu
+    return goMenu();
+  }
+  if (a === 'packs') return openPacks();
+  if (a === 'cards') return openCards('cards');
+  if (a === 'deck') return openCards('deck');
+  if (a === 'custom') return openCustom();
+  if (a === 'stats') return openStats();
+  if (a === 'rules') return paused ? $('rulesOv').classList.remove('hide') : showScreen('rulesOv');
+  if (a === 'mute') { SND.setMuted(!S.muted); document.querySelectorAll('[data-a="mute"]').forEach(b => b.textContent = muteLabel()); return; }
+  if (a === 'resume') return togglePause();
+  if (a === 'quit') { paused = false; SND.setDuck(1); $('pauseOv').classList.add('hide'); return end('lose', 'You quit the match.'); }
+  if (a === 'fel') { fEl = v; return renderCards(); }
+  if (a === 'frar') { fR = v; return renderCards(); }
+  if (a === 'add') { if (canAdd(v)) { S.deck.push(v); save(); } else SND.play('buzz'); return renderCards(); }
+  if (a === 'rm') { const i = S.deck.indexOf(v); if (i >= 0) { S.deck.splice(i, 1); save(); } return renderCards(); }
+  if (a === 'autodeck') { autoDeck(); return renderCards(); }
+  if (a === 'cleardeck') { S.deck = []; save(); return renderCards(); }
+  if (a === 'band') { S.cust.band = v; save(); setLook(playerPeng, playerLook()); return renderCustom(); }
+  if (a === 'item') {
+    if (v.startsWith('none-')) S.cust[v.slice(5)] = null;
+    else { const it = ITEMS.find(i => i.id === v); if (it && unlocked(it)) S.cust[it.slot] = it.id; }
+    save(); setLook(playerPeng, playerLook()); playerPeng.cheer = .6; return renderCustom();
+  }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]');
+  if (!b || b.disabled) return;
+  SND.init();
+  if (!['add', 'rm'].includes(b.dataset.a)) SND.play('click');
+  else SND.play('swoosh', .15);
+  action(b.dataset.a, b.dataset.v);
+});
+
+// ---------- input ----------
+const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+function handIndexAt(e) {
+  pointer.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(pointer, uiCam);
+  const hit = raycaster.intersectObjects(hand.map(o => o.front))[0];
+  return hit ? hand.findIndex(o => o.front === hit.object) : -1;
+}
+addEventListener('pointerdown', () => SND.init(), true);
+renderer.domElement.addEventListener('pointermove', e => {
+  if (state !== 'pick' || paused || e.pointerType !== 'mouse') return;
+  const i = handIndexAt(e);
+  if (i >= 0 && i !== selIdx) { selIdx = i; layoutHand(); }
+});
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (state !== 'pick' || paused) return;
+  const i = handIndexAt(e);
+  if (i >= 0) { selIdx = i; play(i); }
+});
+evOv.addEventListener('pointerdown', e => { if (ev && ev.tap && !paused && !e.target.closest('[data-k]')) { e.preventDefault(); ev.tap(); } });
+flipEl.addEventListener('pointerdown', e => { e.stopPropagation(); if (!paused) toggleFlip(); });
+$('pauseBtn').addEventListener('pointerdown', e => { e.stopPropagation(); togglePause(); });
+addEventListener('keydown', e => {
+  SND.init();
+  const k = e.key;
+  if (k === 'Escape' || k === 'p' || k === 'P') {
+    if (['pick', 'reveal', 'event'].includes(state)) togglePause();
+    else if (state === 'menu' && openScreen() && openScreen() !== 'menuOv') goMenu();
+    return;
+  }
+  if (paused) return;
+  if (ev && ev.key) {
+    if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(k)) { e.preventDefault(); if (!e.repeat) ev.key(k); }
+    return;
+  }
+  const go = k === 'ArrowUp' || k === 'Enter';
+  if (state === 'menu') { if (go && openScreen() === 'menuOv') { e.preventDefault(); action('play'); } return; }
+  if (state === 'intro') { if (go) { e.preventDefault(); begin(); } return; }
+  if (state === 'over') { if (go && now >= restartAt && openScreen() === 'endOv') { e.preventDefault(); action('play'); } return; }
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) return;
+  e.preventDefault();
+  if (state !== 'pick') return;
+  if (k === 'ArrowLeft') selIdx = (selIdx - 1 + hand.length) % hand.length;
+  else if (k === 'ArrowRight') selIdx = (selIdx + 1) % hand.length;
+  else if (k === 'ArrowUp') return play(selIdx);
+  else if (k === 'ArrowDown') return toggleFlip();
+  layoutHand();
+});
+addEventListener('resize', resize);
+document.addEventListener('visibilitychange', () => { if (document.hidden && ['pick', 'reveal', 'event'].includes(state) && !paused) togglePause(); });
+
+// ---------- loop ----------
+const clock = new THREE.Clock();
+function tick() {
+  requestAnimationFrame(tick);
+  const realDt = clock.getDelta(), dt = Math.min(realDt, .05);
+  perfMonitor(realDt);
+  if (!paused) {
+    now += dt;
+    const due = sched.filter(s => s.t <= now).sort((a, b) => a.t - b.t);
+    sched = sched.filter(s => s.t > now);
+    due.forEach(s => s.fn());
+
+    if (state === 'pick' || state === 'reveal') {
+      timeLeft = Math.max(0, timeLeft - dt);
+      updateTime();
+      if (timeLeft <= 0 && state === 'pick') checkEnd();
+    }
+    if (ev && ev.update) ev.update(dt);
+    // Phantom keeps teleporting around the dojo
+    if (boss && boss.id === 'phantom' && state === 'pick') {
+      phantomT -= dt;
+      if (phantomT <= 0) {
+        phantomT = rnd(2.5, 4.5);
+        smoke(oppPeng.baseX + oppPeng.offX); oppPeng.offX = rnd(-1, .3); smoke(oppPeng.baseX + oppPeng.offX);
+        SND.play('swoosh', .12);
+      }
+    }
+    for (let i = fx.length - 1; i >= 0; i--) if (!fx[i].update(dt)) fx.splice(i, 1);
+    updateParticles(dt, now);
+
+    const k = 1 - Math.exp(-dt * 12);
+    for (const o of allCards) {
+      o.grp.position.lerp(o.pos, k);
+      o.grp.rotation.y += (o.rotY - o.grp.rotation.y) * k;
+      o.grp.rotation.z += (o.rotZ - o.grp.rotation.z) * k;
+      if (o.shake > 0) { o.shake -= dt; o.grp.rotation.z = Math.sin(now * 70) * .09; }
+      o.grp.scale.setScalar(o.grp.scale.x + (o.scale - o.grp.scale.x) * k);
+      o.curOp += (o.opacity - o.curOp) * k;
+      o.mats.forEach(m => m.opacity = o.curOp);
+      // selection glow is yellow; face-up rare and power cards pulse in their color
+      const R = RARITY[o.card.r], base = o.card.p ? Math.max(.55, R.glow) : R.glow;
+      const target = o.lit ? .95 : o.faceUp ? base * (.7 + .3 * Math.sin(now * 3 + o.phase)) : 0;
+      o.gm.color.set(o.lit ? '#ffe066' : o.card.p ? '#7ffcff' : R.hex);
+      o.gm.opacity += (target * o.curOp - o.gm.opacity) * k;
+    }
+    animPenguin(playerPeng, dt);
+    animPenguin(oppPeng, dt);
+    updateDojo(dt, now);
+    updateCam(dt);
+  }
+  composer.render();
+}
+
+applyQuality();
+resize();
+updateHUD();
+updateFlipUI();
+goMenu();
+tick();
+</script>
+</body>
+</html>
