@@ -313,6 +313,11 @@
     -webkit-text-stroke:2px #120a06;text-shadow:0 5px 0 #120a06,0 0 24px var(--c)}
   #announce small{display:block;font-size:.38em;letter-spacing:.08em;-webkit-text-stroke:1px #120a06}
   #announce.on{animation:ann 1.6s cubic-bezier(.2,1.5,.4,1) both}
+  #impactK{position:fixed;transform:translate(-50%,-50%);font:900 min(22vw,150px)/1 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;color:#fff;--c:#ff7a1a;
+    -webkit-text-stroke:4px #0a0606;text-shadow:0 0 24px var(--c),0 0 60px var(--c),6px 6px 0 #0a0606;pointer-events:none;z-index:18;opacity:0}
+  #impactK.on{animation:impk .8s cubic-bezier(.2,1.6,.4,1) both}
+  @keyframes impk{0%{opacity:0;transform:translate(-50%,-50%) scale(2.4) rotate(-14deg)}14%{opacity:1;transform:translate(-50%,-50%) scale(.92) rotate(-6deg)}
+    70%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-6deg)}100%{opacity:0;transform:translate(-50%,-60%) scale(1.15) rotate(-6deg)}}
   @keyframes ann{0%{transform:scale(.2) rotate(8deg);opacity:0}14%{transform:scale(1.15) rotate(-4deg);opacity:1}24%{transform:scale(1) rotate(-2deg)}80%{opacity:1;transform:scale(1) rotate(-2deg)}100%{opacity:0;transform:scale(1.1) translateY(-20px) rotate(-2deg)}}
   #skipBtn{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(12vh + 10px);z-index:23}
   #score b{display:inline-block;transition:transform .2s}
@@ -382,7 +387,7 @@
 <div id="cine"><div class="bar t"></div><div class="bar b"></div></div>
 <div id="cutin"><div class="band"><img alt=""></div></div>
 <div id="slam"></div>
-<div id="announce"></div>
+<div id="impactK"></div><div id="announce"></div>
 <button class="btn hide" id="skipBtn">Skip ⏭</button>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -774,6 +779,9 @@ const SND = (() => {
     freezeAll() { const t = T(); for (let i = 0; i < 14; i++) tone({ t: t + i * .04, f: mf(90 + (i * 5) % 14), dur: .6, vol: .05, echoAmt: .5 }); noise({ t, dur: 1.2, vol: .15, a: .3, type: 'highpass', f: 4000 }); },
     whoosh() { noise({ dur: .22, vol: .25, a: .05, f: 400, f2: 2400, q: 1.2 }); },
     hover() { tone({ f: 1400, f2: 1700, dur: .03, vol: .035, type: 'sine' }); },
+    voiceFx(h = 1) { const t = T(); tone({ t, f: 70, f2: 34, dur: .8, vol: .35 * h }); noise({ t, dur: .5, vol: .12 * h, a: .02, type: 'lowpass', f: 900, f2: 200, echoAmt: .9 });
+      noise({ t: t + .05, dur: 1.4, vol: .05 * h, a: .3, type: 'bandpass', f: 700, q: .6, echoAmt: .8 }); }, // arena boom and a hall tail
+    crack() { const t = T(); noise({ t, dur: .06, vol: .45, a: .002, type: 'highpass', f: 2500 }); tone({ t, f: 1800, f2: 200, dur: .08, vol: .12, type: 'square', lp: 4000 }); },
   };
   // ----- music: a small step sequencer, one theme per dojo -----
   const M = (t, m, dur, vol, type = 'triangle', extra = {}) => tone({ t, f: mf(m), dur, vol, type, dest: mus, ...extra });
@@ -819,6 +827,48 @@ const SND = (() => {
       if (mel[s]) { M(t, mel[s], d * 3.5, .09, 'sine', { vib: 4, a: .08, echoAmt: .45 }); noise({ t, dur: .25, vol: .03, a: .05, f: mf(mel[s]) * 2, q: 8, dest: mus }); }
     } },
   };
+  const cowbell = (t, semi, vol = .09) => { const k = Math.pow(2, semi / 12); for (const f of [540, 800]) tone({ t, f: f * k, type: 'square', dur: .14, vol, dest: mus, lp: 3200 }); };
+  const kick = (t, v = .6, f = 150) => tone({ t, f, f2: 40, dur: .32, vol: v, dest: mus });
+  const snare = (t, v = .3) => { noise({ t, dur: .14, vol: v, type: 'bandpass', f: 1800, q: .8, dest: mus }); tone({ t, f: 210, f2: 150, dur: .08, vol: v * .5, dest: mus }); };
+  const hat = (t, v = .05, open) => noise({ t, dur: open ? .14 : .03, vol: v, type: 'highpass', f: 7000, dest: mus });
+  Object.assign(THEMES, {
+    phonk: { bpm: 140, len: 64, play(s, t, d) { // drift phonk: cowbell riff, 808 slides, trap hats
+      const b = s % 16, bar = Math.floor(s / 16), riff = [[0, 0], [3, 3], [6, 1], [8, 0], [10, 3], [11, 5], [14, 1]], n = riff.find(r => r[0] === b);
+      if (n) cowbell(t, n[1] + (bar === 3 ? -2 : 0) + (bar === 2 && b > 8 ? 2 : 0));
+      if (b === 0 || b === 6 || b === 10) { kick(t, .7, 120); const root = [33, 33, 36, 31][bar]; tone({ t, f: mf(root), f2: mf(root - (b === 10 ? 5 : 0)), slide: d * 3, type: 'sine', dur: d * 5, vol: .42, dest: mus }); tone({ t, f: mf(root + 12), dur: d * 4, vol: .06, type: 'triangle', dest: mus, lp: 600 }); }
+      if (b === 4 || b === 12) snare(t, .32);
+      if (b % 2 === 0) hat(t, .05); if (b >= 13 && bar % 2) { hat(t + d / 2, .04); hat(t + d / 4, .03); }
+      if (b === 0 && bar === 0) noise({ t, dur: d * 14, vol: .025, a: d * 6, type: 'bandpass', f: 400, f2: 1400, q: 3, dest: mus });
+    } },
+    eurobeat: { bpm: 156, len: 64, play(s, t, d) { // eurobeat: four on the floor, octave bass, bright synth lead
+      const b = s % 16, bar = Math.floor(s / 16), roots = [45, 41, 43, 40], r = roots[bar], ch = [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 55, 59]][bar];
+      if (b % 4 === 0) kick(t, .55, 160); if (b % 4 === 2) hat(t, .07, true); if (b === 4 || b === 12) snare(t, .22);
+      if (b % 2 === 0) M(t, r + (b % 4 === 2 ? 12 : 0), d * 1.6, .1, 'sawtooth', { lp: 900 });
+      const lead = [0, 2, 1, 2, 0, 2, 1, 2, 0, 2, 1, 2, 2, 1, 0, 1], up = bar === 3 && b >= 8 ? 12 : 0;
+      M(t, ch[lead[b]] + 12 + up, d * 1.1, .045, 'square', { lp: 4200, echoAmt: .25 });
+      if (b === 0 || b === 10) ch.forEach(m => M(t, m, d * (b ? 4 : 6), .035, 'sawtooth', { lp: 2600 }));
+    } },
+    lofi: { bpm: 76, len: 64, play(s, t, d) { // lo-fi: dusty swung drums, mellow keys, vinyl crackle
+      const b = s % 16, bar = Math.floor(s / 16), sw = b % 2 ? d * .28 : 0, tt = t + sw;
+      const chords = [[50, 53, 57, 60, 64], [43, 53, 57, 59, 64], [48, 52, 55, 59, 62], [45, 52, 55, 57, 61]];
+      if (b === 0 || b === 7 || b === 10) kick(tt, .35, 110); if (b === 4 || b === 12) noise({ t: tt, dur: .12, vol: .09, type: 'bandpass', f: 1400, q: .7, dest: mus });
+      if (b % 2 === 0) hat(tt, .022);
+      if (b === 0 || b === 11) chords[bar].slice(1).forEach((m, i) => M(tt + i * .012, m, d * (b ? 5 : 9), .045, 'sine', { vib: 2, a: .02 }));
+      if (b === 0 || b === 8) M(tt, chords[bar][0] - 12, d * 6, .14, 'sine', { a: .01 });
+      if (Math.random() < .35) noise({ t, dur: .008, vol: .03 + Math.random() * .04, type: 'highpass', f: 3000, dest: mus });
+      if (b === 0) noise({ t, dur: d * 16, vol: .012, a: .1, type: 'bandpass', f: 5000, q: .4, dest: mus });
+      if (bar % 2 && (b === 6 || b === 14)) M(tt, chords[bar][4] + 12, d * 2, .03, 'triangle', { echoAmt: .6 });
+    } },
+    boss: { bpm: 168, len: 64, play(s, t, d) { // boss: thundering war drums over a low drone
+      const b = s % 16, bar = Math.floor(s / 16);
+      if ([0, 3, 6, 8, 11, 14].includes(b)) { tone({ t, f: 110, f2: 38, dur: .45, vol: .6, dest: mus }); noise({ t, dur: .1, vol: .22, type: 'lowpass', f: 500, dest: mus }); }
+      if (b === 4 || b === 12) { snare(t, .3); tone({ t, f: 260, f2: 160, dur: .14, vol: .25, dest: mus }); }
+      if (bar === 3 && b >= 8) tone({ t, f: 160 + b * 14, f2: 90, dur: .1, vol: .32, dest: mus });
+      if (b % 2) hat(t, .045);
+      if (b === 0) { const r = [38, 38, 41, 37][bar]; M(t, r, d * 16, .09, 'sawtooth', { lp: 380, a: .2 }); M(t, r + 7, d * 16, .05, 'sawtooth', { lp: 420, a: .3 }); }
+      const ost = [62, 65, 63, 62, 60, 62, 63, 65]; if (b % 2 === 0) M(t, ost[(b / 2) % 8] - (bar === 2 ? 2 : 0), d * 1.4, .05, 'square', { lp: 1800 });
+    } },
+  });
   function sequencer() {
     if (!ctx || !theme) return;
     while (nextT < ctx.currentTime + .15) {
@@ -2847,6 +2897,7 @@ function impact(el, p, num = 5, power = 1) {
   else { emit('smoke', at, 14, { colors: [0x3a2a50, 0x1a1028] }); emit('magic', at, 16, { colors: [0xb57bff, 0x6a3fa0] }); }
   emit('glow', at, 2, { colors: [ELHEX[el] || 0xffffff], size: 1.4 * big });
   if (power >= 2) emit('ring', at, 1, { colors: [ELHEX[el] || 0xffffff], size: 1 + power * .3 });
+  if (num >= 9 || power >= 2) { impactKanji(at, el); emit('spark', at, 22, { colors: [0xffffff, 0xfff2a0, ELHEX[el] || 0xffffff], speed: 7 }); SND.play('crack'); }
   if (el === 'fire') { fxLight.position.copy(at); fxLight.intensity = 5; let t = .35; track(dt => { t -= dt; fxLight.intensity = Math.max(0, t / .35 * 5); return t > 0; }); }
 }
 // a flat shockwave ring on the ground
@@ -2954,6 +3005,16 @@ function bigWave(onMid) {
     if (u >= 1) { disposeObj(obj); return false; }
     return true;
   });
+}
+
+// big hits flash a brush kanji where they land
+const IMPACT_K = { fire: ['爆', '焔', '撃'], water: ['激', '流', '破'], snow: ['砕', '凍', '斬'], shadow: ['影', '闇'] };
+function impactKanji(at, el) {
+  const k = document.getElementById('impactK'); if (!k) return;
+  const v = at.clone().project(camera);
+  k.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; k.style.top = ((1 - v.y) / 2 * innerHeight - innerHeight * .08) + 'px';
+  k.textContent = pick(IMPACT_K[el] || IMPACT_K.fire); k.style.setProperty('--c', '#' + new THREE.Color(ELHEX[el] || 0xffffff).getHexString());
+  k.classList.remove('on'); void k.offsetWidth; k.classList.add('on');
 }
 
 // ---------- every move has its own attack, and it grows with rarity ----------
@@ -3413,7 +3474,7 @@ async function ultimate(el, c) {
   showCutin(snapPortrait(c.A, 'intense'), U.color);
   SND.play('cutin');
   await cutWait(1.05);
-  if (!CUT.skip) { slam(U.name, U.color); SND.play('slam'); camShake(.45); await cutWait(.9); }
+  if (!CUT.skip) { slam(U.name, U.color); SND.play('slam'); VOICE.say(U.name.toUpperCase() + '!', { pitch: .25, rate: .95, boom: 1.2 }); camShake(.45); await cutWait(.9); }
   if (!CUT.skip) {
     if (dojo && dojo.react) dojo.react(el);
     aura(c.A, el, 1.4); setFace(c.A, 'yell', 1.6); SND.play('riser', 1.2, 4);
@@ -3432,6 +3493,46 @@ async function ultimate(el, c) {
   bars(false);
   S.seen = S.seen || {}; S.seen[U.id] = true; save();
 }
+
+// ---------- the announcer (browser speech; a WebAudio boom and hall tail play under each call) ----------
+const VOICE = (() => {
+  const syn = window.speechSynthesis;
+  let voice = null, lastLost = false, finalSaid = false;
+  const PREF = /Google UK English Male|Daniel|Aaron|Arthur|Fred|Alex|Ralph|Rocko|Microsoft (Guy|David|Mark)|Male/i;
+  function pickVoice() { if (!syn) return; const vs = syn.getVoices().filter(v => /^en/i.test(v.lang)); voice = vs.find(v => PREF.test(v.name)) || vs[0] || null; }
+  if (syn) { pickVoice(); try { syn.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
+  function say(text, { queue = false, pitch = .15, rate = .92, boom = 1 } = {}) {
+    if (!syn || !S.settings.announcer || S.muted || window.__fast) return;
+    try {
+      if (!queue) syn.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      if (voice) u.voice = voice; u.pitch = pitch; u.rate = rate; u.volume = clamp(S.settings.voice, 0, 1);
+      if (boom) u.onstart = () => SND.play('voiceFx', boom);
+      syn.speak(u);
+    } catch (e) {}
+  }
+  return {
+    say,
+    newMatch() { lastLost = false; finalSaid = false; },
+    round(n) {
+      if (n === 1) { say('Round one...', { rate: .85 }); say('FIGHT!', { queue: true, pitch: .3, rate: 1.05 }); return; }
+      if (!finalSaid && typeof oppNear === 'function' && (oppNear() || meNear())) { finalSaid = true; say('FINAL ROUND!', { pitch: .2 }); return; }
+      if (n === 2) say('Round two!');
+    },
+    hit(won, info) {
+      if (!won) { lastLost = true; return; }
+      const word = info.combo ? 'COMBO!' : lastLost ? 'COUNTER!' : info.great ? 'GREAT!' : 'NICE!';
+      lastLost = false;
+      if (!info.legend) say(word, { pitch: .3, rate: 1.05, boom: .6 });
+    },
+    end(outcome, perfect) {
+      say('K.O.!', { rate: .8, pitch: .1, boom: 1.4 });
+      if (outcome === 'win' && perfect) say('PERFECT!', { queue: true, pitch: .25 });
+      say(outcome === 'win' ? 'YOU WIN!' : outcome === 'lose' ? 'YOU LOSE' : 'DRAW GAME', { queue: true, pitch: outcome === 'lose' ? .05 : .2 });
+    },
+    challenger() { say('HERE COMES A NEW CHALLENGER!', { pitch: .2, rate: .95, boom: 1.3 }); },
+  };
+})();
 
 // ---------- card art: woodblock-print scenes (no fighters), with a big brush kanji behind each move ----------
 const CW = 320, CH = 448;
@@ -4273,7 +4374,7 @@ function startMatch2(kind, B, dj) {
   applyOpp();
   for (const p of [playerPeng, oppPeng]) { p.down = 0; p.fly = 0; p.offX = 0; p.showcase = false; p.kb = 0; p.act = null; }
   setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
-  setDojo(dj); SND.setTheme(dj); SND.setDuck(1);
+  setDojo(dj); SND.setTheme(B ? 'boss' : pick(['phonk', 'eurobeat'])); SND.setDuck(1); VOICE.newMatch();
   MS = { won: 0, lost: 0, ties: 0, best: 0, played: 0, ults: 0, powers: 0, oppHad2: false }; matchAchs = [];
   hand = []; oppHand = []; sched = []; playerHist = [];
   playerColl = []; oppColl = []; oppStreak = 0;
@@ -4291,7 +4392,7 @@ function startMatch2(kind, B, dj) {
   msgEl.classList.remove('show');
   updateHUD(); updateFlipUI();
   layoutHand(); layoutOpp();
-  const go = () => { if (B) { state = 'intro'; showIntro(B); } else begin(); };
+  const go = () => { if (B) { state = 'intro'; showIntro(B); announce('HERE COMES A NEW CHALLENGER!', '#ff3a3a'); VOICE.challenger(); } else begin(); };
   if (window.__fast) go(); else { state = 'vs'; showVS(go); }
 }
 function begin() {
@@ -4307,6 +4408,8 @@ const TRICK_DESC = { shadow: 'Their card stays hidden this round', lava: 'Lava r
   freeze: 'One of your cards freezes', mirror: 'They might copy your last card', storm: 'Stop the meter in the green!', phantom: 'Get ready to dodge after this round' };
 function beginRound() {
   round++;
+  VOICE.round(round);
+  if (round === 1) announce('ROUND 1', '#ff3a6a', 'FIGHT!');
   eff = effNext; effNext = newEff();
   hand.forEach(o => { o.frozen = false; o.snowed = false; o.card.soaked = false; });
   if (dojoId === 'sensei') eff.bonusEl = pick(ELEMENTS);
@@ -4463,7 +4566,8 @@ function resolve(mine, theirs, flip, hidden) {
       if (comboN >= 3) { comboN = 0; comboFired = a.el; }
       else if (we.el !== le.el && le.num > we.num) announce('SUPER EFFECTIVE!', hex(ELHEX[we.el]), `${EMOJI[we.el]} beats a higher ${EMOJI[le.el]}`);
       else if ((we.el === le.el && we.num - le.num === 1) || oppNearBefore) announce('CLOSE CALL!', '#ff9a6a', oppNearBefore ? 'They were one card from winning!' : 'Won by a single point');
-    } else { pStreak = 0; lostRounds++; MS.lost++; comboN = 0; comboEl = null; if (oppNear()) MS.oppHad2 = true; }
+      VOICE.hit(true, { combo: !!comboFired, great: wc.r >= 2 || we.num >= 10 || (we.el !== le.el && le.num > we.num), legend: wc.r >= 4 });
+    } else { pStreak = 0; lostRounds++; MS.lost++; comboN = 0; comboEl = null; if (oppNear()) MS.oppHad2 = true; VOICE.hit(false); }
     updateHUD();
     if (comboFired) { const el = comboFired; comboFired = null; schedule(.8, () => doCombo(el)); schedule(3.6, () => finish(mine, theirs)); }
     else schedule(pw ? 2 : 1.3, () => finish(mine, theirs));
@@ -4644,7 +4748,8 @@ function end(outcome, reason) {
   state = 'ending';
   sched = []; // drop anything still pending from the round that was in progress
   fightTok++; attacking = false; DIM.target = 0; bars(false); $('skipBtn').classList.add('hide');
-  if (outcome === 'win' && lostRounds === 0) setTimeout(() => announce('FLAWLESS!', '#7dff8a', 'You never lost a round'), 200);
+  if (!/quit/i.test(reason || '')) VOICE.end(outcome, lostRounds === 0);
+  if (outcome === 'win' && lostRounds === 0) setTimeout(() => announce('PERFECT!', '#7dff8a', 'You never lost a round'), 200);
   if (outcome === 'win') setFace(playerPeng, 'happy', 4); else if (outcome === 'lose') { setFace(playerPeng, 'sad', 5); setFace(oppPeng, 'happy', 4); }  hideEv(); paused = false;
   document.getElementById('pauseOv').classList.add('hide');
   [...allCards].forEach(removeCard); hand = []; oppHand = [];
@@ -4785,7 +4890,7 @@ let titlePengs = [];
 function showTitle() {
   state = 'title';
   hideScreens(); hudEl.style.visibility = bottomEl.style.visibility = 'hidden';
-  setDojo('classic'); SND.setTheme('classic');
+  setDojo('classic'); SND.setTheme('eurobeat');
   opp = nextOpp; applyOpp(); setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
   $('titleOv').classList.remove('hide');
   $('pressTxt').textContent = isTouch ? 'Tap to start' : 'Press any key to start';
@@ -5144,7 +5249,7 @@ function goMenu() {
   opp = nextOpp; applyOpp();
   for (const p of [playerPeng, oppPeng]) { p.down = 0; p.fly = 0; p.offX = 0; p.kb = 0; p.act = null; }
   setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
-  setDojo('classic'); SND.setTheme('classic'); SND.setDuck(.8);
+  setDojo('classic'); SND.setTheme('lofi'); SND.setDuck(.8);
   renderMenu(); showScreen('menuOv');
 }
 function renderMenu() {

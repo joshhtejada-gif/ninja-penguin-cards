@@ -171,7 +171,7 @@ async function ultimate(el, c) {
   showCutin(snapPortrait(c.A, 'intense'), U.color);
   SND.play('cutin');
   await cutWait(1.05);
-  if (!CUT.skip) { slam(U.name, U.color); SND.play('slam'); camShake(.45); await cutWait(.9); }
+  if (!CUT.skip) { slam(U.name, U.color); SND.play('slam'); VOICE.say(U.name.toUpperCase() + '!', { pitch: .25, rate: .95, boom: 1.2 }); camShake(.45); await cutWait(.9); }
   if (!CUT.skip) {
     if (dojo && dojo.react) dojo.react(el);
     aura(c.A, el, 1.4); setFace(c.A, 'yell', 1.6); SND.play('riser', 1.2, 4);
@@ -190,3 +190,43 @@ async function ultimate(el, c) {
   bars(false);
   S.seen = S.seen || {}; S.seen[U.id] = true; save();
 }
+
+// ---------- the announcer (browser speech; a WebAudio boom and hall tail play under each call) ----------
+const VOICE = (() => {
+  const syn = window.speechSynthesis;
+  let voice = null, lastLost = false, finalSaid = false;
+  const PREF = /Google UK English Male|Daniel|Aaron|Arthur|Fred|Alex|Ralph|Rocko|Microsoft (Guy|David|Mark)|Male/i;
+  function pickVoice() { if (!syn) return; const vs = syn.getVoices().filter(v => /^en/i.test(v.lang)); voice = vs.find(v => PREF.test(v.name)) || vs[0] || null; }
+  if (syn) { pickVoice(); try { syn.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
+  function say(text, { queue = false, pitch = .15, rate = .92, boom = 1 } = {}) {
+    if (!syn || !S.settings.announcer || S.muted || window.__fast) return;
+    try {
+      if (!queue) syn.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      if (voice) u.voice = voice; u.pitch = pitch; u.rate = rate; u.volume = clamp(S.settings.voice, 0, 1);
+      if (boom) u.onstart = () => SND.play('voiceFx', boom);
+      syn.speak(u);
+    } catch (e) {}
+  }
+  return {
+    say,
+    newMatch() { lastLost = false; finalSaid = false; },
+    round(n) {
+      if (n === 1) { say('Round one...', { rate: .85 }); say('FIGHT!', { queue: true, pitch: .3, rate: 1.05 }); return; }
+      if (!finalSaid && typeof oppNear === 'function' && (oppNear() || meNear())) { finalSaid = true; say('FINAL ROUND!', { pitch: .2 }); return; }
+      if (n === 2) say('Round two!');
+    },
+    hit(won, info) {
+      if (!won) { lastLost = true; return; }
+      const word = info.combo ? 'COMBO!' : lastLost ? 'COUNTER!' : info.great ? 'GREAT!' : 'NICE!';
+      lastLost = false;
+      if (!info.legend) say(word, { pitch: .3, rate: 1.05, boom: .6 });
+    },
+    end(outcome, perfect) {
+      say('K.O.!', { rate: .8, pitch: .1, boom: 1.4 });
+      if (outcome === 'win' && perfect) say('PERFECT!', { queue: true, pitch: .25 });
+      say(outcome === 'win' ? 'YOU WIN!' : outcome === 'lose' ? 'YOU LOSE' : 'DRAW GAME', { queue: true, pitch: outcome === 'lose' ? .05 : .2 });
+    },
+    challenger() { say('HERE COMES A NEW CHALLENGER!', { pitch: .2, rate: .95, boom: 1.3 }); },
+  };
+})();

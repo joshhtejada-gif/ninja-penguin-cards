@@ -70,6 +70,7 @@ function impact(el, p, num = 5, power = 1) {
   else { emit('smoke', at, 14, { colors: [0x3a2a50, 0x1a1028] }); emit('magic', at, 16, { colors: [0xb57bff, 0x6a3fa0] }); }
   emit('glow', at, 2, { colors: [ELHEX[el] || 0xffffff], size: 1.4 * big });
   if (power >= 2) emit('ring', at, 1, { colors: [ELHEX[el] || 0xffffff], size: 1 + power * .3 });
+  if (num >= 9 || power >= 2) { impactKanji(at, el); emit('spark', at, 22, { colors: [0xffffff, 0xfff2a0, ELHEX[el] || 0xffffff], speed: 7 }); SND.play('crack'); }
   if (el === 'fire') { fxLight.position.copy(at); fxLight.intensity = 5; let t = .35; track(dt => { t -= dt; fxLight.intensity = Math.max(0, t / .35 * 5); return t > 0; }); }
 }
 // a flat shockwave ring on the ground
@@ -177,4 +178,14 @@ function bigWave(onMid) {
     if (u >= 1) { disposeObj(obj); return false; }
     return true;
   });
+}
+
+// big hits flash a brush kanji where they land
+const IMPACT_K = { fire: ['爆', '焔', '撃'], water: ['激', '流', '破'], snow: ['砕', '凍', '斬'], shadow: ['影', '闇'] };
+function impactKanji(at, el) {
+  const k = document.getElementById('impactK'); if (!k) return;
+  const v = at.clone().project(camera);
+  k.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; k.style.top = ((1 - v.y) / 2 * innerHeight - innerHeight * .08) + 'px';
+  k.textContent = pick(IMPACT_K[el] || IMPACT_K.fire); k.style.setProperty('--c', '#' + new THREE.Color(ELHEX[el] || 0xffffff).getHexString());
+  k.classList.remove('on'); void k.offsetWidth; k.classList.add('on');
 }

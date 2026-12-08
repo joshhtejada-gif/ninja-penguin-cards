@@ -313,6 +313,11 @@
     -webkit-text-stroke:2px #120a06;text-shadow:0 5px 0 #120a06,0 0 24px var(--c)}
   #announce small{display:block;font-size:.38em;letter-spacing:.08em;-webkit-text-stroke:1px #120a06}
   #announce.on{animation:ann 1.6s cubic-bezier(.2,1.5,.4,1) both}
+  #impactK{position:fixed;transform:translate(-50%,-50%);font:900 min(22vw,150px)/1 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;color:#fff;--c:#ff7a1a;
+    -webkit-text-stroke:4px #0a0606;text-shadow:0 0 24px var(--c),0 0 60px var(--c),6px 6px 0 #0a0606;pointer-events:none;z-index:18;opacity:0}
+  #impactK.on{animation:impk .8s cubic-bezier(.2,1.6,.4,1) both}
+  @keyframes impk{0%{opacity:0;transform:translate(-50%,-50%) scale(2.4) rotate(-14deg)}14%{opacity:1;transform:translate(-50%,-50%) scale(.92) rotate(-6deg)}
+    70%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-6deg)}100%{opacity:0;transform:translate(-50%,-60%) scale(1.15) rotate(-6deg)}}
   @keyframes ann{0%{transform:scale(.2) rotate(8deg);opacity:0}14%{transform:scale(1.15) rotate(-4deg);opacity:1}24%{transform:scale(1) rotate(-2deg)}80%{opacity:1;transform:scale(1) rotate(-2deg)}100%{opacity:0;transform:scale(1.1) translateY(-20px) rotate(-2deg)}}
   #skipBtn{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(12vh + 10px);z-index:23}
   #score b{display:inline-block;transition:transform .2s}
@@ -382,7 +387,7 @@
 <div id="cine"><div class="bar t"></div><div class="bar b"></div></div>
 <div id="cutin"><div class="band"><img alt=""></div></div>
 <div id="slam"></div>
-<div id="announce"></div>
+<div id="impactK"></div><div id="announce"></div>
 <button class="btn hide" id="skipBtn">Skip ⏭</button>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

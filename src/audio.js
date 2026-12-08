@@ -122,6 +122,9 @@ const SND = (() => {
     freezeAll() { const t = T(); for (let i = 0; i < 14; i++) tone({ t: t + i * .04, f: mf(90 + (i * 5) % 14), dur: .6, vol: .05, echoAmt: .5 }); noise({ t, dur: 1.2, vol: .15, a: .3, type: 'highpass', f: 4000 }); },
     whoosh() { noise({ dur: .22, vol: .25, a: .05, f: 400, f2: 2400, q: 1.2 }); },
     hover() { tone({ f: 1400, f2: 1700, dur: .03, vol: .035, type: 'sine' }); },
+    voiceFx(h = 1) { const t = T(); tone({ t, f: 70, f2: 34, dur: .8, vol: .35 * h }); noise({ t, dur: .5, vol: .12 * h, a: .02, type: 'lowpass', f: 900, f2: 200, echoAmt: .9 });
+      noise({ t: t + .05, dur: 1.4, vol: .05 * h, a: .3, type: 'bandpass', f: 700, q: .6, echoAmt: .8 }); }, // arena boom and a hall tail
+    crack() { const t = T(); noise({ t, dur: .06, vol: .45, a: .002, type: 'highpass', f: 2500 }); tone({ t, f: 1800, f2: 200, dur: .08, vol: .12, type: 'square', lp: 4000 }); },
   };
   // ----- music: a small step sequencer, one theme per dojo -----
   const M = (t, m, dur, vol, type = 'triangle', extra = {}) => tone({ t, f: mf(m), dur, vol, type, dest: mus, ...extra });
@@ -167,6 +170,48 @@ const SND = (() => {
       if (mel[s]) { M(t, mel[s], d * 3.5, .09, 'sine', { vib: 4, a: .08, echoAmt: .45 }); noise({ t, dur: .25, vol: .03, a: .05, f: mf(mel[s]) * 2, q: 8, dest: mus }); }
     } },
   };
+  const cowbell = (t, semi, vol = .09) => { const k = Math.pow(2, semi / 12); for (const f of [540, 800]) tone({ t, f: f * k, type: 'square', dur: .14, vol, dest: mus, lp: 3200 }); };
+  const kick = (t, v = .6, f = 150) => tone({ t, f, f2: 40, dur: .32, vol: v, dest: mus });
+  const snare = (t, v = .3) => { noise({ t, dur: .14, vol: v, type: 'bandpass', f: 1800, q: .8, dest: mus }); tone({ t, f: 210, f2: 150, dur: .08, vol: v * .5, dest: mus }); };
+  const hat = (t, v = .05, open) => noise({ t, dur: open ? .14 : .03, vol: v, type: 'highpass', f: 7000, dest: mus });
+  Object.assign(THEMES, {
+    phonk: { bpm: 140, len: 64, play(s, t, d) { // drift phonk: cowbell riff, 808 slides, trap hats
+      const b = s % 16, bar = Math.floor(s / 16), riff = [[0, 0], [3, 3], [6, 1], [8, 0], [10, 3], [11, 5], [14, 1]], n = riff.find(r => r[0] === b);
+      if (n) cowbell(t, n[1] + (bar === 3 ? -2 : 0) + (bar === 2 && b > 8 ? 2 : 0));
+      if (b === 0 || b === 6 || b === 10) { kick(t, .7, 120); const root = [33, 33, 36, 31][bar]; tone({ t, f: mf(root), f2: mf(root - (b === 10 ? 5 : 0)), slide: d * 3, type: 'sine', dur: d * 5, vol: .42, dest: mus }); tone({ t, f: mf(root + 12), dur: d * 4, vol: .06, type: 'triangle', dest: mus, lp: 600 }); }
+      if (b === 4 || b === 12) snare(t, .32);
+      if (b % 2 === 0) hat(t, .05); if (b >= 13 && bar % 2) { hat(t + d / 2, .04); hat(t + d / 4, .03); }
+      if (b === 0 && bar === 0) noise({ t, dur: d * 14, vol: .025, a: d * 6, type: 'bandpass', f: 400, f2: 1400, q: 3, dest: mus });
+    } },
+    eurobeat: { bpm: 156, len: 64, play(s, t, d) { // eurobeat: four on the floor, octave bass, bright synth lead
+      const b = s % 16, bar = Math.floor(s / 16), roots = [45, 41, 43, 40], r = roots[bar], ch = [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 55, 59]][bar];
+      if (b % 4 === 0) kick(t, .55, 160); if (b % 4 === 2) hat(t, .07, true); if (b === 4 || b === 12) snare(t, .22);
+      if (b % 2 === 0) M(t, r + (b % 4 === 2 ? 12 : 0), d * 1.6, .1, 'sawtooth', { lp: 900 });
+      const lead = [0, 2, 1, 2, 0, 2, 1, 2, 0, 2, 1, 2, 2, 1, 0, 1], up = bar === 3 && b >= 8 ? 12 : 0;
+      M(t, ch[lead[b]] + 12 + up, d * 1.1, .045, 'square', { lp: 4200, echoAmt: .25 });
+      if (b === 0 || b === 10) ch.forEach(m => M(t, m, d * (b ? 4 : 6), .035, 'sawtooth', { lp: 2600 }));
+    } },
+    lofi: { bpm: 76, len: 64, play(s, t, d) { // lo-fi: dusty swung drums, mellow keys, vinyl crackle
+      const b = s % 16, bar = Math.floor(s / 16), sw = b % 2 ? d * .28 : 0, tt = t + sw;
+      const chords = [[50, 53, 57, 60, 64], [43, 53, 57, 59, 64], [48, 52, 55, 59, 62], [45, 52, 55, 57, 61]];
+      if (b === 0 || b === 7 || b === 10) kick(tt, .35, 110); if (b === 4 || b === 12) noise({ t: tt, dur: .12, vol: .09, type: 'bandpass', f: 1400, q: .7, dest: mus });
+      if (b % 2 === 0) hat(tt, .022);
+      if (b === 0 || b === 11) chords[bar].slice(1).forEach((m, i) => M(tt + i * .012, m, d * (b ? 5 : 9), .045, 'sine', { vib: 2, a: .02 }));
+      if (b === 0 || b === 8) M(tt, chords[bar][0] - 12, d * 6, .14, 'sine', { a: .01 });
+      if (Math.random() < .35) noise({ t, dur: .008, vol: .03 + Math.random() * .04, type: 'highpass', f: 3000, dest: mus });
+      if (b === 0) noise({ t, dur: d * 16, vol: .012, a: .1, type: 'bandpass', f: 5000, q: .4, dest: mus });
+      if (bar % 2 && (b === 6 || b === 14)) M(tt, chords[bar][4] + 12, d * 2, .03, 'triangle', { echoAmt: .6 });
+    } },
+    boss: { bpm: 168, len: 64, play(s, t, d) { // boss: thundering war drums over a low drone
+      const b = s % 16, bar = Math.floor(s / 16);
+      if ([0, 3, 6, 8, 11, 14].includes(b)) { tone({ t, f: 110, f2: 38, dur: .45, vol: .6, dest: mus }); noise({ t, dur: .1, vol: .22, type: 'lowpass', f: 500, dest: mus }); }
+      if (b === 4 || b === 12) { snare(t, .3); tone({ t, f: 260, f2: 160, dur: .14, vol: .25, dest: mus }); }
+      if (bar === 3 && b >= 8) tone({ t, f: 160 + b * 14, f2: 90, dur: .1, vol: .32, dest: mus });
+      if (b % 2) hat(t, .045);
+      if (b === 0) { const r = [38, 38, 41, 37][bar]; M(t, r, d * 16, .09, 'sawtooth', { lp: 380, a: .2 }); M(t, r + 7, d * 16, .05, 'sawtooth', { lp: 420, a: .3 }); }
+      const ost = [62, 65, 63, 62, 60, 62, 63, 65]; if (b % 2 === 0) M(t, ost[(b / 2) % 8] - (bar === 2 ? 2 : 0), d * 1.4, .05, 'square', { lp: 1800 });
+    } },
+  });
   function sequencer() {
     if (!ctx || !theme) return;
     while (nextT < ctx.currentTime + .15) {

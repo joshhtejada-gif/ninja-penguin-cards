@@ -83,7 +83,7 @@ function goMenu() {
   opp = nextOpp; applyOpp();
   for (const p of [playerPeng, oppPeng]) { p.down = 0; p.fly = 0; p.offX = 0; p.kb = 0; p.act = null; }
   setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
-  setDojo('classic'); SND.setTheme('classic'); SND.setDuck(.8);
+  setDojo('classic'); SND.setTheme('lofi'); SND.setDuck(.8);
   renderMenu(); showScreen('menuOv');
 }
 function renderMenu() {

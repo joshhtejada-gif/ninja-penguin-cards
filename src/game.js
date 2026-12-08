@@ -274,7 +274,7 @@ function startMatch2(kind, B, dj) {
   applyOpp();
   for (const p of [playerPeng, oppPeng]) { p.down = 0; p.fly = 0; p.offX = 0; p.showcase = false; p.kb = 0; p.act = null; }
   setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
-  setDojo(dj); SND.setTheme(dj); SND.setDuck(1);
+  setDojo(dj); SND.setTheme(B ? 'boss' : pick(['phonk', 'eurobeat'])); SND.setDuck(1); VOICE.newMatch();
   MS = { won: 0, lost: 0, ties: 0, best: 0, played: 0, ults: 0, powers: 0, oppHad2: false }; matchAchs = [];
   hand = []; oppHand = []; sched = []; playerHist = [];
   playerColl = []; oppColl = []; oppStreak = 0;
@@ -292,7 +292,7 @@ function startMatch2(kind, B, dj) {
   msgEl.classList.remove('show');
   updateHUD(); updateFlipUI();
   layoutHand(); layoutOpp();
-  const go = () => { if (B) { state = 'intro'; showIntro(B); } else begin(); };
+  const go = () => { if (B) { state = 'intro'; showIntro(B); announce('HERE COMES A NEW CHALLENGER!', '#ff3a3a'); VOICE.challenger(); } else begin(); };
   if (window.__fast) go(); else { state = 'vs'; showVS(go); }
 }
 function begin() {
@@ -308,6 +308,8 @@ const TRICK_DESC = { shadow: 'Their card stays hidden this round', lava: 'Lava r
   freeze: 'One of your cards freezes', mirror: 'They might copy your last card', storm: 'Stop the meter in the green!', phantom: 'Get ready to dodge after this round' };
 function beginRound() {
   round++;
+  VOICE.round(round);
+  if (round === 1) announce('ROUND 1', '#ff3a6a', 'FIGHT!');
   eff = effNext; effNext = newEff();
   hand.forEach(o => { o.frozen = false; o.snowed = false; o.card.soaked = false; });
   if (dojoId === 'sensei') eff.bonusEl = pick(ELEMENTS);
@@ -464,7 +466,8 @@ function resolve(mine, theirs, flip, hidden) {
       if (comboN >= 3) { comboN = 0; comboFired = a.el; }
       else if (we.el !== le.el && le.num > we.num) announce('SUPER EFFECTIVE!', hex(ELHEX[we.el]), `${EMOJI[we.el]} beats a higher ${EMOJI[le.el]}`);
       else if ((we.el === le.el && we.num - le.num === 1) || oppNearBefore) announce('CLOSE CALL!', '#ff9a6a', oppNearBefore ? 'They were one card from winning!' : 'Won by a single point');
-    } else { pStreak = 0; lostRounds++; MS.lost++; comboN = 0; comboEl = null; if (oppNear()) MS.oppHad2 = true; }
+      VOICE.hit(true, { combo: !!comboFired, great: wc.r >= 2 || we.num >= 10 || (we.el !== le.el && le.num > we.num), legend: wc.r >= 4 });
+    } else { pStreak = 0; lostRounds++; MS.lost++; comboN = 0; comboEl = null; if (oppNear()) MS.oppHad2 = true; VOICE.hit(false); }
     updateHUD();
     if (comboFired) { const el = comboFired; comboFired = null; schedule(.8, () => doCombo(el)); schedule(3.6, () => finish(mine, theirs)); }
     else schedule(pw ? 2 : 1.3, () => finish(mine, theirs));
@@ -645,7 +648,8 @@ function end(outcome, reason) {
   state = 'ending';
   sched = []; // drop anything still pending from the round that was in progress
   fightTok++; attacking = false; DIM.target = 0; bars(false); $('skipBtn').classList.add('hide');
-  if (outcome === 'win' && lostRounds === 0) setTimeout(() => announce('FLAWLESS!', '#7dff8a', 'You never lost a round'), 200);
+  if (!/quit/i.test(reason || '')) VOICE.end(outcome, lostRounds === 0);
+  if (outcome === 'win' && lostRounds === 0) setTimeout(() => announce('PERFECT!', '#7dff8a', 'You never lost a round'), 200);
   if (outcome === 'win') setFace(playerPeng, 'happy', 4); else if (outcome === 'lose') { setFace(playerPeng, 'sad', 5); setFace(oppPeng, 'happy', 4); }  hideEv(); paused = false;
   document.getElementById('pauseOv').classList.add('hide');
   [...allCards].forEach(removeCard); hand = []; oppHand = [];
