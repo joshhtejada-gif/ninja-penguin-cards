@@ -57,7 +57,7 @@ function flash(v = .85) {
 }
 
 // ---------- screens ----------
-const SCREENS = ['menuOv', 'rulesOv', 'introOv', 'endOv', 'pauseOv', 'packOv', 'cardsOv', 'custOv', 'statsOv'];
+const SCREENS = ['titleOv', 'menuOv', 'rulesOv', 'introOv', 'endOv', 'pauseOv', 'packOv', 'cardsOv', 'custOv', 'statsOv', 'setOv', 'achOv'];
 const $ = id => document.getElementById(id);
 function hideScreens() { SCREENS.forEach(id => $(id).classList.add('hide')); playerPeng.showcase = false; }
 function showScreen(id) { hideScreens(); $(id).classList.remove('hide'); }
@@ -96,6 +96,8 @@ function renderMenu() {
       <button class="btn" data-a="deck">🛠️ Deck Builder</button>
       <button class="btn" data-a="custom">🎨 Customize</button>
       <button class="btn" data-a="stats">📊 Stats</button>
+      <button class="btn" data-a="ach">🏅 Achievements</button>
+      <button class="btn" data-a="settings">⚙️ Settings</button>
       <button class="btn" data-a="rules">📜 How to Play</button>
     </div>
     <div class="row"><button class="btn" data-a="mute">${muteLabel()}</button></div>
@@ -115,18 +117,22 @@ function showIntro(B) {
   SND.play('rumble');
 }
 function renderEnd(outcome, reason, pack) {
-  const title = outcome === 'win' ? (matchKind === 'normal' ? 'You Win! 🏆' : `You beat ${boss.name}! 🏆`) : outcome === 'lose' ? 'You Lose' : "It's a Draw";
-  const n = S.packs.length;
+  const title = outcome === 'win' ? (matchKind === 'normal' ? 'Victory! 🏆' : `You beat ${boss.name}! 🏆`) : outcome === 'lose' ? 'Defeat' : "It's a Draw";
+  const n = S.packs.length, to = S.belt >= 8 ? 100 : S.beltWins / 3 * 100, from = S.belt !== END.prevBelt ? 0 : END.prev;
+  const stats = [['Rounds won', MS.won], ['Rounds lost', MS.lost], ['Best combo', MS.best], ['Cards played', MS.played], ['Ultimates', MS.ults], ['Powers used', MS.powers]];
+  const rewards = [pack ? `<span class="reward" style="border:2px solid ${PACKS[pack].col}">📦 ${PACKS[pack].name}</span>` : '',
+    ...matchAchs.map(A => `<span class="reward">${A.ico} ${A.name}</span>`)].join('');
   $('endBox').innerHTML = `<h1>${title}</h1><p>${reason}</p>
-    <p>Cards won: You ${playerColl.length} – ${oppColl.length} ${opp.name}</p>
-    <p>Your belt: ${chip(S.belt)} · ${progressText()}</p>
-    ${pack ? `<p>📦 You earned a <b style="color:${PACKS[pack].col}">${PACKS[pack].name}</b>!</p>` : ''}
+    <div class="resgrid">${stats.map(([k, v], i) => `<div style="animation-delay:${i * .06}s"><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+    <div class="beltprog">${chip(S.belt)} <span>${progressText()}</span><div class="bar"><i style="width:${from}%"></i></div></div>
+    ${rewards ? `<p><b>Rewards</b></p><div>${rewards}</div>` : ''}
     ${n ? `<button class="btn big" data-a="packs">📦 Open Pack${n > 1 ? `s (${n})` : ''}</button>` : ''}
     ${testReady() ? `<button class="btn big boss" data-a="test">🥋 Take the Belt Test: vs ${BOSSES[S.belt].name}</button>` : ''}
     ${S.belt >= 8 && !S.master ? `<button class="btn big sensei" data-a="sensei">🧙 Challenge Sensei</button>` : ''}
     <div class="row"><button class="btn" data-a="play">▶ Play Again (↑)</button><button class="btn" data-a="menu">🏠 Main Menu</button></div>
     <p>Next opponent: <b>${nextOpp.name}</b> ${chip(nextOpp.belt)}</p>`;
   showScreen('endOv');
+  setTimeout(() => { const b = $('endBox').querySelector('.beltprog i'); if (b) b.style.width = to + '%'; if (to > from) SND.play('riser', .9, 1); }, 350);
 }
 function togglePause() {
   if (!['pick', 'reveal', 'event'].includes(state)) return;
@@ -135,7 +141,7 @@ function togglePause() {
   if (paused) {
     $('pauseBox').innerHTML = `<h1>⏸ Paused</h1>
       <button class="btn big" data-a="resume">▶ Resume (Esc)</button>
-      <div class="row"><button class="btn" data-a="mute">${muteLabel()}</button><button class="btn" data-a="rules">📜 How to Play</button></div>
+      <div class="row"><button class="btn" data-a="mute">${muteLabel()}</button><button class="btn" data-a="settings">⚙️ Settings</button><button class="btn" data-a="rules">📜 How to Play</button></div>
       <div class="row"><button class="btn" data-a="quit">🏳️ Quit Match</button></div>
       <p class="hint">Quitting counts as a loss.</p>`;
     $('pauseOv').classList.remove('hide');
@@ -154,6 +160,8 @@ function openPacks() {
   const isNew = cards.map(c => !S.coll[c.id]);
   cards.forEach(c => S.coll[c.id] = (S.coll[c.id] || 0) + 1);
   S.stats.packs++; save();
+  if (cards.some(c => c.r >= 4)) unlockAch('legend_pull');
+  checkAchievements();
   if (!backUrl) backUrl = backCanvas.toDataURL('image/png');
   $('packBox').innerHTML = `<h2 style="color:${P.col}">📦 ${P.name}</h2><p>${P.size} cards${P.guar ? ` · guaranteed ${RARITY[P.guar].name} or better` : ''}</p>
     <div class="packrow">${cards.map((c, i) => `<div class="pc" style="--c:${RARITY[c.r].hex}"><div class="in"><div class="b"><img src="${backUrl}" alt=""></div>
@@ -326,6 +334,10 @@ function action(a, v) {
   if (a === 'rules') return paused ? $('rulesOv').classList.remove('hide') : showScreen('rulesOv');
   if (a === 'mute') { SND.setMuted(!S.muted); document.querySelectorAll('[data-a="mute"]').forEach(b => b.textContent = muteLabel()); return; }
   if (a === 'resume') return togglePause();
+  if (a === 'settings') return openSettings(paused);
+  if (a === 'setback') { $('setOv').classList.add('hide'); return; }
+  if (a === 'quality') { S.settings.quality = v; save(); applyQuality(); return openSettings(paused); }
+  if (a === 'ach') return openAch();
   if (a === 'quit') { paused = false; SND.setDuck(1); $('pauseOv').classList.add('hide'); return end('lose', 'You quit the match.'); }
   if (a === 'fel') { fEl = v; return renderCards(); }
   if (a === 'frar') { fR = v; return renderCards(); }
@@ -333,11 +345,11 @@ function action(a, v) {
   if (a === 'rm') { const i = S.deck.indexOf(v); if (i >= 0) { S.deck.splice(i, 1); save(); } return renderCards(); }
   if (a === 'autodeck') { autoDeck(); return renderCards(); }
   if (a === 'cleardeck') { S.deck = []; save(); return renderCards(); }
-  if (a === 'band') { S.cust.band = v; save(); setLook(playerPeng, playerLook()); return renderCustom(); }
+  if (a === 'band') { S.cust.band = v; save(); setLook(playerPeng, playerLook()); unlockAch('dress'); return renderCustom(); }
   if (a === 'item') {
     if (v.startsWith('none-')) S.cust[v.slice(5)] = null;
     else { const it = ITEMS.find(i => i.id === v); if (it && unlocked(it)) S.cust[it.slot] = it.id; }
-    save(); setLook(playerPeng, playerLook()); playerPeng.cheer = .6; return renderCustom();
+    save(); setLook(playerPeng, playerLook()); playerPeng.cheer = .6; unlockAch('dress'); return renderCustom();
   }
 }
 document.addEventListener('click', e => {
@@ -372,6 +384,7 @@ renderer.domElement.addEventListener('pointerdown', e => {
   const i = handIndexAt(e);
   if (i >= 0) { selIdx = i; play(i); }
 });
+$('titleOv').addEventListener('pointerdown', () => leaveTitle());
 evOv.addEventListener('pointerdown', e => { if (ev && ev.tap && !paused && !e.target.closest('[data-k]')) { e.preventDefault(); ev.tap(); } });
 flipEl.addEventListener('pointerdown', e => { e.stopPropagation(); if (!paused) toggleFlip(); });
 $('pauseBtn').addEventListener('pointerdown', e => { e.stopPropagation(); togglePause(); });
@@ -379,6 +392,7 @@ $('skipBtn').addEventListener('pointerdown', e => { e.stopPropagation(); CUT.ski
 addEventListener('keydown', e => {
   SND.init();
   const k = e.key;
+  if (state === 'title') { e.preventDefault(); return leaveTitle(); }
   if (k === 'Escape' || k === 'p' || k === 'P') {
     if (['pick', 'reveal', 'event'].includes(state)) togglePause();
     else if (state === 'menu' && openScreen() && openScreen() !== 'menuOv') goMenu();
@@ -437,6 +451,8 @@ function tick() {
     for (let i = fx.length - 1; i >= 0; i--) if (!fx[i].update(gdt)) fx.splice(i, 1);
     updateParticles(gdt, now);
 
+    const inM = hand.length > 0 && ['pick', 'reveal', 'event', 'vs', 'intro'].includes(state);
+    deckPiles.o.visible = inM; deckPiles.p.visible = inM && L.pileRoom;
     const k = 1 - Math.exp(-dt * 12);
     for (const o of allCards) {
       o.grp.position.lerp(o.pos, k);
@@ -460,6 +476,7 @@ function tick() {
     animPenguin(playerPeng, gdt);
     animPenguin(oppPeng, gdt);
     updateDojo(gdt, now);
+    if (state === 'title') titleUpdate(gdt, now);
     updateCam(dt);
   }
   composer.render();
@@ -469,8 +486,11 @@ applyQuality();
 resize();
 updateHUD();
 updateFlipUI();
-goMenu();
+setDojo('classic');
+try { renderer.compile(scene, camera); } catch (e) {}
+if (window.__fast) goMenu(); else showTitle();
 tick();
+setTimeout(() => showLoading(false), window.__fast ? 0 : 400);
 </script>
 </body>
 </html>

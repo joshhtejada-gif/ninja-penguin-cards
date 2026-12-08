@@ -10,8 +10,8 @@ const SND = (() => {
     ctx = new AC();
     master = ctx.createGain(); master.gain.value = S.muted ? 0 : 1; master.connect(ctx.destination);
     comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(master);
-    sfx = ctx.createGain(); sfx.gain.value = .9; sfx.connect(comp);
-    mus = ctx.createGain(); mus.gain.value = .32; mus.connect(comp);
+    sfx = ctx.createGain(); sfx.gain.value = .9 * S.settings.sfx; sfx.connect(comp);
+    mus = ctx.createGain(); mus.gain.value = .32 * S.settings.music; mus.connect(comp);
     // feedback echo used by the music for space
     echo = ctx.createDelay(1); echo.delayTime.value = .36;
     const fb = ctx.createGain(); fb.gain.value = .38;
@@ -184,7 +184,8 @@ const SND = (() => {
     S.muted = m; save();
     if (ctx) master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, .05);
   }
-  function setDuck(v) { duck = v; if (ctx) mus.gain.setTargetAtTime(.32 * v, ctx.currentTime, .1); }
+  function setDuck(v) { duck = v; if (ctx) mus.gain.setTargetAtTime(.32 * v * S.settings.music, ctx.currentTime, .1); }
+  function setVolumes() { if (!ctx) return; mus.gain.setTargetAtTime(.32 * duck * S.settings.music, ctx.currentTime, .05); sfx.gain.setTargetAtTime(.9 * S.settings.sfx, ctx.currentTime, .05); }
   const play = (name, ...a) => { if (ctx && !S.muted) try { fxs[name](...a); } catch (e) {} };
-  return { init, play, setTheme, setMuted, setDuck };
+  return { init, play, setTheme, setMuted, setDuck, setVolumes };
 })();

@@ -192,7 +192,7 @@ function lookTarget(p) {
   if (typeof state !== 'undefined') {
     if (state === 'pick' && p === playerPeng) return _w.set(0, .2, 6.5); // at the hand of cards
     if (state === 'reveal') return _w.set(0, 1.6, 4.5); // at the cards in the middle
-    if (state === 'menu' || p.showcase) return _w.copy(camera.position);
+    if (state === 'menu' || state === 'title' || p.showcase) return _w.copy(camera.position);
   }
   return _w.set(other.g.position.x, 1.5, 0);
 }
@@ -215,7 +215,7 @@ function animPenguin(p, dt) {
     ACTIONS[a.name](P, u, a, p);
     rate = a.rate || 24;
     if (u >= 1 && p.act === a) { p.act = null; if (a.done) a.done(); }
-  } else if (!p.down && (typeof state === 'undefined' || state === 'menu' || state === 'pick' || state === 'over')) {
+  } else if (!p.down && (typeof state === 'undefined' || state === 'menu' || state === 'title' || state === 'pick' || state === 'over')) {
     p.idleT -= dt;
     if (p.idleT <= 0) pAct(p, p.idleStyle);
   }
@@ -223,7 +223,7 @@ function animPenguin(p, dt) {
   const C0 = p.cur, k = 1 - Math.exp(-dt * rate);
   for (const key of ['x', 'y', 'z', 'rotY', 'lean', 'tilt', 'sq', 'hx', 'hy', 'hz']) C0[key] += (P[key] - C0[key]) * k;
   for (const key of ['aL', 'aR', 'lL', 'lR']) for (let i = 0; i < P[key].length; i++) C0[key][i] += (P[key][i] - C0[key][i]) * k;
-  p.g.position.set(p.baseX + p.offX + C0.x, Math.max(-.2, C0.y), C0.z);
+  p.g.position.set(p.baseX + p.offX + C0.x, Math.max(-.2, C0.y), C0.z + (p.baseZ || 0));
   p.g.rotation.y = (p.showcase ? p.rotY + t * .9 : p.rotY) + C0.rotY;
   p.body.rotation.set(C0.lean, 0, C0.tilt);
   const q = 1 / Math.sqrt(C0.sq); p.body.scale.set(q, C0.sq, q);

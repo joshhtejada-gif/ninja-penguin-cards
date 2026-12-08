@@ -135,8 +135,8 @@ function layout() {
   const oppY = visH / 2 - hudPx / ppu - .7 * os - .05;
   L = { visH, visW, s, os, bs, handY, battleY, oppY, bx: .7 * bs };
   const pp = deckPiles.p, po = deckPiles.o, room = visW / 2 - 3.3 * s;
-  pp.visible = room > .1; pp.position.set(visW / 2 - .75 * s, handY - .05 * s, -D); pp.scale.setScalar(s * .85); pp.rotation.z = .12;
-  po.visible = true; po.position.set(-visW / 2 + .6 * os + .15, oppY, -D); po.scale.setScalar(os * .9); po.rotation.z = -.1;
+  L.pileRoom = room > .1; pp.position.set(visW / 2 - .75 * s, handY - .05 * s, -D); pp.scale.setScalar(s * .85); pp.rotation.z = .12;
+  po.position.set(-visW / 2 + .6 * os + .15, oppY, -D); po.scale.setScalar(os * .9); po.rotation.z = -.1;
   bottomEl.style.bottom = ((handTop + visH / 2) * ppu) + 'px';
   msgEl.style.bottom = ((battleY + .7 * bs + visH / 2) * ppu + 4) + 'px';
   const visW8 = 2 * 8.3 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
@@ -194,9 +194,19 @@ function deal() {
 }
 
 // ---------- match flow ----------
+let MS = {}, END = { prev: 0 };
 function startMatch(kind = 'normal', B = null) {
   const prob = deckProblem();
   if (prob) { openCards('deck', prob); return; }
+  const dj = B ? B.dojo : pick(DOJO_LIST);
+  if (!dojoCache[dj] && !window.__fast) { // first visit to this dojo: build it behind a loading screen
+    hideScreens(); state = 'loading'; showLoading(true);
+    setTimeout(() => { setDojo(dj); renderer.compile(scene, camera); setTimeout(() => { showLoading(false); startMatch2(kind, B, dj); }, 600); }, 60);
+    return;
+  }
+  startMatch2(kind, B, dj);
+}
+function startMatch2(kind, B, dj) {
   hideScreens();
   [...allCards].forEach(removeCard);
   matchKind = kind; boss = B;
@@ -205,8 +215,8 @@ function startMatch(kind = 'normal', B = null) {
   applyOpp();
   for (const p of [playerPeng, oppPeng]) { p.down = 0; p.fly = 0; p.offX = 0; p.showcase = false; p.kb = 0; }
   setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
-  const dj = B ? B.dojo : pick(DOJO_LIST);
   setDojo(dj); SND.setTheme(dj); SND.setDuck(1);
+  MS = { won: 0, lost: 0, ties: 0, best: 0, played: 0, ults: 0, powers: 0, oppHad2: false }; matchAchs = [];
   hand = []; oppHand = []; sched = []; playerHist = [];
   playerColl = []; oppColl = []; oppStreak = 0;
   timeLeft = MATCH_TIME; flipUsed = false; flipArmed = false; opp.flipUsed = false;
@@ -220,8 +230,8 @@ function startMatch(kind = 'normal', B = null) {
   msgEl.classList.remove('show');
   updateHUD(); updateFlipUI();
   layoutHand(); layoutOpp();
-  if (B) { state = 'intro'; showIntro(B); }
-  else begin();
+  const go = () => { if (B) { state = 'intro'; showIntro(B); } else begin(); };
+  if (window.__fast) go(); else { state = 'vs'; showVS(go); }
 }
 function begin() {
   hideScreens();
@@ -281,7 +291,7 @@ function play(i) {
   if (trick === 'mirror' && lastPlayed && Math.random() < .5) { setCardFace(theirs, { ...lastPlayed }); mirrored = true; }
   lastPlayed = mine.card;
   playerHist.push(mine.card.el);
-  S.stats.played[mine.card.el]++;
+  S.stats.played[mine.card.el]++; MS.played++;
   const pFlip = flipArmed;
   if (pFlip) { flipArmed = false; flipUsed = true; }
   const oFlip = ai.flip;
@@ -316,6 +326,7 @@ function collect(o, side) {
 
 function triggerPower(c, owner) {
   const P = POWERS[c.p], mine = owner === 'p';
+  if (mine) { MS.powers++; S.stats.powers = (S.stats.powers || 0) + 1; }
   if (c.p === 'low') effNext.low = true;
   else if (c.p === 'minus') { if (mine) effNext.oMod -= 2; else effNext.pMod -= 2; }
   else if (c.p === 'block') { if (mine) effNext.blockO = c.pa; else effNext.blockP = c.pa; }
@@ -341,7 +352,7 @@ function resolve(mine, theirs, flip, hidden) {
   const a = mine.card, b = theirs.card;
   const res = duel(a, b, flip);
   if (res === 0) {
-    oppStreak = 0; pStreak = 0;
+    oppStreak = 0; pStreak = 0; MS.ties++;
     usedPile.push(a);
     showMsg('Tie!', '#f3ead6', hidden ? 'Both cards are discarded' : 'Same element and number · both cards discarded');
     SND.play('hit', 'snow', 2);
@@ -374,11 +385,12 @@ function resolve(mine, theirs, flip, hidden) {
     else showMsg(`${opp.name} wins the round`, '#ff7b6b', why + pw);
     schedule(1.0, () => roundEmote(wp, lp));
     if (won) {
-      pStreak++;
+      pStreak++; MS.won++; MS.best = Math.max(MS.best, pStreak);
+      if (wc.r >= 4) { MS.ults++; unlockAch('first_legend'); }
       if (pStreak >= 2) announce(`COMBO x${pStreak}!`, '#ffd76a', `${pStreak} rounds in a row`);
       else if (we.el !== le.el && le.num > we.num) announce('SUPER EFFECTIVE!', hex(ELHEX[we.el]), `${EMOJI[we.el]} beats a higher ${EMOJI[le.el]}`);
       else if ((we.el === le.el && we.num - le.num === 1) || oppStreakBefore === 2) announce('CLOSE CALL!', '#ff9a6a', oppStreakBefore === 2 ? 'Streak broken!' : 'Won by a single point');
-    } else { pStreak = 0; lostRounds++; }
+    } else { pStreak = 0; lostRounds++; MS.lost++; if (oppStreak >= 2) MS.oppHad2 = true; }
     updateHUD();
     schedule(pw ? 2 : 1.3, () => finish(mine, theirs));
   } });
@@ -553,6 +565,7 @@ function end(outcome, reason) {
   [...allCards].forEach(removeCard); hand = []; oppHand = [];
   lava.visible = false; oppPeng.offX = 0;
   bottomEl.style.visibility = 'hidden';
+  END.prev = S.belt >= 8 ? 100 : S.beltWins / 3 * 100; END.prevBelt = S.belt;
   const st = S.stats;
   st.dojo[dojoId] = (st.dojo[dojoId] || 0) + 1;
   if (outcome === 'win') { st.wins++; st.streak++; st.best = Math.max(st.best, st.streak); }
@@ -564,6 +577,12 @@ function end(outcome, reason) {
     else { masterUp = !S.master; S.master = true; if (!S.bosses.includes('sensei')) S.bosses.push('sensei'); pack = 'sensei'; }
     S.packs.push(pack);
   }
+  if (outcome === 'win') {
+    if (lostRounds === 0) unlockAch('flawless');
+    if (MS.best >= 4) unlockAch('combo4');
+    if (MS.oppHad2) unlockAch('comeback');
+  }
+  checkAchievements();
   save();
   if (nextOpp === opp || beltUp !== null) nextOpp = makeOpp();
   const showEnd = () => { renderEnd(outcome, reason, pack); state = 'over'; restartAt = now + .8; };

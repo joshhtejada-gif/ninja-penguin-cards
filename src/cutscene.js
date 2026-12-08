@@ -8,7 +8,7 @@ const ULTS = {
 const CUT = { skip: false, res: null };
 const cutWait = s => CUT.skip ? Promise.resolve() : Promise.race([sleep(s), new Promise(r => { CUT.res = r; })]);
 // snapshot a penguin's face for cut-ins and the vs screen (rendered on its own, transparent background)
-const portraitRT = new THREE.WebGLRenderTarget(384, 384);
+const PR = 512, portraitRT = new THREE.WebGLRenderTarget(PR, PR);
 const portraitCam = new THREE.PerspectiveCamera(28, 1, .1, 50);
 function snapPortrait(p, face = 'intense', { dist = 2.4, size = 384, body = false } = {}) {
   if (face) { setFace(p, face, 2.5); p.face = EXPR[face].slice(); updateFace(p, 0); }
@@ -25,13 +25,12 @@ function snapPortrait(p, face = 'intense', { dist = 2.4, size = 384, body = fals
   renderer.setRenderTarget(null); renderer.setClearColor(oldCol, oldA);
   scene.fog = oldFog;
   p.g.traverse(o => o.layers.disable(2));
-  const px = new Uint8Array(384 * 384 * 4);
-  renderer.readRenderTargetPixels(portraitRT, 0, 0, 384, 384, px);
-  const cv = document.createElement('canvas'); cv.width = cv.height = size;
-  const g = cv.getContext('2d'), img = g.createImageData(384, 384);
-  for (let y = 0; y < 384; y++) img.data.set(px.subarray((383 - y) * 384 * 4, (384 - y) * 384 * 4), y * 384 * 4);
-  const tmp = document.createElement('canvas'); tmp.width = tmp.height = 384; tmp.getContext('2d').putImageData(img, 0, 0);
-  g.drawImage(tmp, 0, 0, size, size);
+  const px = new Uint8Array(PR * PR * 4);
+  renderer.readRenderTargetPixels(portraitRT, 0, 0, PR, PR, px);
+  const cv = document.createElement('canvas'); cv.width = cv.height = PR;
+  const g = cv.getContext('2d'), img = g.createImageData(PR, PR);
+  for (let y = 0; y < PR; y++) img.data.set(px.subarray((PR - 1 - y) * PR * 4, (PR - y) * PR * 4), y * PR * 4);
+  g.putImageData(img, 0, 0);
   return cv.toDataURL('image/png');
 }
 function bars(on) { $('cine').classList.toggle('on', on); }
