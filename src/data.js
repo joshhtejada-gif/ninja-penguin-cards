@@ -115,7 +115,7 @@ const BOSSES = [
 ];
 const SENSEI = { id: 'sensei', name: 'Sensei', dojo: 'sensei', trick: 'none', title: 'The Final Master', color: '#e6d4ff',
   taunt: 'Show me everything you have learned, young one.', rule: 'Sensei reads your every move, blocks your sets and uses power cards perfectly. Beat him to become a Master.',
-  look: { body: 0x55576a, band: 0xf4f4f4, head: 'senseihat', beard: true } };
+  look: { body: 0x55576a, band: 0xf4f4f4, head: 'senseihat', beard: true, brow: 0xf0f0f0 } };
 const TRICK_NAMES = { shadow: "Shadow's hidden cards", lava: "Blaze's lava", tide: "Tide's wave", freeze: "Frostbite's freeze",
   mirror: "Mirror's copy", storm: "Storm's meter", phantom: "Phantom's swap" };
 
