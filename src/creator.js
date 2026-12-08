@@ -58,7 +58,7 @@ function renderCreator() {
     b = row('Headwear', Object.entries(HEADWEAR).map(([k, n]) => crChip(L.headwear === k, n, 'cr', 'headwear:' + k)).join(''))
       + row('Eyewear', Object.entries(EYEWEAR).map(([k, n]) => crChip(L.eyewear === k, n, 'cr', 'eyewear:' + k)).join(''));
   }
-  $('custBox').innerHTML = `<h2 class="chrome">キャラ作成 <span>CREATE YOUR FIGHTER</span></h2>
+  $('custBox').innerHTML = `<h2>Create Your Fighter</h2>
     <div class="tabs">${tabs.map(([k, l]) => `<button class="btn ${crTab === k ? 'sel' : ''}" data-a="crtab" data-v="${k}">${l}</button>`).join('')}</div>
     <div class="ctab">${b}</div>
     <div class="row"><button class="btn" data-a="crrand">🎲 Randomize</button><button class="btn big" data-a="crdone">${creatorFirst ? 'Start ▶' : 'Done'}</button></div>`;
@@ -121,7 +121,7 @@ function renderCustom() {
       return `<button class="it ${S.cust.celebrate === c.id ? 'sel' : ''} ${ok ? '' : 'locked'}" ${ok ? `data-a="celeb" data-v="${c.id}"` : 'disabled'}><span class="ic">${c.ico}</span>${c.name}${ok ? '' : lockTag(condText(c.cond))}</button>`; }).join('')}</div>
       <div class="row"><button class="btn" data-a="celeb" data-v="${S.cust.celebrate}">▶ Preview</button></div>`;
   }
-  $('custBox').innerHTML = `<h2 class="chrome">着替え <span>CUSTOMIZE</span></h2><div class="row" style="margin:0 0 8px"><button class="btn" data-a="creator">✂️ Edit fighter (body, face, hair)</button></div>
+  $('custBox').innerHTML = `<h2>Customize</h2><div class="row" style="margin:0 0 8px"><button class="btn" data-a="creator">✂️ Edit fighter (body, face, hair)</button></div>
     <div class="tabs">${tabs.map(([k, l]) => `<button class="btn ${custTab === k ? 'sel' : ''}" data-a="ctab" data-v="${k}">${l}</button>`).join('')}</div>
     <div class="ctab">${body}</div><p class="hint">🔒 Locked items show how to unlock them.</p><button class="btn big" data-a="menu">Done</button>`;
 }

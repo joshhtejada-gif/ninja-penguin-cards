@@ -66,7 +66,7 @@ function flash(v = .85) {
 // ---------- screens ----------
 const SCREENS = ['selOv', 'clanOv', 'mapOv', 'loadoutOv', 'titleOv', 'menuOv', 'rulesOv', 'introOv', 'endOv', 'pauseOv', 'packOv', 'cardsOv', 'custOv', 'statsOv', 'setOv', 'achOv'];
 const $ = id => document.getElementById(id);
-function hideScreens() { if (HUB.on) exitHub(); SCREENS.forEach(id => $(id).classList.add('hide')); playerPeng.showcase = false; $('custOv').classList.remove('creator'); oppPeng.g.visible = oppPeng.blob.visible = true; }
+function hideScreens() { coverOff(); $('menuOv').classList.remove('cover'); if (HUB.on) exitHub(); SCREENS.forEach(id => $(id).classList.add('hide')); playerPeng.showcase = false; $('custOv').classList.remove('creator'); oppPeng.g.visible = oppPeng.blob.visible = true; }
 function showScreen(id) { hideScreens(); $(id).classList.remove('hide'); }
 const openScreen = () => SCREENS.find(id => !$(id).classList.contains('hide'));
 const muteLabel = () => S.muted ? '🔇 Sound: Off' : '🔊 Sound: On';
@@ -84,38 +84,40 @@ function goMenu() {
   for (const p of [playerPeng, oppPeng]) { p.down = 0; p.fly = 0; p.offX = 0; p.kb = 0; p.act = null; }
   setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
   setDojo('street'); SND.setTheme('lofi'); SND.setDuck(.8);
-  renderMenu(); showScreen('menuOv');
+  renderMenu(); showScreen('menuOv'); coverCam();
 }
 function renderMenu() {
-  const prob = deckProblem();
-  $('menuBox').innerHTML = `<h1>Ninja Penguin Card Battle</h1><span class="kata">東京ストリート・カードバトル</span>
-    ${S.grand ? '<div class="master">🌟 GRANDMASTER OF ALL DOJOS 🌟</div>' : S.master ? '<div class="master">🏆 MASTER 🏆</div>' : ''}
-    ${S.clan ? `<p class="clanline">${CLANS[S.clan].emblem} <b>${CLANS[S.clan].clan}</b>${S.belt >= 8 ? ` · 👑 Master of the ${CLANS[S.clan].name}` : ''}</p>` : ''}
-    ${welcomeBack ? `<p style="color:#7dff8a;font-weight:700">Welcome back! Here are ${welcomeBack} free card packs for the belts you already earned.</p>` : ''}
-    <p>Your belt: ${chip(S.belt)} · ${progressText()}</p>
-    <p>Next opponent: <b>${nextOpp.name}</b> ${chip(nextOpp.belt)}</p>
-    ${prob ? `<p class="warn">⚠️ ${prob} Fix it in the Deck Builder.</p>` : ''}
-    ${S.clan ? `<button class="btn big" data-a="play">▶ Train at the ${CLANS[S.clan].name}</button>` : `<button class="btn big" data-a="clan">🏯 Choose your home dojo</button><button class="btn" data-a="play" style="width:100%;margin-top:6px">▶ Quick match</button>`}
-    ${testReady() ? `<button class="btn big boss" data-a="test">🥋 Belt Test: vs ${BOSSES[S.belt].name}</button>` : ''}
-    ${allMastered() || S.master ? `<button class="btn big sensei" data-a="sensei">🧙 ${S.master ? 'Rematch' : 'Challenge'} Sensei</button>` : ''}
-    <div class="mgrid">
-      <button class="btn" data-a="hub">🚶 Walk the Street</button>
-      <button class="btn" data-a="map">🗺️ Dojo Map</button>
-      <button class="btn" data-a="packs" ${S.packs.length ? '' : 'disabled'}>📦 Packs${S.packs.length ? `<span class="badge">${S.packs.length}</span>` : ''}</button>
-      <button class="btn" data-a="cards">🃏 My Cards</button>
-      <button class="btn" data-a="deck">🛠️ Deck Builder</button>
-      <button class="btn" data-a="custom">🎨 Customize</button>
-      <button class="btn" data-a="stats">📊 Stats</button>
-      <button class="btn" data-a="ach">🏅 Achievements</button>
-      <button class="btn" data-a="settings">⚙️ Settings</button>
-      <button class="btn" data-a="rules">📜 How to Play</button>
+  const prob = deckProblem(), issue = magIssue();
+  $('menuOv').classList.add('cover');
+  const C = S.clan ? CLANS[S.clan] : null;
+  const lines = [
+    `<div class="coverline"><span class="hlj">ベルト・ランク</span><span class="hle">YOUR BELT</span></div><div>${chip(S.belt)} <span class="coverline small">${progressText()}</span></div>`,
+    C ? `<div class="coverline pink"><span class="hlj">${{ fire: '炎', water: '水', snow: '雪' }[S.clan]}の一族</span><span class="hle">${C.emblem} ${C.clan}${S.belt >= 8 ? ' · 👑 MASTER' : ''}</span></div>` : '',
+    `<div class="coverline"><span class="hlj">次の相手</span><span class="hle">NEXT: ${nextOpp.name}</span></div><div>${chip(nextOpp.belt)}</div>`,
+    S.grand ? '<span class="mbadge big">🌟 GRANDMASTER</span>' : S.master ? '<span class="mbadge big">🏆 MASTER</span>' : '',
+    welcomeBack ? `<div class="coverline pink"><span class="hlj">おかえり!</span><span class="hle">WELCOME BACK · ${welcomeBack} FREE PACKS</span></div>` : '',
+    prob ? `<div class="coverline pink"><span class="hlj">デッキ注意</span><span class="hle">⚠️ ${prob}</span></div>` : '',
+  ].join('');
+  const cta = C ? `<button class="cv-burst" data-a="play">FIGHT!<small>試合開始 · ${C.name.toUpperCase()}</small></button>`
+    : `<button class="cv-burst" data-a="clan">JOIN!<small>道場選び · CHOOSE YOUR HOME DOJO</small></button><button class="btn" data-a="play">▶ Quick match</button>`;
+  $('menuBox').innerHTML = `<div class="cv-top"><div class="cv-issue"><span class="issue">${issue}</span><button class="btn" data-a="mute" style="pointer-events:auto;min-height:30px;padding:2px 10px;font-size:12px">${muteLabel()}</button></div>
+      <span class="cv-mast mt">Ninja Penguin</span><span class="cv-mast2 mt">Card Battle</span></div>
+    <div class="cv-left">${lines}</div>
+    <div class="cv-right">${cta}
+      ${S.packs.length ? `<span class="mbadge big boss">NEW! ${S.packs.length} PACK${S.packs.length > 1 ? 'S' : ''}</span>` : ''}
+      ${testReady() ? `<span class="mbadge boss">BOSS FIGHT</span><button class="btn big boss" data-a="test" style="pointer-events:auto;width:auto">🥋 昇段試験 vs ${BOSSES[S.belt].name}</button>` : ''}
+      ${allMastered() || S.master ? `<button class="btn big sensei" data-a="sensei" style="pointer-events:auto;width:auto">🧙 ${S.master ? 'Rematch' : 'Challenge'} Sensei</button>` : ''}</div>
+    <div class="cv-nav">
+      ${cvBtn('hub', 'ロビー', '🚶 Walk the Street')}${cvBtn('map', '道場マップ', '🗺️ Dojo Map')}
+      ${cvBtn('packs', 'パック', `📦 Packs${S.packs.length ? `<span class="badge">${S.packs.length}</span>` : ''}`, S.packs.length ? '' : 'disabled')}
+      ${cvBtn('cards', 'カード図鑑', '🃏 My Cards')}${cvBtn('deck', 'デッキ構築', '🛠️ Deck Builder')}${cvBtn('custom', '着せ替え', '🎨 Customize')}
+      ${cvBtn('stats', '戦績', '📊 Stats')}${cvBtn('ach', '実績', '🏅 Achievements')}${cvBtn('settings', '設定', '⚙️ Settings')}${cvBtn('rules', '遊び方', '📜 How to Play')}
     </div>
-    <div class="row"><button class="btn" data-a="mute">${muteLabel()}</button></div>
-    <p class="hint">Press ↑ or Enter to play</p>`;
+    <div class="cv-foot"><div class="barcode"></div><span class="hint">Press ↑ or Enter to play</span><span class="cv-stars">★ ★ ★</span></div>`;
 }
 function showIntro(B) {
   const sub = B === SENSEI ? 'Final Challenge' : B.master ? `Dojo Master · ${CLANS[B.rival].name}` : B.rival ? `${CLANS[B.rival].name} Belt Test · ${RIVAL_RANKS[B.belt][0]} → ${RIVAL_RANKS[B.belt + 1][0]} Belt` : `Belt Test · ${BELTS[B.belt][0]} → ${BELTS[B.belt + 1][0]} Belt`;
-  $('introBox').innerHTML = `<div class="btitle">${sub}</div>
+  $('introBox').innerHTML = `<span class="mbadge big boss">BOSS FIGHT!</span><div class="issue" style="margin:8px 0 4px">${magIssue()}</div><div class="btitle">${sub}</div>
     <p class="bname" style="color:${B.color}">${B.name}</p><div class="btitle">${B.title}</div>
     <p class="taunt">“${B.taunt}”</p>
     <p class="trule"><b>Special rule:</b> ${B.rule}</p>

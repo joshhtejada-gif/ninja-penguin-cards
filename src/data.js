@@ -241,7 +241,7 @@ save();
 
 const unlocked = x => x.sensei ? S.master : x.belt <= S.belt;
 const lockText = x => x.sensei ? 'Beat Sensei' : `${BELTS[x.belt][0]} Belt`;
-const chip = b => `<span class="belt${b === 8 ? ' black' : ''}" style="background:${hex(BELTS[b][1])};color:${b <= 2 ? '#2b1b10' : '#fff'}">${BELTS[b][0]} Belt</span>`;
+const chip = b => `<span class="belt${b === 8 ? ' black' : ''}" style="--bc:${hex(BELTS[b][1])}">${BELTS[b][0]} Belt</span>`;
 const testReady = () => S.belt < 8 && S.beltWins >= 3;
 const progressText = () => S.belt >= 8 ? (S.master ? 'Master!' : 'Top rank! Challenge Sensei') :
   testReady() ? `Belt Test ready: beat ${BOSSES[S.belt].name}!` : `${S.beltWins}/3 wins to the Belt Test`;

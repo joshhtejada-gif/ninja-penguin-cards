@@ -32,12 +32,13 @@ function cardCanvas(card) {
   g.beginPath(); g.arc(52, 52, 32, 0, Math.PI * 2); g.stroke();
   g.font = '38px ' + emo;
   g.fillText(EMOJI[card.el], 52, 55);
-  g.font = '900 46px system-ui,sans-serif'; g.lineWidth = 8; g.strokeStyle = '#2b1b10'; g.fillStyle = '#fff';
+  g.font = '900 50px "M PLUS Rounded 1c","Arial Rounded MT Bold",system-ui,sans-serif'; g.lineJoin = 'round';
+  g.lineWidth = 14; g.strokeStyle = '#111'; g.strokeText(card.num, 52, 118); g.lineWidth = 8; g.strokeStyle = '#fff'; g.fillStyle = '#0a5cff';
   if (card.p) { // power cards have a glowing number
     g.save(); g.shadowColor = '#5ff6ff'; g.shadowBlur = 26;
     g.fillStyle = '#7ffcff'; g.fillText(card.num, 52, 118); g.fillText(card.num, 52, 118);
     g.restore();
-    g.strokeStyle = '#063a52'; g.fillStyle = '#e9ffff';
+    g.lineWidth = 14; g.strokeStyle = '#111'; g.strokeText(card.num, 52, 118); g.lineWidth = 8; g.strokeStyle = '#fff'; g.fillStyle = '#0a5cff';
   }
   g.strokeText(card.num, 52, 118); g.fillText(card.num, 52, 118);
   // colour gem (top right)
@@ -52,12 +53,12 @@ function cardCanvas(card) {
     g.font = '26px ' + emo; g.fillStyle = '#fff'; g.fillText(POWERS[card.p].ico, 52, 181);
   }
   g.fillStyle = 'rgba(14,11,11,.92)'; rr(g, 24, CH - 80, CW - 48, 54, 10); g.fill(); g.strokeStyle = '#d6a43a'; g.lineWidth = 2; rr(g, 27, CH - 77, CW - 54, 48, 8); g.stroke();
-  g.fillStyle = '#fff'; g.font = '800 25px system-ui,sans-serif';
+  g.fillStyle = '#ffe600'; g.font = '400 23px "Dela Gothic One","Hiragino Kaku Gothic StdN","Arial Black",sans-serif'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#000'; g.strokeText(MOVES[card.el][card.m][0], CW / 2, CH - 60);
   g.fillText(MOVES[card.el][card.m][0], CW / 2, CH - 60);
   const sub = card.p ? `${R.name.toUpperCase()} · ${POWERS[card.p].short(card.pa)}` : `${R.name.toUpperCase()} · ${col.name.toUpperCase()}`;
   g.fillStyle = card.p ? '#7ffcff' : card.r === 0 ? '#ddd' : FRAME_GLOW[card.r] === '#ffffff' ? '#ffd76a' : FRAME_GLOW[card.r];
   let fs = 15;
-  do { g.font = `700 ${fs}px system-ui,sans-serif`; fs--; } while (g.measureText(sub).width > CW - 60 && fs > 9);
+  do { g.font = `600 ${fs}px "Oswald","Arial Narrow",system-ui,sans-serif`; fs--; } while (g.measureText(sub).width > CW - 60 && fs > 9);
   g.fillText(sub, CW / 2, CH - 37);
   return c;
 }

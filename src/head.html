@@ -4,9 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Ninja Penguin Card Battle</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&display=swap">
 <style>
+/*@FONTS@*/
   html,body{margin:0;height:100%;overflow:hidden;background:#2b1b10;color:#fff;
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
   canvas{display:block}
@@ -235,17 +234,17 @@
   @keyframes bob{to{transform:translateY(-6px) rotate(4deg)}}
   @keyframes step{0%{transform:translate(-8px,0)}50%{transform:translate(8px,-6px)}100%{transform:translate(-8px,0)}}
   @keyframes flap{from{transform:rotate(30deg)}to{transform:rotate(-20deg)}}
-  #loadOv .ltitle{font-family:'Bangers',Impact,sans-serif;font-size:clamp(28px,5vw,44px);letter-spacing:.08em;color:#ffd76a}
+  #loadOv .ltitle{font-family:var(--f-pop);font-size:clamp(28px,5vw,44px);letter-spacing:.08em;color:#ffd76a}
   #loadOv .tip{max-width:min(90vw,460px);text-align:center;font-size:15px;opacity:.9;min-height:3em}
   #loadOv .tip b{color:#ffd76a}
   /* title screen */
   #titleOv{background:linear-gradient(180deg,rgba(10,6,3,.15),rgba(10,6,3,.05) 40%,rgba(10,6,3,.55));flex-direction:column;justify-content:space-between;padding:8vh 16px 9vh;cursor:pointer}
-  .logo{text-align:center;font-family:'Bangers',Impact,'Arial Black',sans-serif;line-height:.9;letter-spacing:.04em;filter:drop-shadow(0 6px 0 #1a0f08) drop-shadow(0 0 22px rgba(255,170,60,.45));animation:logoIn .9s cubic-bezier(.2,1.5,.4,1) both}
+  .logo{text-align:center;font-family:var(--f-pop);line-height:.9;letter-spacing:.04em;filter:drop-shadow(0 6px 0 #1a0f08) drop-shadow(0 0 22px rgba(255,170,60,.45));animation:logoIn .9s cubic-bezier(.2,1.5,.4,1) both}
   .logo .l1{display:block;font-size:clamp(54px,12vw,138px);color:#ffd76a;-webkit-text-stroke:3px #1a0f08;transform:rotate(-3deg)}
   .logo .l2{display:block;font-size:clamp(30px,6vw,68px);color:#fff;-webkit-text-stroke:2px #1a0f08;transform:rotate(-3deg);margin-top:.12em}
   .logo .l2 span{color:#ff6a4a}
   @keyframes logoIn{from{opacity:0;transform:scale(.4) translateY(-40px)}to{opacity:1;transform:none}}
-  .press{font-family:'Bangers',Impact,sans-serif;font-size:clamp(22px,3.6vw,34px);letter-spacing:.12em;color:#fff;text-shadow:0 3px 0 #000;animation:blink 1.4s ease-in-out infinite}
+  .press{font-family:var(--f-pop);font-size:clamp(22px,3.6vw,34px);letter-spacing:.12em;color:#fff;text-shadow:0 3px 0 #000;animation:blink 1.4s ease-in-out infinite}
   @keyframes blink{50%{opacity:.25}}
   /* vs screen */
   #vsOv{position:fixed;inset:0;z-index:30;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,rgba(30,18,40,.7),rgba(5,3,10,.92));cursor:pointer}
@@ -254,9 +253,9 @@
   #vsOv .side.r{right:-6%;background:linear-gradient(240deg,var(--c2),transparent 85%);clip-path:polygon(22% 0,100% 0,100% 100%,0 100%);animation:slideR .5s cubic-bezier(.2,1,.3,1) both;align-items:flex-end;padding-right:10%;text-align:right}
   #vsOv img{position:absolute;bottom:18vh;height:68vh;max-width:60vw;object-fit:contain;filter:drop-shadow(0 0 20px rgba(0,0,0,.6))}
   #vsOv .l img{left:12%} #vsOv .r img{right:12%}
-  #vsOv .nm{position:relative;font-family:'Bangers',Impact,sans-serif;font-size:clamp(30px,5.5vw,64px);letter-spacing:.05em;color:#fff;-webkit-text-stroke:2px #000;text-shadow:0 4px 0 #000}
+  #vsOv .nm{position:relative;font-family:var(--f-pop);font-size:clamp(30px,5.5vw,64px);letter-spacing:.05em;color:#fff;-webkit-text-stroke:2px #000;text-shadow:0 4px 0 #000}
   #vsOv .ttl{position:relative;font-weight:800;letter-spacing:.15em;text-transform:uppercase;font-size:12px;opacity:.9}
-  #vsOv .vs{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-family:'Bangers',Impact,sans-serif;font-size:clamp(80px,16vw,190px);color:#ffd76a;-webkit-text-stroke:4px #1a0f08;text-shadow:0 8px 0 #1a0f08,0 0 40px #ffb300;animation:vsIn .7s .35s cubic-bezier(.2,1.8,.4,1) both}
+  #vsOv .vs{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-family:var(--f-pop);font-size:clamp(80px,16vw,190px);color:#ffd76a;-webkit-text-stroke:4px #1a0f08;text-shadow:0 8px 0 #1a0f08,0 0 40px #ffb300;animation:vsIn .7s .35s cubic-bezier(.2,1.8,.4,1) both}
   #vsOv .dj{position:absolute;left:0;right:0;bottom:4vh;text-align:center;font-weight:800;letter-spacing:.2em;text-transform:uppercase;font-size:clamp(12px,1.8vw,16px);animation:ovIn .4s .6s both}
   @keyframes slideL{from{transform:translateX(-100%)}to{transform:none}} @keyframes slideR{from{transform:translateX(100%)}to{transform:none}}
   @keyframes vsIn{from{transform:translate(-50%,-50%) scale(3) rotate(-20deg);opacity:0}to{transform:translate(-50%,-50%) scale(1) rotate(-6deg);opacity:1}}
@@ -304,12 +303,12 @@
   @keyframes cutin{0%{opacity:0;transform:translateX(-60%)}14%{opacity:1;transform:translateX(0)}82%{opacity:1;transform:translateX(4%)}100%{opacity:0;transform:translateX(70%)}}
   @keyframes speed{to{transform:translateY(23px)}} @keyframes speedx{to{transform:translateX(-42px)}}
   #slam{position:fixed;left:0;right:0;top:38%;text-align:center;z-index:22;pointer-events:none;opacity:0;--c:#ff8a2a;
-    font-family:'Bangers',Impact,'Arial Black',sans-serif;font-size:clamp(46px,10vw,124px);letter-spacing:.05em;color:var(--c);
+    font-family:var(--f-pop);font-size:clamp(46px,10vw,124px);letter-spacing:.05em;color:var(--c);
     -webkit-text-stroke:3px #120a06;text-shadow:0 6px 0 #120a06,0 0 34px var(--c);transform-origin:center}
   #slam.on{animation:slam .95s cubic-bezier(.2,1.6,.4,1) both}
   @keyframes slam{0%{transform:scale(3.2) rotate(-6deg);opacity:0}22%{transform:scale(1) rotate(-3deg);opacity:1}85%{opacity:1}100%{transform:scale(1.06) rotate(-3deg);opacity:0}}
   #announce{position:fixed;left:0;right:0;top:15%;text-align:center;z-index:19;pointer-events:none;opacity:0;--c:#ffd76a;
-    font-family:'Bangers',Impact,'Arial Black',sans-serif;font-size:clamp(34px,6.5vw,76px);letter-spacing:.06em;color:var(--c);
+    font-family:var(--f-pop);font-size:clamp(34px,6.5vw,76px);letter-spacing:.06em;color:var(--c);
     -webkit-text-stroke:2px #120a06;text-shadow:0 5px 0 #120a06,0 0 24px var(--c)}
   #announce small{display:block;font-size:.38em;letter-spacing:.08em;-webkit-text-stroke:1px #120a06}
   #announce.on{animation:ann 1.6s cubic-bezier(.2,1.5,.4,1) both}
@@ -333,13 +332,13 @@
   .box{position:relative;background:linear-gradient(160deg,rgba(20,12,38,.94),rgba(7,5,16,.97));border:2px solid rgba(5,217,232,.75);border-radius:6px;color:#e9ecff;
     box-shadow:0 0 0 1px rgba(255,255,255,.05) inset,0 0 16px rgba(5,217,232,.4),0 0 46px rgba(255,42,109,.22)}
   .box::after{content:'';position:absolute;left:10px;right:10px;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--neon),var(--clan,#ffd76a),var(--neon2),transparent);opacity:.9;pointer-events:none}
-  .box h1,.box h2,.chrome{font-family:'Bangers',Impact,sans-serif;font-weight:400;letter-spacing:.05em;background:var(--chrome);-webkit-background-clip:text;background-clip:text;color:transparent;
+  .box h1,.box h2,.chrome{font-family:var(--f-pop);font-weight:400;letter-spacing:.05em;background:var(--chrome);-webkit-background-clip:text;background-clip:text;color:transparent;
     filter:drop-shadow(0 2px 0 #000) drop-shadow(0 0 8px rgba(5,217,232,.45))}
   .chrome span{display:block;font-size:.5em;letter-spacing:.2em}
   .btn{background:linear-gradient(180deg,rgba(44,32,78,.92),rgba(14,10,30,.96));color:#eaf6ff;border:1.5px solid rgba(5,217,232,.5);border-radius:4px;box-shadow:0 0 8px rgba(5,217,232,.15)}
   .btn:hover{border-color:var(--neon2);box-shadow:0 0 14px rgba(5,217,232,.6);filter:none}
   .btn.big{background:linear-gradient(100deg,#ff2a6d,#ff7a18);color:#fff;border:1.5px solid #ffd1e0;text-shadow:0 2px 0 rgba(0,0,0,.45);box-shadow:0 0 18px rgba(255,42,109,.5);
-    font-family:'Bangers',Impact,sans-serif;font-weight:400;letter-spacing:.08em;font-size:clamp(19px,2.8vw,25px);clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+    font-family:var(--f-pop);font-weight:400;letter-spacing:.08em;font-size:clamp(19px,2.8vw,25px);clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
   .btn.boss{background:linear-gradient(100deg,#ff3a3a,#8a0a1a);clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
   .btn.sensei{background:linear-gradient(100deg,#b07bff,#3a1a8a);clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
   .btn.sel{border-color:var(--neon);box-shadow:0 0 0 2px var(--neon) inset,0 0 12px rgba(255,42,109,.6)}
@@ -374,7 +373,7 @@
   #selOv{background:linear-gradient(180deg,rgba(4,2,12,.35),rgba(4,2,12,.0) 30%,rgba(4,2,12,.0) 55%,rgba(4,2,12,.85));align-items:flex-end;pointer-events:none}
   #selOv .selwrap{pointer-events:auto;width:100%;max-width:980px;display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:end;padding-bottom:max(10px,env(safe-area-inset-bottom))}
   #selOv .pinfo{text-align:left}#selOv .pinfo.r{text-align:right}
-  #selOv .pname{font:400 clamp(26px,4.4vw,54px)/1 'Bangers',Impact,sans-serif;letter-spacing:.05em;background:var(--chrome);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #000) drop-shadow(0 0 12px rgba(255,42,109,.6))}
+  #selOv .pname{font:400 clamp(26px,4.4vw,54px)/1 var(--f-pop);letter-spacing:.05em;background:var(--chrome);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #000) drop-shadow(0 0 12px rgba(255,42,109,.6))}
   #selOv .ptag{font-size:11px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#7ffcff}
   #selOv .stat{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.1em;margin:3px 0}
   #selOv .pinfo.r .stat{justify-content:flex-end}
@@ -385,10 +384,10 @@
   #selOv .cell img{width:100%;height:100%;object-fit:cover;transform:skewX(6deg) scale(1.15)}
   #selOv .cell .el{position:absolute;right:2px;bottom:0;font-size:14px;transform:skewX(6deg)}
   #selOv .cell.on{border-color:var(--neon);box-shadow:0 0 0 2px var(--neon),0 0 18px var(--neon);z-index:1}
-  #selOv .cell.rnd{display:flex;align-items:center;justify-content:center;font:400 34px 'Bangers',Impact,sans-serif;color:#ffd1e0}
-  #selOv .p1{position:absolute;left:4px;top:2px;font:400 13px 'Bangers',Impact,sans-serif;color:#ff2a6d;text-shadow:0 0 6px #ff2a6d;transform:skewX(6deg)}
+  #selOv .cell.rnd{display:flex;align-items:center;justify-content:center;font:400 34px var(--f-pop);color:#ffd1e0}
+  #selOv .p1{position:absolute;left:4px;top:2px;font:400 13px var(--f-pop);color:#ff2a6d;text-shadow:0 0 6px #ff2a6d;transform:skewX(6deg)}
   #selOv .selhead{position:fixed;top:max(14px,env(safe-area-inset-top));left:0;right:0;text-align:center;pointer-events:none}
-  #selOv .selhead b{font:400 clamp(26px,4.6vw,52px) 'Bangers',Impact,sans-serif;letter-spacing:.1em;background:var(--chrome);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #000) drop-shadow(0 0 14px rgba(5,217,232,.7))}
+  #selOv .selhead b{font:400 clamp(26px,4.6vw,52px) var(--f-pop);letter-spacing:.1em;background:var(--chrome);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #000) drop-shadow(0 0 14px rgba(5,217,232,.7))}
   #selOv .selhead small{display:block;font:900 13px "Hiragino Sans","Noto Sans JP",sans-serif;letter-spacing:.6em;color:#ffe6f1;text-shadow:0 0 8px #ff2a6d}
   #selOv .gobtns{display:flex;gap:6px;justify-content:center;margin-top:8px}
   #selOv .stages{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:8px;max-width:470px}
@@ -404,7 +403,7 @@
   /* street hub */
   #hubUI{position:fixed;inset:0;pointer-events:none;z-index:12}
   #hubUI .hubtop{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;gap:8px;pointer-events:auto}
-  #hubUI .hubname{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));text-align:right;font:400 clamp(20px,3vw,30px) 'Bangers',Impact,sans-serif;letter-spacing:.08em;
+  #hubUI .hubname{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));text-align:right;font:400 clamp(20px,3vw,30px) var(--f-pop);letter-spacing:.08em;
     background:var(--chrome);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #000) drop-shadow(0 0 10px rgba(255,42,109,.7))}
   #hubUI .hubname small{display:block;font:900 11px "Hiragino Sans","Noto Sans JP",sans-serif;letter-spacing:.5em;color:#ffe6f1;-webkit-text-fill-color:#ffe6f1}
   #hubPrompt{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(640px,calc(100% - 32px));pointer-events:auto;text-align:center}
@@ -412,12 +411,137 @@
   .hubcard{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;text-align:left;padding:12px 16px;background:linear-gradient(160deg,rgba(20,12,38,.94),rgba(7,5,16,.97));
     border:2px solid var(--gc);box-shadow:0 0 18px var(--gc);border-radius:6px;animation:boxIn .3s cubic-bezier(.2,1.35,.4,1) both;color:#e9ecff}
   .hubcard .hk{grid-row:span 2;font:900 46px/1 "Hiragino Mincho ProN","Yu Mincho",serif;color:#fff;text-shadow:0 0 12px var(--gc),0 0 30px var(--gc)}
-  .hubcard .hi{display:flex;flex-direction:column;gap:2px;font-size:12px;min-width:0}.hubcard .hi b{font:400 24px 'Bangers',Impact,sans-serif;letter-spacing:.06em}
+  .hubcard .hi{display:flex;flex-direction:column;gap:2px;font-size:12px;min-width:0}.hubcard .hi b{font:400 24px var(--f-pop);letter-spacing:.06em}
   .hubcard .hb{grid-column:2}.hubcard .hb .btn.big{margin-top:6px;min-height:42px}
+
+  /* =================== 2000s Japanese fight-magazine type =================== */
+  :root{--pink:#ff2d8f;--yel:#ffe600;--red:#e60012;--blu:#0a5cff;--ink:#0e0a10;
+    --f-pop:"Mochiy Pop One","Hiragino Maru Gothic ProN","Arial Rounded MT Bold","Arial Black",system-ui,sans-serif;
+    --f-head:"Dela Gothic One","Hiragino Kaku Gothic StdN","Hiragino Sans","Arial Black",system-ui,sans-serif;
+    --f-deco:"Mochiy Pop One","Hiragino Maru Gothic ProN","Arial Black",sans-serif;
+    --f-num:"M PLUS Rounded 1c","Arial Rounded MT Bold","Hiragino Maru Gothic ProN",system-ui,sans-serif;
+    --f-cond:"Oswald","Arial Narrow","Helvetica Neue","Hiragino Sans",system-ui,sans-serif;
+    --star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1l2.6 6 6.4.5-4.9 4.2 1.5 6.3L10 14.6 4.4 18l1.5-6.3L1 7.5 7.4 7z' fill='%23ffe600' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E")}
+  html,body,button,input{font-family:var(--f-cond);font-weight:600;letter-spacing:.005em}
+  /* 1. main titles: chunky rounded marker letters, hot pink, thick white outline, dark drop shadow */
+  .mt,.box h1,.box h2,#coverTitle,#announce,#slam,.logo .l1,.logo .l2,#vsOv .vs,#vsOv .nm,#selOv .pname,#selOv .selhead b,.bb h2,.intro .bname,#hubUI .hubname,#loadOv .ltitle,.clan h2{
+    font-family:var(--f-pop)!important;font-weight:400!important;color:var(--pink)!important;-webkit-text-fill-color:var(--pink)!important;background:none!important;
+    -webkit-background-clip:border-box!important;background-clip:border-box!important;-webkit-text-stroke:.16em #fff!important;paint-order:stroke fill;text-shadow:none!important;
+    filter:drop-shadow(.045em .065em 0 #1c0614) drop-shadow(0 .09em .18em rgba(0,0,0,.55))!important;letter-spacing:.01em!important;line-height:1.08}
+  .wbw{display:inline-block;white-space:nowrap}.wb{display:inline-block;transform:rotate(var(--r,0deg)) translateY(var(--y,0)) scale(var(--s,1))}
+  .emo{-webkit-text-stroke:0!important;-webkit-text-fill-color:initial!important;filter:none}
+  .box h1 small,.box h2 small,.box h2 span:not(.wb):not(.wbw):not(.emo){-webkit-text-stroke:0!important}
+  #sideKana{position:fixed;top:50%;right:max(8px,env(safe-area-inset-right));transform:translateY(-50%) rotate(2deg);writing-mode:vertical-rl;z-index:9;pointer-events:none;
+    font:400 clamp(30px,5.6vh,64px)/1.02 var(--f-pop);color:var(--pink);-webkit-text-stroke:.14em #fff;paint-order:stroke fill;filter:drop-shadow(.05em .06em 0 #1c0614);letter-spacing:.04em;opacity:0;transition:opacity .3s}
+  @media (max-width:720px){#sideKana{font-size:28px}}
+  #sideKana.on{opacity:1} #sideKana.left{right:auto;left:max(8px,env(safe-area-inset-left))}
+  #sideKana small{font:400 .3em var(--f-head);color:var(--yel);-webkit-text-stroke:.12em #000;letter-spacing:.2em;margin-top:.6em}
+  #neonSign{display:none!important}
+  #coverTitle{position:fixed;z-index:40;pointer-events:none;font-size:clamp(30px,5.4vw,64px);max-width:min(92vw,820px);transform:rotate(-3deg);transform-origin:left bottom;opacity:0}
+  #coverTitle.on{opacity:1;animation:ctIn .45s cubic-bezier(.2,1.6,.4,1) both}#coverTitle.side{max-width:46vw;font-size:clamp(34px,6.4vw,92px);line-height:1}
+  @keyframes ctIn{from{opacity:0;transform:rotate(-8deg) scale(1.6)}to{opacity:1;transform:rotate(-3deg)}}
+  .box .covered{display:none!important}
+  /* 2. headlines and section labels: heavy gothic, yellow on black, Japanese on top, English under */
+  .hl,.box h3,.crl,.ptag,#vsOv .ttl,#vsOv .dj,.setrow label,.stat small,.resgrid small,.mapinfo h3,.ev h3,.kata,.intro .btitle,.press,#msg,.clan .cs,.toast b,.master,.clanline b,.hubcard .hi b,.coverline{
+    font-family:var(--f-head)!important;font-weight:400!important;color:var(--yel)!important;-webkit-text-fill-color:var(--yel)!important;-webkit-text-stroke:0!important;letter-spacing:.02em!important;
+    text-shadow:1.5px 0 0 #000,-1.5px 0 0 #000,0 1.5px 0 #000,0 -1.5px 0 #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000!important;text-transform:none!important}
+  .box h3,.crl,.ptag,.setrow label,.mapinfo h3,.ev h3,.kata,.intro .btitle,.press,#vsOv .ttl,#vsOv .dj,.clan .cs,.coverline{display:inline-block;background:#050304;padding:.18em .55em .12em;transform:skewX(-7deg);box-shadow:3px 3px 0 var(--red);opacity:1!important}
+  .hlj{display:block;font-size:1em;line-height:1.15}.hle{display:block;font-size:.58em;color:#fff;-webkit-text-fill-color:#fff;letter-spacing:.07em;line-height:1.2}
+  .stat small,.resgrid small{background:#050304;padding:.15em .45em;display:inline-block;margin-bottom:4px;font-size:14px!important}
+  .press{font-size:clamp(18px,2.8vw,28px)!important;padding:.25em .8em}
+  #msg{font-size:clamp(22px,3.6vw,40px)} #msg small{font-family:var(--f-cond)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:.46em!important}
+  /* 3. badges: white box, thick red border, yellow stars in the corners, a yellow word outlined in black */
+  .mbadge,.belt,.pc .new,.toast{position:relative;display:inline-flex;align-items:center;gap:.35em;background:var(--star) no-repeat 1px 1px/8px,var(--star) no-repeat calc(100% - 1px) 1px/8px,var(--star) no-repeat 1px calc(100% - 1px)/8px,var(--star) no-repeat calc(100% - 1px) calc(100% - 1px)/8px,#fff!important;
+    border:3px solid var(--red)!important;border-radius:2px!important;padding:.22em .8em .16em!important;font:400 12px/1.15 var(--f-head)!important;color:var(--yel)!important;-webkit-text-fill-color:var(--yel)!important;
+    -webkit-text-stroke:.2em #000;paint-order:stroke fill;letter-spacing:.04em;box-shadow:2px 3px 0 rgba(0,0,0,.65)!important;transform:rotate(-2deg);text-shadow:none!important;white-space:nowrap}
+  .belt::before{content:'';display:inline-block;width:1.2em;height:.62em;background:var(--bc,#fff);border:1.5px solid #000;transform:skewX(-10deg)}
+  .belt.black{box-shadow:2px 3px 0 rgba(0,0,0,.65),0 0 0 2px #ffd76a!important}
+  .mbadge.big{font-size:18px}.mbadge.boss{transform:rotate(3deg)}
+  .issue,.box::before{font:400 10px/1 var(--f-head)!important;color:var(--red)!important;letter-spacing:.14em}
+  .box::before{content:var(--issue,"VOL.1");position:absolute;top:9px;left:14px;right:14px;text-align:left;border-bottom:2px solid var(--red);padding-bottom:4px;white-space:nowrap;overflow:hidden}
+  .box::after{content:"★ ★ ★"!important;position:absolute!important;top:5px!important;right:12px!important;left:auto!important;height:auto!important;background:none!important;color:var(--yel);font:400 12px var(--f-head);-webkit-text-stroke:.2em #000;paint-order:stroke fill;opacity:1}
+  /* 4. small text: condensed bold gothic in white; numbers in a rounded font, blue with a white outline */
+  .box p,.hint,.sub,.lkt,.box li,.taunt,.trule,.tip,.ach small,.clan p{font-family:var(--f-cond)!important;font-weight:600;color:#fff;letter-spacing:.005em}
+  .hint{color:#d8d0e0!important;opacity:1!important}
+  .num,#time,#score b,.stat b,.resgrid b,.badge,.deckbar b,.ci .cnt,.bb p b,#combo small{font-family:var(--f-num)!important;font-weight:900!important;color:var(--blu)!important;-webkit-text-fill-color:var(--blu)!important;
+    -webkit-text-stroke:.2em #fff;paint-order:stroke fill;filter:drop-shadow(1px 2px 0 rgba(0,0,0,.6));letter-spacing:0}
+  #time{font-size:clamp(28px,4.6vw,48px)} #time.low{-webkit-text-fill-color:var(--red)!important}
+  #score{font-family:var(--f-head);color:#fff} .name{font-family:var(--f-head);font-weight:400;color:var(--yel);text-shadow:1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
+  .badge{background:#fff!important;border:2px solid var(--red)!important;font-size:13px!important;padding:0 6px!important}
+  .ci .cnt{background:none!important;font-size:18px!important}
+  /* 5. magazine pages: ink page, halftone, white rule, pink offset shadow */
+  .overlay{background:radial-gradient(ellipse at 50% 30%,rgba(30,8,30,.42),rgba(4,2,8,.8))}
+  .box{background:#110d14 radial-gradient(rgba(255,255,255,.055) 24%,transparent 28%) 0 0/5px 5px!important;border:3px solid #fff!important;border-radius:2px!important;
+    box-shadow:0 0 0 3px #000,9px 9px 0 3px #000,9px 9px 0 0 var(--pink)!important;padding:36px 22px 18px!important;color:#fff}
+  .box>h1,.box>h2{display:block;font-size:clamp(28px,4.6vw,46px)!important;margin:2px 0 12px!important;transform:rotate(-2deg)}
+  .btn{background:#0b080c!important;color:#fff!important;-webkit-text-fill-color:#fff;border:2px solid #fff!important;border-radius:0!important;box-shadow:3px 3px 0 #000!important;
+    font-family:var(--f-head)!important;font-weight:400!important;letter-spacing:.02em;clip-path:none!important;text-shadow:none}
+  .btn:not(:disabled):hover{background:var(--yel)!important;color:#000!important;-webkit-text-fill-color:#000;border-color:#000!important;box-shadow:3px 3px 0 var(--pink)!important}
+  .btn.sel{background:var(--yel)!important;color:#000!important;-webkit-text-fill-color:#000;border-color:#000!important;box-shadow:3px 3px 0 var(--pink)!important}
+  .btn.big{font-family:var(--f-pop)!important;font-size:clamp(19px,2.8vw,26px)!important;background:var(--pink)!important;-webkit-text-fill-color:#fff;-webkit-text-stroke:.14em #000;paint-order:stroke fill;
+    border:3px solid #000!important;box-shadow:5px 5px 0 #000!important;transform:rotate(-1deg)}
+  .btn.big:not(:disabled):hover{background:#ff5aa8!important;-webkit-text-fill-color:#fff;box-shadow:5px 5px 0 var(--yel)!important}
+  .btn.boss{background:var(--red)!important}.btn.sensei{background:#6a1fd0!important}
+  .it{background:#0b080c!important;border:2px solid rgba(255,255,255,.75)!important;border-radius:0!important;font-family:var(--f-head);font-weight:400}
+  .it.sel{background:var(--yel)!important;color:#000;border-color:#000!important;box-shadow:3px 3px 0 var(--pink)!important}
+  .it .rr{font-family:var(--f-head)}
+  input[type=range]{accent-color:var(--pink)} input[type=checkbox]{accent-color:var(--pink);width:20px;height:20px}
+  .stat,.resgrid div,.ach,.mapinfo,.bossinfo,.clan,.beltprog,.hubcard,.ev{border:2px solid #fff!important;border-radius:0!important;background:#0b080c!important;box-shadow:4px 4px 0 #000}
+  .clan{box-shadow:6px 6px 0 var(--cc,var(--pink))!important}
+  .intro .bname{font-size:clamp(40px,7vw,72px)!important}
+  /* print texture over everything: halftone dots, paper grain, slightly faded ink */
+  #printFx{position:fixed;inset:0;pointer-events:none;z-index:95}
+  #printFx i{position:absolute;inset:0}
+  #printFx .ht{background:radial-gradient(rgba(20,10,30,.9) 30%,transparent 34%) 0 0/4px 4px;opacity:.07;mix-blend-mode:multiply}
+  #printFx .gr{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .45 0 0 0 0 .4 0 0 0 1.2 -.1'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");opacity:.16;mix-blend-mode:overlay}
+  #printFx .fd{background:#f2e2c4;opacity:.07;mix-blend-mode:screen}
+  #printFx .mg{background:radial-gradient(ellipse at 50% 50%,transparent 60%,rgba(60,30,20,.18))}
+  /* the main menu is a magazine cover with you as the cover fighter */
+  #menuOv.cover{background:linear-gradient(180deg,rgba(0,0,0,.12),transparent 30%,transparent 62%,rgba(0,0,0,.55));padding:0;align-items:stretch;justify-content:stretch;pointer-events:none}
+  #menuOv.cover .box{background:none!important;border:0!important;box-shadow:none!important;max-width:none!important;max-height:none!important;overflow:visible!important;animation:none!important;text-align:left;
+    position:relative;display:grid;width:100%;height:100%;box-sizing:border-box;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto auto;
+    padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important;color:#fff;font-family:var(--f-cond)}
+  #menuOv.cover .box::before,#menuOv.cover .box::after{content:none!important}
+  .cv-top{grid-column:1/3;pointer-events:none}
+  .cv-issue{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:3px solid var(--red);padding-bottom:4px;margin-bottom:2px}
+  .cv-issue .issue{font-size:12px!important}
+  .cv-mast{font-size:clamp(46px,10.5vw,148px);line-height:.92;display:block;transform:rotate(-2.5deg);transform-origin:left;margin:.02em 0 0 -.02em;max-width:96%}
+  .cv-mast2{font-size:clamp(28px,5.2vw,74px);display:block;transform:rotate(-2.5deg);margin:-.1em 0 0 .3em}
+  .cv-left,.cv-right{display:flex;flex-direction:column;gap:9px;pointer-events:none;min-width:0}
+  .cv-left{align-items:flex-start;padding-top:8px}.cv-right{align-items:flex-end;justify-content:flex-start;padding-top:8px;padding-right:clamp(40px,6vw,80px)}
+  .coverline{font-size:clamp(14px,1.9vw,22px);max-width:min(40vw,360px);pointer-events:auto}
+  .coverline .hle{font-size:.6em}
+  .coverline.pink{color:#fff!important;-webkit-text-fill-color:#fff!important;background:var(--pink)}
+  .coverline.small{font-size:clamp(12px,1.4vw,16px)}
+  .cv-burst{pointer-events:auto;position:relative;width:clamp(150px,17vw,220px);aspect-ratio:1;border:0;cursor:pointer;background:var(--yel);transform:rotate(-8deg);margin:6px 0;
+    clip-path:polygon(50% 0%,57% 16%,72% 4%,72% 22%,90% 16%,83% 33%,100% 36%,86% 49%,100% 62%,83% 66%,90% 84%,72% 78%,72% 96%,57% 84%,50% 100%,43% 84%,28% 96%,28% 78%,10% 84%,17% 66%,0% 62%,14% 49%,0% 36%,17% 33%,10% 16%,28% 22%,28% 4%,43% 16%);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;font:400 clamp(26px,3.2vw,40px)/1 var(--f-pop);color:var(--red);-webkit-text-stroke:.14em #fff;paint-order:stroke fill;filter:drop-shadow(4px 5px 0 #000);animation:burstPulse 1.6s ease-in-out infinite;transition:transform .15s}
+  .cv-burst:hover{transform:rotate(-4deg) scale(1.07)} .cv-burst small{font:400 .36em var(--f-head);color:#000;-webkit-text-stroke:0;margin-top:.3em;max-width:70%;text-align:center}
+  @keyframes burstPulse{50%{transform:rotate(-8deg) scale(1.06)}}
+  .cv-nav{grid-column:1/3;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;pointer-events:auto;align-items:end}
+  .cv-nav .btn{min-height:46px;padding:4px 6px;font-size:clamp(11px,1.15vw,14px);flex-direction:column;gap:0;line-height:1.1}
+  .cv-nav .btn .hlj{font-size:.8em}
+  .cv-foot{grid-column:1/3;display:flex;justify-content:space-between;align-items:flex-end;margin-top:6px;pointer-events:auto}
+  .barcode{width:96px;height:34px;background:repeating-linear-gradient(90deg,#000 0 2px,#fff 2px 3px,#000 3px 4px,#fff 4px 6px,#000 6px 9px,#fff 9px 10px);border:3px solid #fff;box-shadow:2px 2px 0 #000}
+  .cv-stars{color:var(--yel);font:400 18px var(--f-head);-webkit-text-stroke:.2em #000;paint-order:stroke fill}
+  @media (max-width:720px){#menuOv.cover .box{grid-template-columns:1fr 1fr}.cv-right{padding-right:44px}.cv-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.coverline{max-width:44vw}.cv-burst{width:130px}}
+  /* loading screen as a magazine teaser */
+  #loadOv .ltitle{font-size:clamp(40px,8vw,90px)!important}
+  .runner{display:none!important}
+  .nowl{font:400 clamp(16px,2.4vw,24px) var(--f-head);color:var(--yel);text-shadow:1.5px 0 0 #000,-1.5px 0 0 #000,0 1.5px 0 #000,0 -1.5px 0 #000;margin:18px 0 8px}
+  .nowl i{display:inline-block;font-style:normal;animation:nwb .9s ease-in-out infinite}
+  @keyframes nwb{50%{transform:translateY(-6px)}}
+  .spinstar{width:54px;height:54px;margin:0 auto;background:var(--star) center/contain no-repeat;animation:spin 1.2s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .logo .kana{position:fixed;right:max(10px,env(safe-area-inset-right));top:50%;transform:translateY(-50%) rotate(2deg);writing-mode:vertical-rl;margin:0!important;
+    font:400 clamp(28px,5.4vh,60px)/1 var(--f-pop)!important;color:var(--pink)!important;-webkit-text-stroke:.14em #fff;paint-order:stroke fill;text-shadow:none!important;letter-spacing:.04em!important}
+  #announce small,#slam small{font-family:var(--f-head)!important;color:var(--yel)!important;-webkit-text-fill-color:var(--yel)!important;-webkit-text-stroke:.2em #000!important;letter-spacing:.06em!important}
+  html{font-synthesis:none}
+  .title-badges{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
 </style>
 </head>
 <body>
-<div id="loadOv"><div class="ltitle">Ninja Penguin</div><div class="runner"><div class="rp"><i class="fl"></i><i class="b"></i><i class="w"></i><i class="hb"></i><i class="e l"></i><i class="e r"></i><i class="k"></i><i class="f l"></i><i class="f r"></i></div><div class="ground"></div></div>
+<div id="loadOv"><div class="issue">VOL.— ★ 次号予告 ★ NEXT ISSUE</div><div class="ltitle">Ninja Penguin</div><div class="nowl"><i style="animation-delay:0.00s">N</i><i style="animation-delay:0.07s">O</i><i style="animation-delay:0.14s">W</i><i style="animation-delay:0.21s"> </i><i style="animation-delay:0.28s">L</i><i style="animation-delay:0.35s">O</i><i style="animation-delay:0.42s">A</i><i style="animation-delay:0.49s">D</i><i style="animation-delay:0.56s">I</i><i style="animation-delay:0.63s">N</i><i style="animation-delay:0.70s">G</i><i style="animation-delay:0.77s">…</i></div><div class="spinstar"></div><div class="runner"><div class="rp"><i class="fl"></i><i class="b"></i><i class="w"></i><i class="hb"></i><i class="e l"></i><i class="e r"></i><i class="k"></i><i class="f l"></i><i class="f r"></i></div><div class="ground"></div></div>
   <div>Loading<span id="ldots">...</span></div><div class="tip" id="tip">Win a round with a <b>power card</b> ⚡ to set off its power.</div></div>
 <div id="hud">
   <div class="panel side" id="pPanel"><div class="tiles"></div><div class="name"></div><div class="sub"></div></div>
@@ -431,8 +555,8 @@
 </div>
 <div id="evOv" class="hide"></div>
 
-<canvas id="rainGlass"></canvas><div id="neonSign">ネオン<b>道場</b></div><div id="drift"></div><div id="hubUI" class="hide"><div class="hubtop"><button class="btn" data-a="hubmenu">☰ Menu</button></div><div class="hubname">NEON STREET<small>新宿ネオン通り</small></div><div id="hubPrompt"></div></div><div class="overlay hide" id="selOv"></div>
-<div class="overlay hide" id="titleOv"><div class="logo"><span class="l1">NINJA PENGUIN</span><span class="l2">CARD <span>BATTLE</span></span><span class="kana">東京ストリート・カードバトル</span></div><div class="press" id="pressTxt">Press any key to start</div></div>
+<canvas id="rainGlass"></canvas><div id="printFx"><i class="ht"></i><i class="gr"></i><i class="fd"></i><i class="mg"></i></div><div id="coverTitle" class="mt"></div><div id="sideKana"></div><div id="neonSign">ネオン<b>道場</b></div><div id="drift"></div><div id="hubUI" class="hide"><div class="hubtop"><button class="btn" data-a="hubmenu">☰ Menu</button></div><div class="hubname">NEON STREET<small>新宿ネオン通り</small></div><div id="hubPrompt"></div></div><div class="overlay hide" id="selOv"></div>
+<div class="overlay hide" id="titleOv"><div class="logo"><span class="l1">NINJA PENGUIN</span><span class="l2">CARD <span>BATTLE</span></span><span class="kana">東京ストリート・カードバトル</span></div><div class="title-badges"><span class="mbadge big">創刊号 FIRST ISSUE!</span><span class="mbadge big boss">NEW!</span></div><div class="press" id="pressTxt">Press any key to start</div></div>
 <div class="overlay hide" id="menuOv"><div class="box" id="menuBox"></div></div>
 <div class="overlay hide" id="rulesOv">
   <div class="box">

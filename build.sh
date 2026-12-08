@@ -2,5 +2,13 @@
 # Builds index.html from the parts in src/ (in this order).
 cd "$(dirname "$0")"
 cat src/head.html src/data.js src/audio.js src/util.js src/render.js src/dojos_a.js src/dojos_b.js src/arenas.js src/anim.js src/fighter.js src/body.js src/clothes.js src/effects.js src/moves.js src/cutscene.js \
-    src/art.js src/cards.js src/game.js src/polish.js src/creator.js src/tokyo.js src/hub.js src/ui.js > index.html
+    src/art.js src/cards.js src/game.js src/polish.js src/creator.js src/tokyo.js src/mag.js src/hub.js src/ui.js > index.html
+# inline the project fonts (fonts/*.woff2) so they work offline and inside a single file
+python3 - <<'PY'
+import base64, os
+FACES = [('Mochiy Pop One', 'MochiyPopOne'), ('Dela Gothic One', 'DelaGothicOne'), ('M PLUS Rounded 1c', 'MPLUSRounded1c-Black'), ('Oswald', 'Oswald-SemiBold')]
+css = ''.join(f"@font-face{{font-family:'{fam}';src:url(data:font/woff2;base64,{base64.b64encode(open(f'fonts/{f}.woff2','rb').read()).decode()}) format('woff2');font-weight:100 900;font-style:normal;font-display:swap}}\n" for fam, f in FACES if os.path.exists(f'fonts/{f}.woff2'))
+s = open('index.html').read().replace('/*@FONTS@*/', css, 1)
+open('index.html', 'w').write(s)
+PY
 echo "built index.html ($(wc -l < index.html) lines)"
