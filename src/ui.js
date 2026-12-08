@@ -584,6 +584,7 @@ function tick() {
       o.grp.rotation.z += (o.rotZ - o.grp.rotation.z) * k;
       o.shine.material.opacity += ((hv ? .5 : 0) - o.shine.material.opacity) * k; shineTex.offset.x = hv ? -(hover.u - .5) * 1.2 : shineTex.offset.x;
       if (o.holo) { o.holo.material.uniforms.op.value = o.faceUp ? o.curOp : 0; o.holo.material.uniforms.tilt.value.set(o.tiltY, o.tiltX); }
+      if (o.ink) o.ink.material.uniforms.op.value = o.faceUp && !o.ovKind ? o.curOp : 0;
       if (o.shake > 0) { o.shake -= dt; o.grp.rotation.z = Math.sin(now * 70) * .09; }
       o.grp.scale.setScalar(o.grp.scale.x + (o.scale - o.grp.scale.x) * k);
       o.curOp += (o.opacity - o.curOp) * k;

@@ -51,7 +51,7 @@ function cardCanvas(card) {
     g.lineWidth = 3; g.strokeStyle = '#7ffcff'; g.beginPath(); g.arc(52, 178, 26, 0, Math.PI * 2); g.stroke();
     g.font = '26px ' + emo; g.fillStyle = '#fff'; g.fillText(POWERS[card.p].ico, 52, 181);
   }
-  g.fillStyle = 'rgba(20,12,6,.8)'; rr(g, 24, CH - 80, CW - 48, 54, 14); g.fill();
+  g.fillStyle = 'rgba(14,11,11,.92)'; rr(g, 24, CH - 80, CW - 48, 54, 10); g.fill(); g.strokeStyle = '#d6a43a'; g.lineWidth = 2; rr(g, 27, CH - 77, CW - 54, 48, 8); g.stroke();
   g.fillStyle = '#fff'; g.font = '800 25px system-ui,sans-serif';
   g.fillText(MOVES[card.el][card.m][0], CW / 2, CH - 60);
   const sub = card.p ? `${R.name.toUpperCase()} · ${POWERS[card.p].short(card.pa)}` : `${R.name.toUpperCase()} · ${col.name.toUpperCase()}`;
@@ -75,13 +75,20 @@ function cardImg(card) {
 const backCanvas = (() => {
   const c = document.createElement('canvas'); c.width = CW; c.height = CH;
   const g = c.getContext('2d'), w = CW, h = CH;
-  rr(g, 0, 0, w, h, 26); g.fillStyle = '#ffd76a'; g.fill();
-  rr(g, 12, 12, w - 24, h - 24, 18); g.fillStyle = '#3b2a6b'; g.fill();
-  g.translate(w / 2, h / 2); g.fillStyle = '#ffd76a';
-  g.beginPath();
-  for (let i = 0; i < 8; i++) { const r = i % 2 ? 26 : 96, a = i * Math.PI / 4; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
-  g.closePath(); g.fill();
-  g.fillStyle = '#3b2a6b'; g.beginPath(); g.arc(0, 0, 14, 0, Math.PI * 2); g.fill();
+  rr(g, 0, 0, w, h, 26); g.fillStyle = '#d6a43a'; g.fill();
+  rr(g, 8, 8, w - 16, h - 16, 20); g.fillStyle = '#0e0b0b'; g.fill();
+  rr(g, 22, 22, w - 44, h - 44, 14); const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#b3121f'); gr.addColorStop(1, '#6a0a12'); g.fillStyle = gr; g.fill();
+  g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; for (let y = 40; y < h - 30; y += 26) for (let x = 40; x < w - 30; x += 26) { g.beginPath(); g.arc(x, y, 12, Math.PI, Math.PI * 2); g.stroke(); } // wave pattern
+  g.strokeStyle = '#d6a43a'; g.lineWidth = 3; rr(g, 30, 30, w - 60, h - 60, 10); g.stroke();
+  g.translate(w / 2, h / 2);
+  g.fillStyle = '#0e0b0b'; g.beginPath(); g.arc(0, 0, 92, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#d6a43a'; g.lineWidth = 6; g.stroke();
+  const gold = g.createLinearGradient(-80, -80, 80, 80); gold.addColorStop(0, '#fff0a8'); gold.addColorStop(.5, '#d6a43a'); gold.addColorStop(1, '#8a5a10');
+  g.fillStyle = gold;
+  for (let i = 0; i < 3; i++) { g.save(); g.rotate(i * Math.PI * 2 / 3); g.beginPath(); g.arc(0, -34, 30, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.moveTo(30, -34); g.quadraticCurveTo(40, 30, -40, 56); g.quadraticCurveTo(8, 20, 0, -4); g.fill(); g.restore(); }
+  g.fillStyle = '#0e0b0b'; g.beginPath(); g.arc(0, 0, 8, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#d6a43a'; g.font = '900 22px "Hiragino Mincho ProN","Yu Mincho",serif'; g.textAlign = 'center'; g.fillText('忍', 0, 142); g.fillText('闘', 0, -128);
   return c;
 })();
 const backTex = new THREE.CanvasTexture(backCanvas);
@@ -146,6 +153,22 @@ const holoMat = () => new THREE.ShaderMaterial({
       float a = texture2D(mask, vUv).r * op * band * .42; gl_FragColor = vec4(rb * a, a); }`,
   transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
 });
+// the glowing ink: kanji and brush strokes pulse; legendaries get a gold shimmer sweeping across
+const INK_COL = { fire: new THREE.Color(1, .45, .12), water: new THREE.Color(.3, .75, 1), snow: new THREE.Color(.75, .9, 1) };
+function inkMat(card) {
+  const map = new THREE.CanvasTexture(inkGlow(card.el, card.m, card.r));
+  return new THREE.ShaderMaterial({
+    uniforms: { time: TIME, op: { value: 0 }, map: { value: map }, col: { value: card.r >= 4 ? new THREE.Color(1, .78, .3) : INK_COL[card.el].clone().lerp(new THREE.Color(.75, .4, 1), .35) }, gold: { value: card.r >= 4 ? 1 : 0 }, ph: { value: rnd(0, 6) }, mask: { value: cardMaskTex } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float time, op, gold, ph; uniform vec3 col; uniform sampler2D map, mask; varying vec2 vUv;
+      void main(){ vec2 uv = vUv; uv.x += sin(vUv.y * 9.0 + time * 1.6 + ph) * .004; float ink = texture2D(map, uv).a;
+        float pulse = .45 + .55 * pow(.5 + .5 * sin(time * 2.2 + ph - vUv.y * 4.0), 2.0);
+        float sweep = pow(max(0.0, 1.0 - abs(fract(vUv.x * .6 - vUv.y * .45 - time * .22 + ph) * 3.0 - 1.5)), 4.0);
+        vec3 c = col * pulse + gold * vec3(1.0, .9, .55) * sweep * 1.6;
+        float a = (ink * (.55 + .45 * pulse) + gold * sweep * .35) * texture2D(mask, vUv).r * op; gl_FragColor = vec4(c * a, a); }`,
+    transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+}
 const deckPiles = {};
 for (const side of ['p', 'o']) {
   const g = new THREE.Group();
@@ -173,11 +196,14 @@ function makeCard(card, faceUp) {
   const sm = new THREE.MeshBasicMaterial({ map: shineTex, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, alphaMap: cardMaskTex });
   const shine = new THREE.Mesh(cardGeo, sm); shine.position.z = .004;
   const holo = card.r >= 3 ? new THREE.Mesh(cardGeo, holoMat()) : null;
+  const ink = card.r >= 3 && MOVES[card.el] ? new THREE.Mesh(cardGeo, inkMat(card)) : null;
+  if (ink) ink.position.z = .0037;
   if (holo) holo.position.z = .0035;
   const badge = new THREE.Mesh(badgeGeo, bdm); badge.position.set(.4, -.08, .006); badge.visible = false;
   grp.add(glowMesh, front, back, ov, badge, shine);
   if (holo) grp.add(holo);
-  const o = { card, grp, front, back, glow: glowMesh, ov, badge, shine, holo, tiltX: 0, tiltY: 0, mats: [fm, bm, om, bdm], gm, pos: new THREE.Vector3(), rotY: faceUp ? 0 : Math.PI,
+  if (ink) grp.add(ink);
+  const o = { card, grp, front, back, glow: glowMesh, ov, badge, shine, holo, ink, tiltX: 0, tiltY: 0, mats: [fm, bm, om, bdm], gm, pos: new THREE.Vector3(), rotY: faceUp ? 0 : Math.PI,
     rotZ: 0, scale: 1, opacity: 1, curOp: 1, lit: false, faceUp, phase: rnd(0, 6), frozen: false, ovKind: null, badgeKind: null };
   grp.rotation.y = o.rotY;
   setOrder(o, 10);
@@ -185,7 +211,11 @@ function makeCard(card, faceUp) {
   allCards.add(o);
   return o;
 }
-function setCardFace(o, card) { o.card = card; o.mats[0].map.dispose(); o.mats[0].map = cardTexture(card); o.mats[0].needsUpdate = true; }
+function setCardFace(o, card) {
+  o.card = card; o.mats[0].map.dispose(); o.mats[0].map = cardTexture(card); o.mats[0].needsUpdate = true;
+  if (o.ink) { o.grp.remove(o.ink); o.ink.material.uniforms.map.value.dispose(); o.ink.material.dispose(); o.ink = null; }
+  if (card.r >= 3 && MOVES[card.el]) { o.ink = new THREE.Mesh(cardGeo, inkMat(card)); o.ink.position.z = .0037; o.ink.renderOrder = o.front.renderOrder + 1; o.grp.add(o.ink); }
+}
 function setOverlay(o, kind) {
   if (o.ovKind === kind) return;
   o.ovKind = kind; o.ov.visible = !!kind;
@@ -196,10 +226,10 @@ function setBadge(o, kind) {
   o.badgeKind = kind; o.badge.visible = !!kind;
   if (kind) { o.mats[3].map = overlayTex(kind); o.mats[3].needsUpdate = true; }
 }
-function setOrder(o, n) { o.glow.renderOrder = n; o.front.renderOrder = o.back.renderOrder = n + 1; o.ov.renderOrder = n + 2; o.badge.renderOrder = n + 3; o.shine.renderOrder = n + 4; if (o.holo) o.holo.renderOrder = n + 2; }
+function setOrder(o, n) { o.glow.renderOrder = n; o.front.renderOrder = o.back.renderOrder = n + 1; o.ov.renderOrder = n + 2; o.badge.renderOrder = n + 3; o.shine.renderOrder = n + 4; if (o.holo) o.holo.renderOrder = n + 2; if (o.ink) o.ink.renderOrder = n + 2; }
 function removeCard(o) {
   uiCam.remove(o.grp);
   o.mats[0].map.dispose();
-  o.mats.forEach(m => m.dispose()); o.gm.dispose(); o.shine.material.dispose(); if (o.holo) o.holo.material.dispose();
+  o.mats.forEach(m => m.dispose()); o.gm.dispose(); o.shine.material.dispose(); if (o.holo) o.holo.material.dispose(); if (o.ink) { o.ink.material.uniforms.map.value.dispose(); o.ink.material.dispose(); }
   allCards.delete(o);
 }
