@@ -1,16 +1,12 @@
 
 // ---------- opponents ----------
-const FIRST = ['Captain', 'Sir', 'Lady', 'Little', 'Big', 'Shadow', 'Frosty', 'Stormy', 'Sneaky', 'Mighty', 'Chilly', 'Swift'];
-const LAST = ['Waddles', 'Flipper', 'Pebbles', 'Tux', 'Puddles', 'Slushy', 'Nugget', 'Iceberg', 'Sprinkles', 'Biscuit', 'Snowdrop', 'Noodle', 'Mochi'];
-const BODY_COLORS = [0x1c1f2a, 0x2a1f3d, 0x1f2d3d, 0x2d2d2d, 0x1f3326, 0x3a2318];
 const OPP_BANDS = [0x3b7bd8, 0x2fbf71, 0xf2c12e, 0x9b59b6, 0xff7f50, 0x16a3a3, 0xe84393];
 const oppW = b => { const t = b / 8; return [62 - 30 * t, 27, 9 + 9 * t, 2 + 9 * t, 4 * t]; };
 function makeOpp(base = S.belt) {
   const b = clamp(base + Math.floor(Math.random() * 3) - 1, 0, 8);
   const tier = b <= 2 ? 0 : b <= 5 ? 1 : 2;
-  const look = { body: pick(BODY_COLORS), band: pick(OPP_BANDS) };
-  if (Math.random() < .5) { const it = pick(ITEMS.filter(i => !i.sensei && i.belt <= b + 1)); look[it.slot] = it.id; }
-  return { name: `${pick(FIRST)} ${pick(LAST)}`, belt: b, tier, look, hasFlip: tier === 2, flipUsed: false,
+  const dj = pick(['fire', 'water', 'snow', 'classic']), look = randomFighter(dj);
+  return { name: pick(DOJO_STYLE[dj].names), dojoStyle: dj, belt: b, tier, look, hasFlip: tier === 2, flipUsed: false,
     power: [.03, .03, .03, .06, .06, .06, .09, .09, .09][b], w: oppW(b) };
 }
 function bossOpp(B) {
@@ -274,6 +270,7 @@ function startMatch2(kind, B, dj) {
   if (B) opp = bossOpp(B);
   else if (matchCtx.rival) opp = makeOpp(5 + S.rivals[matchCtx.rival].belt);
   else { opp = nextOpp; nextOpp = makeOpp(); }
+  if (!B && DOJO_STYLE[dj] && opp.dojoStyle !== dj) { opp.look = randomFighter(dj); opp.name = pick(DOJO_STYLE[dj].names); opp.dojoStyle = dj; } // dress for the dojo
   applyOpp();
   for (const p of [playerPeng, oppPeng]) { p.down = 0; p.fly = 0; p.offX = 0; p.showcase = false; p.kb = 0; p.act = null; }
   setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
@@ -731,7 +728,8 @@ function dojoMasterMoment(d, done) { bigMoment(`👑 MASTER OF THE ${CLANS[d].na
 function grandMoment(done) { bigMoment('🌟 GRANDMASTER OF ALL DOJOS', 'You mastered every dojo and defeated Sensei', ['🌟 Grandmaster title', '👘 Grandmaster of All Dojos outfit'], '#ffd76a', done); }
 function unlockList(b) {
   return [...BAND_COLORS.filter(x => x.belt === b).map(x => `<span style="color:${hex(x.c)}">●</span> ${x.name} headband`),
-    ...ITEMS.filter(x => !x.sensei && x.belt === b).map(x => `${x.ico} ${x.name}`),
+    ...OUTFITS.filter(o => o.cond.belt === b).map(o => `${o.ico} ${o.name} outfit`),
+    ...Object.entries(ACC_UNLOCK).filter(([id, n]) => n === b && b > 0).map(([id]) => `${ACCS[id].ico} ${ACCS[id].name}`),
     ...(b === 8 && S.clan ? [`👑 Master of the ${CLANS[S.clan].name}`, `👘 ${OUTFITS.find(o => o.id === CLANS[S.clan].master).name} outfit`, '🗺️ Rival dojos open'] : [])];
 }
 function beltMoment(b, done) {

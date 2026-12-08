@@ -34,7 +34,7 @@ function showTitle() {
   $('pressTxt').textContent = isTouch ? 'Tap to start' : 'Press any key to start';
   titlePengs = [[-1.3, -2.3], [1.5, -2.7], [0, -3.6]].map(([x, z]) => {
     const p = makePenguin();
-    setLook(p, { body: pick(BODY_COLORS), band: pick(OPP_BANDS), head: pick([null, 'kasa', 'shades', 'horns', null]), back: pick([null, 'scarf', 'cape']) });
+    setLook(p, randomFighter(pick(['fire', 'water', 'snow', 'classic'])));
     setBelt(p, Math.floor(Math.random() * 9)); p.baseX = x; p.baseZ = z; p.rotY = rnd(-.3, .3); p.idleT = rnd(.5, 2);
     return p;
   });
@@ -53,7 +53,7 @@ function leaveTitle() {
   SND.init(); SND.play('slam');
   for (const p of titlePengs) { disposeObj(p.g); scene.remove(p.blob); }
   titlePengs = [];
-  if (!S.clan) openClanSelect(); else goMenu();
+  if (!S.look) openCreator(true); else if (!S.clan) openClanSelect(); else goMenu();
 }
 
 // ---------- vs screen before each match ----------
@@ -83,12 +83,21 @@ function openSettings(fromPause) {
     <div class="setrow"><label for="setSfx">🔊 Sound effects</label><input type="range" id="setSfx" min="0" max="100" value="${Math.round(s.sfx * 100)}"></div>
     <div class="setrow"><label>🖥️ Graphics</label><div class="seg">${['auto', 'low', 'medium', 'high'].map(q => `<button class="btn ${s.quality === q ? 'sel' : ''}" data-a="quality" data-v="${q}">${cap(q)}</button>`).join('')}</div></div>
     <div class="setrow"><label for="setSkip">🎬 Skip legendary cutscenes</label><input type="checkbox" id="setSkip" ${s.skipCutscenes ? 'checked' : ''}></div>
+    <div class="setrow"><label for="setRetro">📼 Retro filter (pixels + dither)</label><input type="checkbox" id="setRetro" ${s.retro ? 'checked' : ''}></div>
+    <div class="setrow"><label for="setCrt">📺 CRT scanlines</label><input type="checkbox" id="setCrt" ${s.crt ? 'checked' : ''}></div>
+    <div class="setrow"><label for="setAnn">🎙️ Announcer voice</label><input type="checkbox" id="setAnn" ${s.announcer ? 'checked' : ''}></div>
+    <div class="setrow"><label for="setVoice">🗣️ Announcer volume</label><input type="range" id="setVoice" min="0" max="100" value="${Math.round(s.voice * 100)}"></div>
     <p class="hint">Graphics also step down by themselves if the game runs slowly.</p>
     <button class="btn big" data-a="${fromPause ? 'setback' : 'menu'}">Done</button>`;
   $('setMus').oninput = e => { s.music = e.target.value / 100; SND.setVolumes(); save(); };
   $('setSfx').oninput = e => { s.sfx = e.target.value / 100; SND.setVolumes(); save(); };
   $('setSfx').onchange = () => SND.play('chime', 84, .15);
   $('setSkip').onchange = e => { s.skipCutscenes = e.target.checked; save(); };
+  $('setRetro').onchange = e => { s.retro = e.target.checked; save(); applyRetro(); };
+  $('setCrt').onchange = e => { s.crt = e.target.checked; save(); applyRetro(); };
+  $('setAnn').onchange = e => { s.announcer = e.target.checked; save(); if (s.announcer) VOICE.say('READY?'); };
+  $('setVoice').oninput = e => { s.voice = e.target.value / 100; save(); };
+  $('setVoice').onchange = () => VOICE.say('FIGHT!');
   if (fromPause) $('setOv').classList.remove('hide'); else showScreen('setOv');
 }
 
@@ -106,7 +115,7 @@ const ACHS = [
   { id: 'legend_pull', ico: '✨', name: 'Golden Pull', desc: 'Pull a legendary card from a pack' },
   { id: 'collect50', ico: '🃏', name: 'Collector', desc: 'Own 50 cards' },
   { id: 'dojos', ico: '🗺️', name: 'Dojo Tourist', desc: 'Fight in all five dojos' },
-  { id: 'dress', ico: '🎨', name: 'Looking Sharp', desc: 'Customize your penguin' },
+  { id: 'dress', ico: '🎨', name: 'Looking Sharp', desc: 'Customize your fighter' },
   { id: 'wins25', ico: '🎖️', name: 'Veteran', desc: 'Win 25 matches' },
   { id: 'black', ico: '🥋', name: 'Black Belt', desc: 'Earn the black belt' },
   { id: 'master', ico: '🧙', name: 'Master', desc: 'Defeat Sensei' },

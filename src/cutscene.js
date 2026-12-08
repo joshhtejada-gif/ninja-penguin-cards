@@ -11,12 +11,13 @@ const cutWait = s => CUT.skip ? Promise.resolve() : Promise.race([sleep(s), new 
 const PR = 512, portraitRT = new THREE.WebGLRenderTarget(PR, PR);
 const portraitCam = new THREE.PerspectiveCamera(28, 1, .1, 50);
 function snapPortrait(p, face = 'intense', { dist = 2.4, size = 384, body = false } = {}) {
-  if (face) { setFace(p, face, 2.5); p.face = EXPR[face].slice(); updateFace(p, 0); }
+  if (face) { setFace(p, face, 2.5); p.blink = 0; p.face = EXPR[face].slice(); updateFace(p, 0); }
   p.g.updateMatrixWorld(true);
   const head = p.head.getWorldPosition(V()), fwd = V(0, 0, 1).applyQuaternion(p.g.getWorldQuaternion(new THREE.Quaternion()));
   fwd.y = 0; fwd.normalize();
-  const focus = body ? V(head.x, head.y - .55, head.z) : V(head.x, head.y - .08, head.z);
-  portraitCam.position.copy(focus).addScaledVector(fwd, body ? dist * 1.6 : dist).add(V(0, .12, 0));
+  const hk = p.human ? .5 : 1; // human heads are smaller than penguin heads
+  const focus = body ? V(head.x, head.y - .55 * (p.human ? 1.3 : 1), head.z) : V(head.x, head.y - .08 * hk, head.z);
+  portraitCam.position.copy(focus).addScaledVector(fwd, body ? dist * 1.6 * (p.human ? .95 : 1) : dist * hk).add(V(0, .12 * hk, 0));
   portraitCam.lookAt(focus);
   p.g.traverse(o => o.layers.enable(2)); hemi.layers.enable(2); sun.layers.enable(2); portraitCam.layers.set(2);
   const oldFog = scene.fog, oldCol = renderer.getClearColor(new THREE.Color()), oldA = renderer.getClearAlpha();

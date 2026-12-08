@@ -45,9 +45,9 @@ ACTIONS.custom = (P, u, a, p) => a.fn(P, u, a, p);
 // run a custom pose function on a penguin for a while; resolves when it ends (or is replaced)
 function act(p, fn, dur, o = {}) { return new Promise(res => pAct(p, 'custom', { fn, dur, rate: o.rate ?? 30, done: res })); }
 const pX = p => p.g.position.x;
-const handPos = (p, side) => { const a = p.arms[side > 0 ? 1 : 0]; a.el.updateWorldMatrix(true, false); return a.el.localToWorld(V(0, -.3, .05)); };
-const footPos = (p, side) => { const l = p.legs[side > 0 ? 1 : 0]; l.ank.updateWorldMatrix(true, false); return l.ank.localToWorld(V(0, -.03, .2)); };
-const chest = p => V(pX(p), 1.0, .3);
+const handPos = (p, side) => { const a = p.arms[side > 0 ? 1 : 0]; a.el.updateWorldMatrix(true, false); return a.el.localToWorld(V(0, p.handY ?? -.3, .05)); };
+const footPos = (p, side) => { const l = p.legs[side > 0 ? 1 : 0]; l.ank.updateWorldMatrix(true, false); return l.ank.localToWorld(V(0, p.footY ?? -.03, .2)); };
+const chest = p => V(pX(p), p.chestY ?? 1.0, .3);
 const ELC = { fire: [0xffd060, 0xff7a1a, 0xff3d00], water: [0x9fdcff, 0x3aa0ff, 0xffffff], snow: [0xffffff, 0xcfeeff, 0x9fdcff], shadow: [0xb57bff, 0x6a3fa0, 0x2a1a40] };
 const ELHEX = { fire: 0xff7a1a, water: 0x3aa0ff, snow: 0xcfeeff, shadow: 0x9a5aff };
 // an effect that updates every frame (game time) until its function returns false

@@ -66,7 +66,7 @@ function flash(v = .85) {
 // ---------- screens ----------
 const SCREENS = ['clanOv', 'mapOv', 'loadoutOv', 'titleOv', 'menuOv', 'rulesOv', 'introOv', 'endOv', 'pauseOv', 'packOv', 'cardsOv', 'custOv', 'statsOv', 'setOv', 'achOv'];
 const $ = id => document.getElementById(id);
-function hideScreens() { SCREENS.forEach(id => $(id).classList.add('hide')); playerPeng.showcase = false; }
+function hideScreens() { SCREENS.forEach(id => $(id).classList.add('hide')); playerPeng.showcase = false; $('custOv').classList.remove('creator'); oppPeng.g.visible = oppPeng.blob.visible = true; }
 function showScreen(id) { hideScreens(); $(id).classList.remove('hide'); }
 const openScreen = () => SCREENS.find(id => !$(id).classList.contains('hide'));
 const muteLabel = () => S.muted ? '🔇 Sound: Off' : '🔊 Sound: On';
@@ -275,44 +275,6 @@ function autoDeck() {
 }
 
 // ---------- customize ----------
-function openCustom() {
-  showScreen('custOv');
-  renderCustom();
-  playerPeng.showcase = true;
-}
-let custTab = 'outfits';
-function renderCustom() {
-  const tabs = [['outfits', '👕 Outfits'], ['color', '🎨 Body'], ['head', '🎩 Head'], ['wear', '👘 Wear'], ['back', '🎒 Extra'], ['hand', '✋ Held'], ['band', '🎀 Headband'], ['celeb', '🎉 Victory']];
-  const lockTag = t => `<span class="lk">🔒</span><span class="lkt">${t}</span>`;
-  let body = '';
-  if (custTab === 'outfits') {
-    body = `<div class="ogrid">${OUTFITS.map(o => { const ok = outfitUnlocked(o), on = Object.entries(o.pieces).every(([sl, id]) => S.cust[sl] === id);
-      return `<button class="it oc ${on ? 'sel' : ''} ${ok ? '' : 'locked'}" style="--rc:${RARE_COL[o.r]}" ${ok ? `data-a="outfit" data-v="${o.id}"` : 'disabled'}><span class="ic">${o.ico}</span>${o.name}<span class="rr">${RARITY[o.r].name}</span>${ok ? '' : lockTag(condText(o.cond, o))}</button>`; }).join('')}</div>
-      <div class="row"><button class="btn" data-a="outfit" data-v="none">Take off outfit</button></div>`;
-  } else if (custTab === 'color') {
-    body = `<p class="hint">Pick a preset or any color you like.</p><div class="sw">${BODY_PRESETS.map(c => `<button class="swc ${S.cust.body === c ? 'sel' : ''}" style="background:${hex(c)}" data-a="bodycol" data-v="${c}" title="${hex(c)}"></button>`).join('')}</div>
-      <div class="setrow"><label for="bodyPick">🎨 Any color</label><input type="color" id="bodyPick" value="${hex(S.cust.body)}"></div>`;
-  } else if (SLOTS[custTab]) {
-    const slot = custTab, seen = new Set(), opts = [];
-    ITEMS.filter(it => it.slot === slot).forEach(it => { seen.add(it.id); opts.push({ id: it.id, name: it.name, ico: it.ico, ok: unlocked(it), lock: lockText(it) }); });
-    OUTFITS.forEach(o => { const id = o.pieces[slot]; if (id && !seen.has(id)) { seen.add(id); opts.push({ id, name: PIECE_NAMES[id] || o.name, ico: o.ico, ok: outfitUnlocked(o), lock: condText(o.cond, o) }); } });
-    body = `<div class="sw"><button class="it ${!S.cust[slot] ? 'sel' : ''}" data-a="piece" data-v="${slot}:"><span class="ic">🚫</span>None</button>${opts.map(o =>
-      `<button class="it ${S.cust[slot] === o.id ? 'sel' : ''} ${o.ok ? '' : 'locked'}" ${o.ok ? `data-a="piece" data-v="${slot}:${o.id}"` : 'disabled'}><span class="ic">${o.ico}</span>${o.name}${o.ok ? '' : lockTag(o.lock)}</button>`).join('')}</div>`;
-  } else if (custTab === 'band') {
-    body = `<div class="sw">${BAND_COLORS.map(b => { const ok = unlocked(b);
-      return `<div style="text-align:center"><button class="swc ${S.cust.band === b.id ? 'sel' : ''} ${ok ? '' : 'locked'}" style="background:${hex(b.c)}" ${ok ? `data-a="band" data-v="${b.id}"` : 'disabled'} title="${b.name}">${ok ? '' : '<span class="lk">🔒</span>'}</button><div class="lkt">${ok ? b.name : lockText(b)}</div></div>`; }).join('')}</div>`;
-  } else {
-    body = `<div class="sw"><button class="it ${S.cust.celebrate === 'random' ? 'sel' : ''}" data-a="celeb" data-v="random"><span class="ic">🎲</span>Random</button>${CELEBS.map(c => { const ok = condOK(c.cond);
-      return `<button class="it ${S.cust.celebrate === c.id ? 'sel' : ''} ${ok ? '' : 'locked'}" ${ok ? `data-a="celeb" data-v="${c.id}"` : 'disabled'}><span class="ic">${c.ico}</span>${c.name}${ok ? '' : lockTag(condText(c.cond))}</button>`; }).join('')}</div>
-      <div class="row"><button class="btn" data-a="celeb" data-v="${S.cust.celebrate}">▶ Preview</button></div>`;
-  }
-  $('custBox').innerHTML = `<h2>🎨 Customize</h2><div class="tabs">${tabs.map(([k, l]) => `<button class="btn ${custTab === k ? 'sel' : ''}" data-a="ctab" data-v="${k}">${l}</button>`).join('')}</div>
-    <div class="ctab">${body}</div><p class="hint">🔒 Locked items show how to unlock them.</p><button class="btn big" data-a="menu">Done</button>`;
-  const bp = $('bodyPick');
-  if (bp) { bp.oninput = e => { S.cust.body = parseInt(e.target.value.slice(1), 16); setLook(playerPeng, playerLook()); }; bp.onchange = () => { save(); unlockAch('dress'); renderCustom(); }; }
-}
-function wearChanged(emote) { save(); setLook(playerPeng, playerLook()); unlockAch('dress'); if (emote) pAct(playerPeng, emote); renderCustom(); }
-
 // ---------- stats ----------
 function openStats() {
   const st = S.stats, total = st.wins + st.losses + st.draws;
@@ -351,8 +313,8 @@ function openClanSelect() {
   const tmp = makePenguin(); tmp.baseX = 0; tmp.rotY = 0;
   const shots = {};
   for (const d of ELEMENTS) {
-    const o = OUTFITS.find(x => x.id === CLANS[d].outfit);
-    setLook(tmp, { band: 0xd8343a, body: S.cust.body, emblem: d, ...o.pieces }); setBelt(tmp, S.belt);
+    const o = OUTFITS.find(x => x.id === CLANS[d].outfit), L = { ...playerLook(), emblem: d };
+    wearOutfit(L, o); setLook(tmp, L); setBelt(tmp, S.belt);
     tmp.act = null; animPenguin(tmp, 1 / 60);
     shots[d] = snapPortrait(tmp, 'happy', { body: true });
   }
@@ -368,7 +330,7 @@ function openClanSelect() {
 function joinClan(d) {
   const C = CLANS[d], o = OUTFITS.find(x => x.id === C.outfit);
   S.clan = d;
-  ['head', 'wear', 'back', 'hand'].forEach(k => S.cust[k] = o.pieces[k] || null);
+  wearOutfit(custLook(), o);
   S.coll[C.sig] = (S.coll[C.sig] || 0) + 1;
   // swap the weakest card of that element in the deck for the legendary
   const mine = S.deck.map((id, i) => ({ c: cardFromId(id), i })).filter(x => x.c.el === d).sort((a, b) => a.c.num - b.c.num);
@@ -507,14 +469,7 @@ function action(a, v) {
   if (a === 'autodeck') { autoDeck(); return renderCards(); }
   if (a === 'cleardeck') { S.deck = []; save(); return renderCards(); }
   if (a === 'band') { S.cust.band = v; return wearChanged('nod'); }
-  if (a === 'ctab') { custTab = v; return renderCustom(); }
-  if (a === 'piece') { const [slot, id] = v.split(':'); if (!id || pieceUnlocked(id)) S.cust[slot] = id || null; return wearChanged('bounce'); }
-  if (a === 'outfit') {
-    if (v === 'none') ['head', 'wear', 'back', 'hand'].forEach(k => S.cust[k] = null);
-    else { const o = OUTFITS.find(x => x.id === v); if (o && outfitUnlocked(o)) ['head', 'wear', 'back', 'hand'].forEach(k => S.cust[k] = o.pieces[k] || null); }
-    return wearChanged('spinpose');
-  }
-  if (a === 'bodycol') { S.cust.body = +v; return wearChanged('nod'); }
+  if (creatorAction(a, v) || custAction(a, v)) return;
   if (a === 'celeb') { S.cust.celebrate = v; save(); celebrate(playerPeng, true); return renderCustom(); }
 }
 document.addEventListener('click', e => {
