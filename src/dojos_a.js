@@ -200,8 +200,8 @@ function scrollTex(d) {
   return scrollTexCache[d.kanji] || (scrollTexCache[d.kanji] = canvasTex(128, 256, (g, w, h) => {
     g.fillStyle = '#efe4c8'; g.fillRect(0, 0, w, h);
     g.fillStyle = d.frame; g.fillRect(0, 0, w, 14); g.fillRect(0, h - 14, w, 14);
-    g.fillStyle = '#1a1a1a'; g.font = 'bold 96px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(d.kanji, w / 2, h / 2);
+    g.fillStyle = '#1a1a1a'; g.textAlign = 'center'; g.textBaseline = 'middle'; const L = [...d.kanji], fz = Math.min(96, 200 / L.length); g.font = `900 ${fz}px "Dela Gothic One","Arial Black",sans-serif`;
+    L.forEach((ch, i) => g.fillText(ch, w / 2, h / 2 + (i - (L.length - 1) / 2) * fz * .95));
   }));
 }
 function cherryTree(parent, x, y, z, s = 1) {

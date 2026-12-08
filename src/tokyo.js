@@ -75,7 +75,7 @@ function selStats(o) { const B = o.look.build, tend = o.dojoStyle;
 function selRender() {
   const o = SEL.roster[SEL.i], bar = ([n, v]) => `<div class="stat">${n}<div class="bar"><i style="width:${Math.round(clamp(v, .05, 1) * 100)}%"></i></div></div>`;
   const me = { belt: S.belt };
-  $('selOv').innerHTML = `<div class="selhead"><b>CHOOSE YOUR OPPONENT</b><small>対戦相手を選べ</small></div>
+  $('selOv').innerHTML = `<div class="selhead"><b>CHOOSE YOUR OPPONENT</b><small>PICK YOUR RIVAL</small></div>
     <div class="selwrap">
       <div class="pinfo"><div class="ptag">1P · ${S.clan ? CLANS[S.clan].clan : 'Street fighter'}</div><div class="pname">YOU</div>${chip(S.belt)}
         ${[['WINS', clamp(S.stats.wins / 50, .05, 1)], ['BELT', (S.belt + 1) / 9], ['DECK', clamp(Object.keys(S.coll).length / 60, .05, 1)]].map(bar).join('')}</div>
@@ -108,7 +108,7 @@ const _showVS = showVS;
 showVS = function (done) {
   _showVS(done);
   const el = $('vsOv'), pts = [[50, 0], [62, 18], [44, 34], [60, 52], [40, 70], [56, 86], [42, 100]];
-  el.insertAdjacentHTML('afterbegin', `<div class="kj l">闘</div><div class="kj r">${boss ? '鬼' : '魂'}</div>`);
+  el.insertAdjacentHTML('afterbegin', `<div class="kj l">FIGHT</div><div class="kj r">${boss ? 'BOSS' : 'SOUL'}</div>`);
   const tp = archTaunt(playerPeng), to = archTaunt(oppPeng);
   if (tp) el.querySelector('.side.l').insertAdjacentHTML('beforeend', `<div class="vtaunt">${ARCH[playerPeng.arch].ico} “${tp}”</div>`);
   if (to) el.querySelector('.side.r').insertAdjacentHTML('beforeend', `<div class="vtaunt">“${to}” ${ARCH[oppPeng.arch].ico}</div>`);

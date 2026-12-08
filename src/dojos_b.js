@@ -266,7 +266,7 @@ function moonTexture() {
   });
 }
 function runeTexture() {
-  const glyphs = '忍火水雪師力心道風空龍光';
+  const glyphs = '✦☀☾★◆▲●✶❖✹☯✧';
   const draw = (g, w, glow) => {
     g.fillStyle = glow ? '#000' : '#3a3448'; g.fillRect(0, 0, w, w);
     if (!glow) for (let i = 0; i < 200; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(80,70,100,.5)' : 'rgba(10,8,20,.3)'; ell(g, rnd(0, w), rnd(0, w), rnd(5, 24), rnd(4, 16), rnd(0, 3)); }

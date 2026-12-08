@@ -180,15 +180,15 @@ const packForBelt = b => b <= 2 ? 'bronze' : b <= 5 ? 'silver' : 'gold';
 
 // ---------- dojos ----------
 const DOJOS = {
-  classic: { name: 'Classic Dojo', bg: 0x2b1b10, floor: 0xffffff, mat: 0xc9b77a, paper: '#f3ead6', frame: '#4a2e1a', kanji: '忍',
+  classic: { name: 'Classic Dojo', bg: 0x2b1b10, floor: 0xffffff, mat: 0xc9b77a, paper: '#f3ead6', frame: '#4a2e1a', kanji: 'FIGHT',
     hemi: [0xfff2dd, 0x553322, .85], sun: [0xffffff, .8], amb: 'dust', ambCol: 0xffe6b0 },
-  fire: { name: 'Fire Dojo', bg: 0x2a0c05, floor: 0xff8f70, mat: 0x8a2a12, paper: '#ffb27a', frame: '#2a0a04', kanji: '火',
+  fire: { name: 'Fire Dojo', bg: 0x2a0c05, floor: 0xff8f70, mat: 0x8a2a12, paper: '#ffb27a', frame: '#2a0a04', kanji: 'FIRE',
     hemi: [0xffb080, 0x551a0a, .8], sun: [0xffa060, .95], amb: 'ember', ambCol: 0xff8a2a },
-  water: { name: 'Water Dojo', bg: 0x0b2236, floor: 0x9ac8ff, mat: 0x3f7fb8, paper: '#cfe9ff', frame: '#0d3557', kanji: '水',
+  water: { name: 'Water Dojo', bg: 0x0b2236, floor: 0x9ac8ff, mat: 0x3f7fb8, paper: '#cfe9ff', frame: '#0d3557', kanji: 'WATER',
     hemi: [0xcfe8ff, 0x1a3a55, .85], sun: [0xbfe0ff, .8], amb: 'bubble', ambCol: 0xbfe8ff },
-  snow: { name: 'Snow Dojo', bg: 0x203040, floor: 0xdde8f5, mat: 0xe8f2fb, paper: '#f4faff', frame: '#5b7c99', kanji: '雪',
+  snow: { name: 'Snow Dojo', bg: 0x203040, floor: 0xdde8f5, mat: 0xe8f2fb, paper: '#f4faff', frame: '#5b7c99', kanji: 'SNOW',
     hemi: [0xffffff, 0x6a88a8, .95], sun: [0xffffff, .75], amb: 'snow', ambCol: 0xffffff },
-  sensei: { name: "Sensei's Temple", bg: 0x1d1030, floor: 0xd9b8a0, mat: 0x7a2a3a, paper: '#fff0c8', frame: '#5a1020', kanji: '師',
+  sensei: { name: "Sensei's Temple", bg: 0x1d1030, floor: 0xd9b8a0, mat: 0x7a2a3a, paper: '#fff0c8', frame: '#5a1020', kanji: 'MASTER',
     hemi: [0xffe2b0, 0x3a1840, .85], sun: [0xffd58a, .95], amb: 'petal', ambCol: 0xffb7d5 },
 };
 const DOJO_LIST = ['classic', 'fire', 'water', 'snow'];

@@ -5,7 +5,7 @@ const MAG = { cover: false };
 function magIssue() {
   const st = S.stats, vol = (st.wins + st.losses + (st.draws || 0)) + 1, d = new Date();
   const date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-  const txt = `VOL.${vol} ★ ${date} ★ 特大号 ★ ¥580 ★ 格闘カード通信`;
+  const txt = `VOL.${vol} ★ ${date} ★ SPECIAL ISSUE ★ ¥580 ★ ELEMENT FIGHT CLUB WEEKLY`;
   document.documentElement.style.setProperty('--issue', JSON.stringify(txt));
   return txt;
 }
@@ -38,29 +38,12 @@ function wob(el) {
 }
 const hasLooseText = el => [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) || [...el.children].some(c => !c.classList.contains('wbw') && !c.classList.contains('emo') && !c.classList.contains('wb') && c.tagName !== 'SMALL' && c.tagName !== 'BR' && c.tagName !== 'IMG' && hasLooseText(c));
 const WOB_SEL = '.mt,.box>h1,.box>h2,#announce,#slam,.logo .l1,.logo .l2,#vsOv .vs,#vsOv .nm,#selOv .pname,.bb h2,.intro .bname,#loadOv .ltitle,.clan h2';
-// Japanese on top, English underneath, for headlines and section labels
-const JP = {
-  'your collection': 'コレクション', 'your cards': '手持ちカード', "storm's meter": 'ストームメーター', fighter: 'ファイター', 'body type': '体型', 'skin tone': '肌の色',
-  'face shape': '顔の形', eyes: '目', eyebrows: '眉', 'eye colour': '瞳の色', marks: '特徴', haircut: '髪型', colour: '髪色', style: 'スタイル', 'second colour': 'サブカラー',
-  headwear: '帽子', eyewear: 'メガネ', 'music volume': 'BGM音量', 'sound effects': '効果音', graphics: '画質', 'skip legendary cutscenes': '必殺演出スキップ',
-  'retro filter (soft blur + grain)': 'レトロフィルター', 'crt scanlines': 'ブラウン管', 'announcer voice': '実況ボイス', 'announcer volume': '実況音量',
-  wins: '勝利', losses: '敗北', 'win rate': '勝率', 'best win streak': '最多連勝', 'favorite element': '得意属性', 'packs opened': '開封パック', 'rarest card owned': '最高レア',
-  'matches played in each dojo': '道場別試合数', 'bosses beaten': '撃破ボス', 'rounds won': '勝ちラウンド', 'rounds lost': '負けラウンド', 'best combo': '最大コンボ',
-  'cards played': '使用カード', ultimates: '必殺技', 'powers used': 'パワー使用', 'special rule': '特別ルール', 'classic dojo': 'クラシック道場', 'fire dojo': '炎の道場',
-  'water dojo': '水の道場', 'snow dojo': '雪の道場', "sensei's temple": '師範の寺', challenger: '挑戦者', opponent: '対戦相手', master: '達人', aggressive: '攻撃型',
-  defensive: '防御型', patient: '持久型', 'belt test': '昇段試験', 'final challenge': '最終決戦', 'lava! tap fast to jump out!': '溶岩だ！連打で脱出！', 'phantom strikes! dodge!': '幽霊の襲撃！よけろ！',
-};
+// headlines and section labels keep the magazine headline style (English only)
 const HL_SEL = '.box h3,.crl,.setrow label,.stat small,.resgrid small,.mapinfo h3,.ev h3,.intro .btitle,#vsOv .ttl,.clan .cs';
-function hlDecorate(el) {
-  el.dataset.hl = 1;
-  const en = el.textContent.replace(/\p{Extended_Pictographic}|️/gu, '').replace(/:$/, '').trim(), key = en.toLowerCase().replace(/\s+/g, ' ');
-  const jp = JP[key] || (key.startsWith('belt test') ? '昇段試験' : key.includes('dojo master') ? '道場の主' : key.startsWith('bosses beaten') ? '撃破ボス' : null);
-  if (!jp) return;
-  const inner = el.innerHTML; el.innerHTML = `<span class="hlj">${jp}</span><span class="hle">${inner}</span>`;
-}
-// the vertical Japanese title down the side of each screen
-const SIDE_KANA = { menuOv: '格闘カード通信', selOv: '対戦相手選択', custOv: '着せ替え', cardsOv: 'カード図鑑', statsOv: '戦績データ', endOv: '試合結果', achOv: '実績一覧', setOv: '設定',
-  mapOv: '道場マップ', clanOv: '道場選び', packOv: 'パック開封', loadoutOv: '出撃準備', rulesOv: '遊び方', pauseOv: '一時停止', introOv: '挑戦者現る', loadOv: '次号予告' };
+function hlDecorate(el) { el.dataset.hl = 1; }
+// the vertical title down the side of each screen
+const SIDE_KANA = { menuOv: 'FIGHT CLUB WEEKLY', selOv: 'PICK YOUR RIVAL', custOv: 'DRESS UP', cardsOv: 'CARD FILE', statsOv: 'FIGHT DATA', endOv: 'RESULTS', achOv: 'TROPHIES', setOv: 'SETTINGS',
+  mapOv: 'DOJO MAP', clanOv: 'PICK A DOJO', packOv: 'PACK OPENING', loadoutOv: 'GEAR UP', rulesOv: 'HOW TO PLAY', pauseOv: 'PAUSED', introOv: 'CHALLENGER!', loadOv: 'NEXT ISSUE' };
 const MIRROR = ['custOv', 'endOv', 'statsOv', 'cardsOv', 'achOv', 'setOv', 'mapOv', 'packOv', 'loadoutOv', 'rulesOv', 'clanOv', 'pauseOv'];
 let magBusy = false, magSyncQ = false;
 function magDecorate() {
@@ -81,8 +64,8 @@ function magSync() {
   const id = topOverlay(), ct = $('coverTitle'), sk = $('sideKana');
   // vertical side title
   const creator = id === 'custOv' && $('custOv').classList.contains('creator');
-  const kana = HUB.on ? '格闘ジム' : id === 'cardsOv' && typeof cardsMode !== 'undefined' && cardsMode === 'deck' ? 'デッキ構築' : creator ? 'キャラ作成' : SIDE_KANA[id];
-  if (kana && state !== 'title') { if (sk.dataset.k !== kana) { sk.dataset.k = kana; sk.innerHTML = kana + '<small>' + (creator ? 'CREATE' : 'SPECIAL') + '</small>'; } sk.classList.add('on'); }
+  const kana = HUB.on ? 'CLUBHOUSE' : id === 'cardsOv' && typeof cardsMode !== 'undefined' && cardsMode === 'deck' ? 'DECK BUILDER' : creator ? 'CREATE A FIGHTER' : SIDE_KANA[id];
+  if (kana && state !== 'title') { if (sk.dataset.k !== kana) { sk.dataset.k = kana; sk.innerHTML = kana + '<small>' + (creator ? 'NEW!' : 'SPECIAL') + '</small>'; sk.style.fontSize = Math.round(Math.min(64, innerHeight * .78 / (kana.length * .72 + 2))) + 'px'; } sk.classList.add('on'); }
   else sk.classList.remove('on');
   sk.classList.toggle('left', id === 'custOv' || id === 'selOv');
   // the big page title overlapping the page edge (or the fighter, when the page sits to the side)

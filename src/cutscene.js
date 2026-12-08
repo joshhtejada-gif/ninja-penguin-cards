@@ -199,6 +199,7 @@ const VOICE = (() => {
   function pickVoice() { if (!syn) return; const vs = syn.getVoices().filter(v => /^en/i.test(v.lang)); voice = vs.find(v => PREF.test(v.name)) || vs[0] || null; }
   if (syn) { pickVoice(); try { syn.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
   function say(text, { queue = false, pitch = .15, rate = .92, boom = 1 } = {}) {
+    return; // the spoken voice is turned off (on-screen calls and sound effects stay)
     if (!syn || !S.settings.announcer || S.muted || window.__fast) return;
     try {
       if (!queue) syn.cancel();

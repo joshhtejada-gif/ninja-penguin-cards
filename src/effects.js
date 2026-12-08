@@ -181,7 +181,7 @@ function bigWave(onMid) {
 }
 
 // big hits flash a brush kanji where they land
-const IMPACT_K = { fire: ['爆', '焔', '撃'], water: ['激', '流', '破'], snow: ['砕', '凍', '斬'], shadow: ['影', '闇'] };
+const IMPACT_K = { fire: ['BOOM!', 'BLAZE!', 'POW!'], water: ['SPLASH!', 'WHAM!', 'CRASH!'], snow: ['CRACK!', 'SMASH!', 'FREEZE!'], shadow: ['VOID!', 'DOOM!'] };
 function impactKanji(at, el) {
   const k = document.getElementById('impactK'); if (!k) return;
   const v = at.clone().project(camera);

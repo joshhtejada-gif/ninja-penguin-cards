@@ -7,8 +7,8 @@ const PAL = {
   water: { sky: ['#7fa6c4', '#efe2c4'], deep: PRUS, mid: '#2f6a9e', light: '#7fb0cf', pale: '#f4efe2', ink: INK, kanji: '#173058' },
   snow: { sky: ['#8ea4c4', '#f1efe8'], deep: '#33476b', mid: '#6f8cb4', light: '#c9d6e4', pale: '#fbfbf7', ink: INK, kanji: '#2a3a58' },
 };
-const KANJI = { fire: ['炎拳', '滑走', '昇龍', '暴走', '落下', '鳳凰', '絶叫'], water: ['掌波', '消火', '波乗', '決壊', '落下', '水龍', '絶叫'], snow: ['雪玉', '滑降', '雪崩', '氷柱', '落下', '零', '絶叫'] };
-const SEAL = { fire: '火', water: '水', snow: '雪' };
+const KANJI = { fire: ['PUNCH', 'GRIND', 'RISE', 'DOOM', 'DROP', 'PHOENIX', 'SCREAM'], water: ['PALM', 'BLAST', 'SURF', 'FLOOD', 'DROP', 'DRAGON', 'SCREAM'], snow: ['THROW', 'RAM', 'AVALANCHE', 'ICICLE', 'DROP', 'ZERO', 'SCREAM'] }; // big brush words behind each card
+const SEAL = { fire: 'F', water: 'W', snow: 'S' };
 const JFONT = '"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP","MS Mincho",serif';
 const mkCanvas = (w = CW, h = CH) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const path = (g, pts, close = true) => { g.beginPath(); g.moveTo(...pts[0]); for (let i = 1; i < pts.length; i++) g.lineTo(...pts[i]); if (close) g.closePath(); };
@@ -30,11 +30,12 @@ function goldLeaf(g, y1 = 250) {
   g.globalAlpha = 1;
 }
 function kasumi(g, y, col, x0 = -20, x1 = 220, h = 22) { g.fillStyle = col; rr(g, x0, y, x1 - x0, h, h / 2); g.fill(); rr(g, x0 + 90, y + h * .7, x1 - x0, h * .9, h / 2); g.fill(); }
-function brushKanji(text, col, size = 150) {
+function brushKanji(text, col) { // one big English brush word, fitted to the card and slanted
   const c = mkCanvas(), g = c.getContext('2d');
-  g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${text.length > 1 ? size : size * 1.5}px ${JFONT}`;
-  const ys = text.length > 1 ? [CH * .3, CH * .3 + size * 1.02] : [CH * .42];
-  [...text].forEach((ch, i) => { for (let k = 0; k < 3; k++) g.fillText(ch, CW / 2 + rnd(-2, 2), ys[i] + rnd(-2, 2)); });
+  g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle';
+  let fz = 130; g.font = `900 ${fz}px "Mochiy Pop One","Arial Black",Impact,sans-serif`;
+  while (g.measureText(text).width > CW * 1.05 && fz > 40) { fz -= 4; g.font = `900 ${fz}px "Mochiy Pop One","Arial Black",Impact,sans-serif`; }
+  g.save(); g.translate(CW / 2, CH * .4); g.rotate(-.2); for (let k = 0; k < 3; k++) g.fillText(text, rnd(-2, 2), rnd(-2, 2)); g.restore();
   g.globalCompositeOperation = 'destination-out'; // dry-brush streaks
   for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(0,0,0,${rnd(.3, .9)})`; g.lineWidth = rnd(.6, 2.2); g.beginPath(); const y = rnd(0, CH), x = rnd(0, CW); g.moveTo(x, y); g.lineTo(x + rnd(20, 90), y + rnd(-14, 14)); g.stroke(); }
   return c;
@@ -43,7 +44,7 @@ function seal(g, el) {
   const x = CW - 58, y = CH - 150;
   g.save(); g.translate(x, y); g.rotate(-.04);
   g.fillStyle = VERM; rr(g, 0, 0, 34, 34, 4); g.fill();
-  g.fillStyle = '#f6ead0'; g.font = `900 24px ${JFONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(SEAL[el], 17, 18);
+  g.fillStyle = '#f6ead0'; g.font = '900 24px "Arial Black",Impact,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(SEAL[el], 17, 19);
   g.restore();
 }
 function woodgrain(g) { for (let y = 0; y < CH; y += rnd(3, 7)) { g.strokeStyle = `rgba(80,50,20,${rnd(.02, .05)})`; g.lineWidth = 1; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(100, y + rnd(-3, 3), 220, y + rnd(-3, 3), CW, y + rnd(-2, 2)); g.stroke(); } }

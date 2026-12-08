@@ -29,6 +29,7 @@ const ARCH_KEYS = Object.keys(ARCH);
 // each fighter's voice: browser speech with the archetype's pitch and speed (it never talks over the announcer)
 const FVOICE = {
   say(p, kind, force) {
+    return; // fighters don't speak (their faces and body language still react)
     const A = ARCH[p.arch]; if (!A || window.__fast || S.muted || S.settings.voices === false) return;
     if (A.silent) { SND.play('grunt'); return; }
     const list = A.lines[kind]; if (!list || !list.length) return;

@@ -90,7 +90,7 @@ const backCanvas = (() => {
   for (let i = 0; i < 3; i++) { g.save(); g.rotate(i * Math.PI * 2 / 3); g.beginPath(); g.arc(0, -34, 30, 0, Math.PI * 2); g.fill();
     g.beginPath(); g.moveTo(30, -34); g.quadraticCurveTo(40, 30, -40, 56); g.quadraticCurveTo(8, 20, 0, -4); g.fill(); g.restore(); }
   g.fillStyle = '#0e0b0b'; g.beginPath(); g.arc(0, 0, 8, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#d6a43a'; g.font = '900 22px "Hiragino Mincho ProN","Yu Mincho",serif'; g.textAlign = 'center'; g.fillText('忍', 0, 142); g.fillText('闘', 0, -128);
+  g.fillStyle = '#d6a43a'; g.font = '400 15px "Dela Gothic One","Arial Black",sans-serif'; g.textAlign = 'center'; g.fillText('FIGHT CLUB', 0, 142); g.fillText('ELEMENT', 0, -124);
   return c;
 })();
 const backTex = new THREE.CanvasTexture(backCanvas);

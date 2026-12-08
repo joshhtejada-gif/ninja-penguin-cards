@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Ninja Penguin Card Battle</title>
+<title>Element Fight Club</title>
 <style>
 /*@FONTS@*/
   html,body{margin:0;height:100%;overflow:hidden;background:#2b1b10;color:#fff;
@@ -552,11 +552,19 @@
   .ci.qq{aspect-ratio:200/280;display:flex;align-items:center;justify-content:center;background:radial-gradient(#2a1640,#08040c);border:2px dashed #b57bff;border-radius:8px;font:400 30px var(--f-pop);color:#b57bff;-webkit-text-stroke:.08em #000}
   .vemb{position:absolute;top:12%;font-size:clamp(40px,7vw,80px);filter:drop-shadow(0 0 12px rgba(255,255,255,.6)) drop-shadow(3px 3px 0 #000);animation:ovIn .5s .4s both}
   .side.l .vemb{left:6%}.side.r .vemb{right:6%}
+  .logo .l1,.logo .l2{display:block}
+  .logo .l1{font-size:clamp(64px,14vw,170px)!important;transform:rotate(-4deg)}
+  .logo .l2{font-size:clamp(50px,11vw,132px)!important;transform:rotate(-4deg);margin-top:-.05em}
+  .logo .y2k{position:absolute;right:4%;top:-6%;font:400 clamp(16px,2.4vw,26px)/1 var(--f-head);color:#111;background:var(--yel);border:3px solid #111;border-radius:999px;padding:.25em .7em;transform:rotate(12deg);box-shadow:3px 3px 0 #111;letter-spacing:.06em}
+  .logo{position:relative}
+  #impactK{font-family:var(--f-pop)!important;font-size:min(13vw,110px)!important;white-space:nowrap}
+  #vsOv .kj{font-family:var(--f-head)!important;font-size:clamp(60px,12vw,170px)!important}
+  .hubcard .hk{font:400 22px var(--f-head)!important;letter-spacing:.04em}
   .title-badges{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
 </style>
 </head>
 <body>
-<div id="loadOv"><div class="issue">VOL.— ★ 次号予告 ★ NEXT ISSUE</div><div class="ltitle">Ninja Penguin</div><div class="nowl"><i style="animation-delay:0.00s">N</i><i style="animation-delay:0.07s">O</i><i style="animation-delay:0.14s">W</i><i style="animation-delay:0.21s"> </i><i style="animation-delay:0.28s">L</i><i style="animation-delay:0.35s">O</i><i style="animation-delay:0.42s">A</i><i style="animation-delay:0.49s">D</i><i style="animation-delay:0.56s">I</i><i style="animation-delay:0.63s">N</i><i style="animation-delay:0.70s">G</i><i style="animation-delay:0.77s">…</i></div><div class="spinstar"></div><div class="runner"><div class="rp"><i class="fl"></i><i class="b"></i><i class="w"></i><i class="hb"></i><i class="e l"></i><i class="e r"></i><i class="k"></i><i class="f l"></i><i class="f r"></i></div><div class="ground"></div></div>
+<div id="loadOv"><div class="issue">VOL.— ★ NEXT ISSUE ★ COMING SOON</div><div class="ltitle">Element Fight Club</div><div class="nowl"><i style="animation-delay:0.00s">N</i><i style="animation-delay:0.07s">O</i><i style="animation-delay:0.14s">W</i><i style="animation-delay:0.21s"> </i><i style="animation-delay:0.28s">L</i><i style="animation-delay:0.35s">O</i><i style="animation-delay:0.42s">A</i><i style="animation-delay:0.49s">D</i><i style="animation-delay:0.56s">I</i><i style="animation-delay:0.63s">N</i><i style="animation-delay:0.70s">G</i><i style="animation-delay:0.77s">…</i></div><div class="spinstar"></div><div class="runner"><div class="rp"><i class="fl"></i><i class="b"></i><i class="w"></i><i class="hb"></i><i class="e l"></i><i class="e r"></i><i class="k"></i><i class="f l"></i><i class="f r"></i></div><div class="ground"></div></div>
   <div>Loading<span id="ldots">...</span></div><div class="tip" id="tip">Win a round with a <b>power card</b> ⚡ to set off its power.</div></div>
 <div id="hud">
   <div class="panel side" id="pPanel"><div class="tiles"></div><div class="name"></div><div class="sub"></div></div>
@@ -570,8 +578,8 @@
 </div>
 <div id="evOv" class="hide"></div>
 
-<canvas id="rainGlass"></canvas><div id="printFx"><i class="ht"></i><i class="gr"></i><i class="fd"></i><i class="mg"></i></div><div id="coverTitle" class="mt"></div><div id="sideKana"></div><div id="neonSign">ネオン<b>道場</b></div><div id="drift"></div><div id="hubUI" class="hide"><div class="hubtop"><button class="btn" data-a="hubmenu">☰ Menu</button></div><div class="hubname mt">Fight Gym Lobby<small>格闘ジム ロビー</small></div><div id="hubPrompt"></div><div id="hubBubble" class="hide"></div></div><div class="overlay hide" id="selOv"></div>
-<div class="overlay hide" id="titleOv"><div class="logo"><span class="l1">NINJA PENGUIN</span><span class="l2">CARD <span>BATTLE</span></span><span class="kana">東京ストリート・カードバトル</span></div><div class="title-badges"><span class="mbadge big">創刊号 FIRST ISSUE!</span><span class="mbadge big boss">NEW!</span></div><div class="press" id="pressTxt">Press any key to start</div></div>
+<canvas id="rainGlass"></canvas><div id="printFx"><i class="ht"></i><i class="gr"></i><i class="fd"></i><i class="mg"></i></div><div id="coverTitle" class="mt"></div><div id="sideKana"></div><div id="neonSign">NEON <b>DOJO</b></div><div id="drift"></div><div id="hubUI" class="hide"><div class="hubtop"><button class="btn" data-a="hubmenu">☰ Menu</button></div><div class="hubname mt">The Clubhouse<small>ELEMENT FIGHT CLUB · GYM LOBBY</small></div><div id="hubPrompt"></div><div id="hubBubble" class="hide"></div></div><div class="overlay hide" id="selOv"></div>
+<div class="overlay hide" id="titleOv"><div class="logo"><span class="l1">ELEMENT</span><span class="l2">FIGHT CLUB</span><span class="y2k">2000</span><span class="kana">エレメント・ファイト・クラブ</span></div><div class="press" id="pressTxt">Press any key to start</div></div>
 <div class="overlay hide" id="menuOv"><div class="box" id="menuBox"></div></div>
 <div class="overlay hide" id="rulesOv">
   <div class="box">

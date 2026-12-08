@@ -158,7 +158,7 @@ const HAT_STYLES = { beanie: { cuffed: 'Cuffed', slouchy: 'Slouchy', pompom: 'Po
   cap: { snapback: 'Snapback', fitted: 'Fitted', trucker: 'Trucker', bucket: 'Bucket hat', dad: 'Dad hat' } };
 const HAT_WEAR = { forward: 'Forward', backward: 'Backward', sideways: 'Sideways' };
 const HAT_PATTERNS = { solid: 'Solid', stripes: 'Stripes', camo: 'Camo', checker: 'Checker', flames: 'Flames' };
-const HAT_PATCHES = { none: 'None', skull: '💀 Skull', flame: '🔥 Flame', wave: '🌊 Wave', snowflake: '❄️ Snowflake', kanji: '闘 Kanji', star: '⭐ Star', bolt: '⚡ Lightning', smiley: '🙂 Smiley' };
+const HAT_PATCHES = { none: 'None', skull: '💀 Skull', flame: '🔥 Flame', wave: '🌊 Wave', snowflake: '❄️ Snowflake', kanji: '🅴 Club logo', star: '⭐ Star', bolt: '⚡ Lightning', smiley: '🙂 Smiley' };
 const HAT_COLORS = [0x1a1a1e, 0xf4f4f0, 0xd8202a, 0x1a3aa8, 0x2fbf71, 0xffd23a, 0xff7a1a, 0x8a3aff, 0xff3aa8, 0x7a6e4e, 0x8a8a92, 0x16c8c8];
 const defaultHat = () => ({ style: 'cuffed', wear: 'forward', c1: 0x1a1a1e, c2: 0xd8202a, pattern: 'solid', patch: 'none' });
 function drawPatch(g, kind, x, y, s) {
@@ -170,7 +170,7 @@ function drawPatch(g, kind, x, y, s) {
   else if (kind === 'flame') { g.beginPath(); g.moveTo(-6, 8); g.quadraticCurveTo(-9, -2, 0, -10); g.quadraticCurveTo(2, -2, 5, -4); g.quadraticCurveTo(9, 3, 6, 8); g.fill(); }
   else if (kind === 'wave') { g.beginPath(); g.moveTo(-9, 6); g.quadraticCurveTo(-8, -6, 3, -7); g.quadraticCurveTo(-3, -2, 2, 2); g.quadraticCurveTo(6, 4, 9, 0); g.lineTo(9, 6); g.fill(); }
   else if (kind === 'snowflake') { g.strokeStyle = g.fillStyle; g.lineWidth = 2; for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; g.beginPath(); g.moveTo(-Math.cos(a) * 9, -Math.sin(a) * 9); g.lineTo(Math.cos(a) * 9, Math.sin(a) * 9); g.stroke(); } }
-  else if (kind === 'kanji') { g.font = '900 16px "Hiragino Mincho ProN","Yu Mincho",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('闘', 0, 1); }
+  else if (kind === 'kanji') { g.font = '900 10px "Arial Black",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('EFC', 0, 1); }
   else if (kind === 'star') { g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 4 : 9, a = i * Math.PI / 5 - Math.PI / 2; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); }
   else if (kind === 'bolt') { g.beginPath(); g.moveTo(2, -10); g.lineTo(-6, 2); g.lineTo(0, 2); g.lineTo(-3, 10); g.lineTo(7, -3); g.lineTo(1, -3); g.closePath(); g.fill(); }
   else if (kind === 'smiley') { g.beginPath(); g.arc(0, 0, 9, 0, Math.PI * 2); g.fill(); g.fillStyle = '#121214'; ell(g, -3, -2, 1.3, 2); ell(g, 3, -2, 1.3, 2); g.strokeStyle = '#121214'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 1, 5, .3, Math.PI - .3); g.stroke(); }

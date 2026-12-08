@@ -85,9 +85,6 @@ function openSettings(fromPause) {
     <div class="setrow"><label for="setSkip">🎬 Skip legendary cutscenes</label><input type="checkbox" id="setSkip" ${s.skipCutscenes ? 'checked' : ''}></div>
     <div class="setrow"><label for="setRetro">📼 Retro filter (soft blur + grain)</label><input type="checkbox" id="setRetro" ${s.retro ? 'checked' : ''}></div>
     <div class="setrow"><label for="setCrt">📺 CRT scanlines</label><input type="checkbox" id="setCrt" ${s.crt ? 'checked' : ''}></div>
-    <div class="setrow"><label for="setAnn">🎙️ Announcer voice</label><input type="checkbox" id="setAnn" ${s.announcer ? 'checked' : ''}></div>
-    <div class="setrow"><label for="setVoices">💬 Fighter voice lines</label><input type="checkbox" id="setVoices" ${s.voices !== false ? 'checked' : ''}></div>
-    <div class="setrow"><label for="setVoice">🗣️ Announcer volume</label><input type="range" id="setVoice" min="0" max="100" value="${Math.round(s.voice * 100)}"></div>
     <p class="hint">Graphics also step down by themselves if the game runs slowly.</p>
     <button class="btn big" data-a="${fromPause ? 'setback' : 'menu'}">Done</button>`;
   $('setMus').oninput = e => { s.music = e.target.value / 100; SND.setVolumes(); save(); };
@@ -96,10 +93,6 @@ function openSettings(fromPause) {
   $('setSkip').onchange = e => { s.skipCutscenes = e.target.checked; save(); };
   $('setRetro').onchange = e => { s.retro = e.target.checked; save(); applyRetro(); };
   $('setCrt').onchange = e => { s.crt = e.target.checked; save(); applyRetro(); };
-  $('setAnn').onchange = e => { s.announcer = e.target.checked; save(); if (s.announcer) VOICE.say('READY?'); };
-  $('setVoice').oninput = e => { s.voice = e.target.value / 100; save(); };
-  $('setVoices').onchange = e => { s.voices = e.target.checked; save(); };
-  $('setVoice').onchange = () => VOICE.say('FIGHT!');
   if (fromPause) $('setOv').classList.remove('hide'); else showScreen('setOv');
 }
 
