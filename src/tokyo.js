@@ -7,7 +7,7 @@ rainResize(); addEventListener('resize', rainResize);
 for (let i = 0; i < 70; i++) drops.push({ x: Math.random(), y: Math.random(), r: rnd(2, 7), v: Math.random() < .25 ? rnd(.03, .12) : 0, t: rnd(0, 9) });
 for (let i = 0; i < 90; i++) streaks.push({ x: Math.random(), y: Math.random(), l: rnd(.03, .08), v: rnd(1.4, 2.4) });
 function rainUpdate(dt) {
-  const on = ['menu', 'title', 'loadout'].includes(state) && !$('menuOv').classList.contains('hide') || state === 'title' || !$('selOv').classList.contains('hide') || !$('mapOv').classList.contains('hide');
+  const on = false; // (the hub is indoors now: no rain on the glass)
   rainCv.classList.toggle('on', on); $('neonSign').classList.toggle('on', on && state !== 'title');
   if (!on) return;
   const W = rainCv.width, H = rainCv.height, g = rainG, k = W / innerWidth;

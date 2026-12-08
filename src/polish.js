@@ -28,7 +28,7 @@ let titlePengs = [];
 function showTitle() {
   state = 'title';
   hideScreens(); hudEl.style.visibility = bottomEl.style.visibility = 'hidden';
-  setDojo('street'); SND.setTheme('eurobeat');
+  setDojo('lobby'); SND.setTheme('eurobeat');
   opp = nextOpp; applyOpp(); setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
   $('titleOv').classList.remove('hide');
   $('pressTxt').textContent = isTouch ? 'Tap to start' : 'Press any key to start';

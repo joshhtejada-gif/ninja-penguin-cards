@@ -412,7 +412,9 @@
     border:2px solid var(--gc);box-shadow:0 0 18px var(--gc);border-radius:6px;animation:boxIn .3s cubic-bezier(.2,1.35,.4,1) both;color:#e9ecff}
   .hubcard .hk{grid-row:span 2;font:900 46px/1 "Hiragino Mincho ProN","Yu Mincho",serif;color:#fff;text-shadow:0 0 12px var(--gc),0 0 30px var(--gc)}
   .hubcard .hi{display:flex;flex-direction:column;gap:2px;font-size:12px;min-width:0}.hubcard .hi b{font:400 24px var(--f-pop);letter-spacing:.06em}
-  .hubcard .hb{grid-column:2}.hubcard .hb .btn.big{margin-top:6px;min-height:42px}
+  #hubBubble{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;max-width:260px;background:#fff;color:#111;border:3px solid #111;border-radius:12px;padding:8px 12px;box-shadow:4px 4px 0 var(--pink);font:600 13px var(--f-cond)}
+  #hubBubble b{display:block;font:400 14px var(--f-head);color:var(--pink)} #hubBubble .row{display:flex;gap:6px;margin-top:6px} #hubBubble .btn{min-height:32px;font-size:12px;padding:3px 8px}
+  .hubcard .hb{grid-column:2;display:flex;flex-wrap:wrap;gap:6px}.hubcard .hb .btn{width:auto}.hubcard .hb .btn.big{margin-top:6px;min-height:42px}
 
   /* =================== 2000s Japanese fight-magazine type =================== */
   :root{--pink:#ff2d8f;--yel:#ffe600;--red:#e60012;--blu:#0a5cff;--ink:#0e0a10;
@@ -555,7 +557,7 @@
 </div>
 <div id="evOv" class="hide"></div>
 
-<canvas id="rainGlass"></canvas><div id="printFx"><i class="ht"></i><i class="gr"></i><i class="fd"></i><i class="mg"></i></div><div id="coverTitle" class="mt"></div><div id="sideKana"></div><div id="neonSign">ネオン<b>道場</b></div><div id="drift"></div><div id="hubUI" class="hide"><div class="hubtop"><button class="btn" data-a="hubmenu">☰ Menu</button></div><div class="hubname">NEON STREET<small>新宿ネオン通り</small></div><div id="hubPrompt"></div></div><div class="overlay hide" id="selOv"></div>
+<canvas id="rainGlass"></canvas><div id="printFx"><i class="ht"></i><i class="gr"></i><i class="fd"></i><i class="mg"></i></div><div id="coverTitle" class="mt"></div><div id="sideKana"></div><div id="neonSign">ネオン<b>道場</b></div><div id="drift"></div><div id="hubUI" class="hide"><div class="hubtop"><button class="btn" data-a="hubmenu">☰ Menu</button></div><div class="hubname mt">Fight Gym Lobby<small>格闘ジム ロビー</small></div><div id="hubPrompt"></div><div id="hubBubble" class="hide"></div></div><div class="overlay hide" id="selOv"></div>
 <div class="overlay hide" id="titleOv"><div class="logo"><span class="l1">NINJA PENGUIN</span><span class="l2">CARD <span>BATTLE</span></span><span class="kana">東京ストリート・カードバトル</span></div><div class="title-badges"><span class="mbadge big">創刊号 FIRST ISSUE!</span><span class="mbadge big boss">NEW!</span></div><div class="press" id="pressTxt">Press any key to start</div></div>
 <div class="overlay hide" id="menuOv"><div class="box" id="menuBox"></div></div>
 <div class="overlay hide" id="rulesOv">

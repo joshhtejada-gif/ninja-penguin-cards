@@ -264,49 +264,97 @@ function buildPunk() {
   stageUpdate(D, G, upd);
   return D;
 }
-// ---------- the street hub: a long neon street with an alley to each dojo ----------
-const HUB_GATES = [{ d: 'classic', x: -26, kj: '道場', col: 0xffd76a }, { d: 'fire', x: -13, kj: '炎', col: 0xff5a1a }, { d: 'water', x: 13, kj: '水', col: 0x3aa0ff }, { d: 'snow', x: 26, kj: '雪', col: 0xdff4ff }, { d: 'sensei', x: 38, kj: '師', col: 0xb57bff }];
-function buildStreet() {
+// ---------- the hub: a small, cozy fight-gym lobby on one screen ----------
+const woodTex2 = (() => { const t = canvasTex(256, 256, g => { for (let i = 0; i < 8; i++) { const y = i * 32; g.fillStyle = pick(['#8a5a32', '#7a4e2a', '#946238', '#6e4424']); g.fillRect(0, y, 256, 32);
+  for (let k = 0; k < 40; k++) { g.strokeStyle = `rgba(40,20,8,${rnd(.08, .2)})`; g.lineWidth = 1; g.beginPath(); const yy = y + rnd(2, 30); g.moveTo(0, yy); g.bezierCurveTo(80, yy + rnd(-3, 3), 170, yy + rnd(-3, 3), 256, yy + rnd(-2, 2)); g.stroke(); }
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, y, 256, 2); g.fillRect(rnd(40, 220), y, 2, 32); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 3); return t; })();
+function posterTex(title, jp, col) { // original fight posters in the magazine style
+  return canvasTex(128, 180, g => {
+    g.fillStyle = col; g.fillRect(0, 0, 128, 180); g.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 60; i++) g.fillRect(rnd(0, 128), rnd(0, 180), 2, 2);
+    g.fillStyle = '#111'; g.beginPath(); g.moveTo(30, 170); g.lineTo(44, 80); g.quadraticCurveTo(64, 56, 84, 80); g.lineTo(98, 170); g.fill(); ell(g, 64, 66, 14, 16); // a fighter silhouette
+    g.font = '900 22px "Mochiy Pop One","Arial Black",sans-serif'; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = '#fff'; g.fillStyle = '#ff2d8f'; g.strokeText(title, 64, 30); g.fillText(title, 64, 30);
+    g.font = '400 14px "Dela Gothic One","Hiragino Sans",sans-serif'; g.fillStyle = '#ffe600'; g.fillRect(14, 38, 100, 20); g.fillStyle = '#111'; g.fillText(jp, 64, 53);
+    g.fillStyle = '#e60012'; g.font = '400 9px "Dela Gothic One",sans-serif'; g.fillText('VOL.' + Math.floor(rnd(100, 999)) + ' ★ TONIGHT', 64, 172);
+  });
+}
+const LOBBY_SPOTS = [
+  { id: 'snow', door: 'snow', x: -4.7, z: -4.6, kj: '雪', col: 0xbfe8ff, title: 'Snow Dojo' }, { id: 'fire', door: 'fire', x: -2.35, z: -4.6, kj: '炎', col: 0xff5a1a, title: 'Fire Dojo' },
+  { id: 'classic', door: 'classic', x: 0, z: -4.6, kj: '道場', col: 0xffd76a, title: 'Classic Dojo' }, { id: 'water', door: 'water', x: 2.35, z: -4.6, kj: '水', col: 0x3aa0ff, title: 'Water Dojo' },
+  { id: 'sensei', door: 'sensei', x: 4.9, z: -4.7, kj: '師', col: 0xb57bff, title: "Sensei's Curtain" },
+  { id: 'shop', x: 5.1, z: -1.6, kj: '売店', col: 0xffe600, title: 'Shop Counter' }, { id: 'locker', x: -5.3, z: -1.6, kj: '更衣', col: 0xff2d8f, title: 'Locker & Mirror' },
+  { id: 'cards', x: -2.6, z: 1.3, kj: 'カード', col: 0x7dff8a, title: 'Card Table' }, { id: 'trophy', x: 5.3, z: 1.4, kj: '栄光', col: 0xffd76a, title: 'Trophy Shelf' },
+  { id: 'board', x: -5.3, z: 1.4, kj: '掲示板', col: 0xffffff, title: 'Notice Board' },
+];
+const lockTex = canvasTex(128, 128, g => { g.fillStyle = '#ffe600'; g.strokeStyle = '#111'; g.lineWidth = 10; g.beginPath(); g.arc(64, 52, 26, Math.PI, 0); g.stroke(); rr(g, 24, 52, 80, 62, 10); g.fill(); g.stroke(); g.fillStyle = '#111'; ell(g, 64, 80, 9, 9); g.fillRect(60, 80, 8, 18); });
+function buildLobby() {
   const G = new THREE.Group(), upd = [];
-  const D = { group: G, name: 'street', sky: NIGHT, ...TOKYO_LIGHT, fog: [0x140a24, 18, 80] };
-  put(G, new THREE.PlaneGeometry(110, 50), wetMat(asphaltTex(20)), 0, 0, -6, { rx: -Math.PI / 2, recv: true });
-  for (let x = -50; x < 50; x += 4) put(G, new THREE.PlaneGeometry(2, .14), new THREE.MeshBasicMaterial({ color: 0xd8d8c8 }), x, .013, 3.2, { rx: -Math.PI / 2 });
-  put(G, new THREE.BoxGeometry(110, .16, 3), new THREE.MeshLambertMaterial({ color: 0x4a4656 }), 0, .08, -3.6, { recv: true }); // sidewalk
-  const gateX = HUB_GATES.map(g => g.x);
-  for (let x = -48; x < 48; x += 4.2) { // storefronts, skipping the alley mouths
-    if (gateX.some(gx => Math.abs(gx - x) < 3.2)) continue;
-    const h = rnd(6, 13); building(G, x, -8, 4, h, 6, { lit: .4, col: pick([0x2a2838, 0x302a3a, 0x24283a]) });
-    const shop = pick(['ramen', 'kombini', 'arcade', 'karaoke', 'bar', 'plain', 'plain']);
-    const fc = { ramen: 0xff7a1a, kombini: 0xf4f4f0, arcade: 0xb57bff, karaoke: 0xff2a6d, bar: 0x05d9e8, plain: 0xffd23a }[shop];
-    put(G, new THREE.PlaneGeometry(3.4, 1.9), new THREE.MeshBasicMaterial({ color: hotc(shop === 'kombini' ? 0xeaf6ff : 0xffd8a0, shop === 'kombini' ? 1.5 : .55) }), x, 1.15, -4.98);
-    if (shop === 'kombini') { neonSign(G, 'NEKO MART 24', 0x2fbf71, x, 2.55, -4.9, .45, {}); put(G, new THREE.BoxGeometry(3.8, .12, .3), new THREE.MeshBasicMaterial({ color: hotc(0xff7a1a, 2) }), x, 2.2, -4.85); floorGlow(G, x, -2.5, 0xeaf6ff, 5, 4, .45); }
-    else neonSign(G, { ramen: 'ラーメン', arcade: 'ゲームセンター', karaoke: 'カラオケ', bar: 'BAR', plain: pick(['居酒屋', '寿司', '喫茶', '本屋']) }[shop], fc, x + rnd(-.6, .6), rnd(2.6, 3.4), -4.85, .5, { flicker: Math.random() < .2 ? rnd(1, 9) : 0 });
-    if (Math.random() < .5) neonSign(G, pick(['夜', '酒', '湯', '光', '夢']), pick([0xff2a6d, 0x05d9e8, 0xffd23a]), x + 1.7, rnd(4, 6.5), -4.7, .5, { vertical: true, refl: false });
+  const D = { group: G, name: 'lobby', sky: { top: 0x2a1a10, horizon: 0x5a3a24, bottom: 0x2a1a10, sunDir: [0, .3, -1], sunColor: 0xffc080, sunSize: 0, glow: 0, stars: 0, aurora: 0 },
+    fog: [0x3a2416, 30, 80], hemi: [0xfff0dc, 0x6a4a34, 1.0], sun: [0xffe2b8, .82, [3, 9, 6]], rim: 0xffe0b0, rimPower: .45,
+    grade: { tint: [1.05, 1, .92], sat: .95, contrast: 1.02, vignette: .45, shimmer: 0 }, bloom: .45 };
+  const W = 7.2, Z0 = -5.4, Z1 = 3.4, lam = c => new THREE.MeshLambertMaterial({ color: c });
+  put(G, new THREE.PlaneGeometry(W * 2, Z1 - Z0 + 2), new THREE.MeshPhongMaterial({ map: woodTex2, shininess: 30, specular: 0x302010 }), 0, 0, (Z0 + Z1) / 2, { rx: -Math.PI / 2, recv: true });
+  const tat = tatamiTexture();
+  for (const [x, z] of [[-1.6, -.4], [.6, -.4], [-.5, 1.7]]) put(G, new THREE.BoxGeometry(2.2, .05, 1.1), new THREE.MeshLambertMaterial({ map: tat }), x, .025, z, { recv: true });
+  // paper walls with posters
+  const paper = shojiTexture('#f3e6cc', '#5a3a22');
+  put(G, new THREE.PlaneGeometry(W * 2, 6.5), new THREE.MeshLambertMaterial({ map: paper }), 0, 3.25, Z0, {});
+  for (const s of [-1, 1]) put(G, new THREE.PlaneGeometry(Z1 - Z0 + 1, 6.5), new THREE.MeshLambertMaterial({ map: paper }), s * W, 3.25, (Z0 + Z1) / 2, { ry: -s * Math.PI / 2 });
+  put(G, new THREE.BoxGeometry(W * 2, .5, .3), lam(0x4a2e1a), 0, 6.3, Z0 + .1); put(G, new THREE.BoxGeometry(W * 2, .25, .25), lam(0x4a2e1a), 0, .12, Z0 + .1);
+  [['BLAZE!', '炎の決戦', '#ff7a1a', -6.2], ['TIDE', '水の陣', '#3aa0ff', 6.25], ['KING!', '王者', '#ffe600', -3.6], ['NO.1', '最強', '#ff2d8f', 3.6]].forEach(([t, j, c, x]) => put(G, new THREE.PlaneGeometry(.9, 1.26), new THREE.MeshLambertMaterial({ map: posterTex(t, j, c) }), x, 3.4, Z0 + .02));
+  for (const [t, j, c, z] of [['RIOT', '反逆', '#7dff8a', -3], ['MOSH', '乱闘', '#b57bff', .4]]) { put(G, new THREE.PlaneGeometry(.9, 1.26), new THREE.MeshLambertMaterial({ map: posterTex(t, j, c) }), -W + .02, 3.3, z, { ry: Math.PI / 2 }); put(G, new THREE.PlaneGeometry(.9, 1.26), new THREE.MeshLambertMaterial({ map: posterTex(t + '!', j, c) }), W - .02, 3.3, z - 1, { ry: -Math.PI / 2 }); }
+  // doors: three clan dojos, the classic entrance, and Sensei's hidden curtain
+  for (const sp of LOBBY_SPOTS.filter(s => s.door)) {
+    const big = sp.id === 'classic', w = big ? 1.9 : 1.3, x = sp.x;
+    if (sp.id === 'sensei') { put(G, new THREE.BoxGeometry(1.5, 2.6, .1), lam(0x2a0e3a), x, 1.3, Z0 + .06); for (let i = 0; i < 3; i++) put(G, new THREE.PlaneGeometry(.46, 1.6), lam(i % 2 ? 0x3a1450 : 0x4a1a64), x - .5 + i * .5, 1.7, Z0 + .13);
+      neonSign(G, sp.kj, sp.col, x, 2.9, Z0 + .1, .45, { board: false, refl: false }); continue; }
+    put(G, new THREE.BoxGeometry(w + .3, 2.9, .12), lam(0x3a2414), x, 1.45, Z0 + .07);
+    put(G, new THREE.PlaneGeometry(w, 2.6), new THREE.MeshLambertMaterial({ color: big ? 0x5a3a22 : 0x2a1a10 }), x, 1.3, Z0 + .14);
+    if (big) { put(G, new THREE.PlaneGeometry(w, 1.0), lam(0x1a3a6a), x, 2.1, Z0 + .16); neonSign(G, '道場', 0xffffff, x, 2.15, Z0 + .18, .45, { board: false, refl: false }); }
+    const glow = put(G, new THREE.PlaneGeometry(w * 1.2, .5), new THREE.MeshBasicMaterial({ map: glowSpotTex, color: hotc(sp.col, 1.6), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), x, 3.05, Z0 + .15);
+    if (!big) neonSign(G, sp.kj + ' ' + EMOJI[sp.id], sp.col, x, 3.05, Z0 + .2, .42, { board: false, refl: false });
+    floorGlow(G, x, Z0 + .8, sp.col, w * 1.4, 1.4, .35);
   }
-  for (const g of HUB_GATES) { // alley mouths with neon gates to each dojo
-    const x = g.x;
-    put(G, new THREE.PlaneGeometry(4.6, 14), new THREE.MeshBasicMaterial({ color: 0x07050c }), x, 5, -11);
-    floorGlow(G, x, -9, g.col, 3.6, 8, .5);
-    for (const s of [-1, 1]) put(G, new THREE.BoxGeometry(.3, 4.2, .3), new THREE.MeshLambertMaterial({ color: 0x14121c }), x + s * 2, 2.1, -4.6);
-    put(G, new THREE.BoxGeometry(4.6, .3, .3), new THREE.MeshBasicMaterial({ color: hotc(g.col, 1.8) }), x, 4.2, -4.6);
-    neonSign(G, g.kj, g.col, x, 3.2, -4.5, .9, {});
-    neonSign(G, `${DOJOS[g.d].name.toUpperCase()} ↑`, g.col, x, 4.75, -4.5, .38, { font: 'Impact,sans-serif', refl: false });
-    const lt = put(G, new THREE.ConeGeometry(2.2, 9, 16, 1, true), addMat(g.col, .06), x, 4, -10); lt.rotation.x = .25;
-  }
-  for (const x of [-34, -19, -6, 6, 19, 32]) lampPost(G, x, -3.3);
-  vending(G, -8.6, -4.4, 0, 0xd8202a); vending(G, -7.6, -4.4, 0, 0x1a6aff); vending(G, 8, -4.4, 0, 0xf4f4f0); vending(G, 31, -4.4, 0, 0x2fbf71);
-  carMesh(G, -20, -1.6, Math.PI / 2, 0xd8202a, 0xff2a6d); carMesh(G, 6.5, -1.6, Math.PI / 2, 0xf4f4f0, 0x05d9e8); carMesh(G, 21, -1.6, -Math.PI / 2, 0x121214, 0x7dff8a); carMesh(G, -33, -1.6, Math.PI / 2, 0xffd23a, 0xb57bff);
-  for (let i = 0; i < 5; i++) chochinRow(G, -46 + i * 20, -36 + i * 20, 6.8, -4.6, pick([0xff3a2a, 0xffb02a]));
-  for (let i = 0; i < 30; i++) building(G, rnd(-60, 60), rnd(-24, -40), rnd(5, 10), rnd(14, 34), 6, { lit: .45 }); // the city behind
-  neonSign(G, '新宿ネオン通り', 0xff2a6d, 0, 9.5, -14, 1.8, { refl: false });
-  upd.push(rainSystem(G, [-16, 16, 0, 12, -10, 7], 650));
-  const rain = upd[0]; D.follow = x => { /* rain follows the camera along the street */ G.children.forEach(o => { if (o.isLineSegments) o.position.x = x; }); };
+  D.locks = {};
+  for (const sp of LOBBY_SPOTS.filter(s => s.door)) D.locks[sp.id] = put(G, new THREE.PlaneGeometry(.55, .55), new THREE.MeshBasicMaterial({ map: lockTex, transparent: true, depthWrite: false }), sp.x, 1.5, Z0 + .3);
+  // shop counter, locker and mirror, card table, trophy shelf, notice board
+  put(G, new THREE.BoxGeometry(2.2, 1.05, .8), lam(0x6a4428), 5.3, .52, -2.4, { cast: true }); put(G, new THREE.BoxGeometry(2.3, .08, .9), lam(0x3a2414), 5.3, 1.08, -2.4);
+  put(G, new THREE.BoxGeometry(.4, .3, .3), lam(0x2a2a34), 4.8, 1.26, -2.4); for (let i = 0; i < 4; i++) put(G, new THREE.BoxGeometry(.28, .38, .06), lam(pick([0xd8202a, 0x1a6aff, 0xffd23a, 0x8a3aff])), 5.4 + i * .3, 1.31, -2.5, { ry: rnd(-.3, .3) });
+  neonSign(G, 'SHOP 売店', 0xffe600, 5.3, 2.2, -2.8, .38, { refl: false });
+  for (let i = 0; i < 3; i++) { put(G, new THREE.BoxGeometry(.55, 2, .5), lam([0x3a5a7a, 0x7a2a2a, 0x2a6a4a][i]), -W + .3, 1, -3.2 + i * .58, { cast: true }); put(G, new THREE.BoxGeometry(.02, .5, .3), lam(0x1a1a1a), -W + .56, 1.5, -3.2 + i * .58); }
+  put(G, new THREE.PlaneGeometry(.9, 1.6), new THREE.MeshPhongMaterial({ color: 0xcfe0ff, shininess: 150, specular: 0xffffff }), -W + .03, 1.4, -1.1, { ry: Math.PI / 2 });
+  put(G, new THREE.BoxGeometry(1.6, .08, 1), lam(0x5a3a22), -2.6, .55, 1.3, { cast: true }); for (const [dx, dz] of [[-.7, -.4], [.7, -.4], [-.7, .4], [.7, .4]]) put(G, new THREE.BoxGeometry(.08, .55, .08), lam(0x3a2414), -2.6 + dx, .27, 1.3 + dz);
+  for (let i = 0; i < 6; i++) put(G, new THREE.PlaneGeometry(.18, .25), new THREE.MeshBasicMaterial({ map: backTex }), -2.6 + rnd(-.6, .6), .6, 1.3 + rnd(-.35, .35), { rx: -Math.PI / 2, rz: rnd(-1, 1) });
+  put(G, new THREE.BoxGeometry(.4, 2.4, 2.2), lam(0x5a3a22), W - .2, 1.2, 1.4); for (const y of [.7, 1.4, 2.1]) put(G, new THREE.BoxGeometry(.5, .06, 2.2), lam(0x3a2414), W - .3, y, 1.4);
+  D.trophies = new THREE.Group(); G.add(D.trophies);
+  put(G, new THREE.PlaneGeometry(1.8, 1.2), new THREE.MeshLambertMaterial({ map: canvasTex(128, 96, g => { g.fillStyle = '#b8875a'; g.fillRect(0, 0, 128, 96); for (let i = 0; i < 9; i++) { g.fillStyle = pick(['#fff', '#ffe600', '#ffb0d0', '#bfe8ff']); g.save(); g.translate(rnd(12, 116), rnd(10, 86)); g.rotate(rnd(-.2, .2)); g.fillRect(-12, -9, 24, 18); g.fillStyle = '#333'; for (let k = 0; k < 3; k++) g.fillRect(-9, -5 + k * 5, rnd(8, 18), 1.5); g.fillStyle = '#e60012'; ell(g, 0, -10, 2, 2); g.restore(); } }) }), -W + .03, 2, 1.4, { ry: Math.PI / 2 });
+  // training corner: a punching bag and a wooden dummy
+  const bagPiv = new THREE.Group(); bagPiv.position.set(3.2, 4.2, 1.6); G.add(bagPiv); put(bagPiv, new THREE.CylinderGeometry(.015, .015, 1.4, 4), lam(0x888888), 0, -.7, 0);
+  put(bagPiv, new THREE.CylinderGeometry(.3, .3, 1.3, 10), new THREE.MeshPhongMaterial({ color: 0xb3121f, shininess: 40 }), 0, -2.05, 0, { cast: true });
+  const dummy = new THREE.Group(); dummy.position.set(4.6, 0, 2.3); G.add(dummy);
+  put(dummy, new THREE.CylinderGeometry(.2, .24, 1.7, 10), lam(0x8a5a32), 0, .85, 0, { cast: true }); for (const [y, ry] of [[1.3, 0], [1.0, 1.2], [.6, -.8]]) put(dummy, new THREE.CylinderGeometry(.04, .04, .6, 6), lam(0x6a4424), Math.sin(ry) * .3, y, Math.cos(ry) * .3, { rz: Math.PI / 2, ry });
+  D.bag = { o: bagPiv, th: 0, w: 0 }; D.dummy = { o: dummy, th: 0, w: 0 };
+  // plants, lanterns, a ceiling fan, dust in the light, and a cat asleep on a mat
+  for (const [x, z] of [[-6.4, -4.8], [6.5, -4.6], [6.4, 2.9], [-6.5, 2.9]]) { put(G, new THREE.CylinderGeometry(.25, .2, .45, 8), lam(0x8a3a1a), x, .22, z); for (let i = 0; i < 6; i++) put(G, new THREE.ConeGeometry(.12, .9, 4), lam(0x2a6a2a), x + rnd(-.15, .15), .8, z + rnd(-.15, .15), { rx: rnd(-.4, .4), rz: rnd(-.4, .4) }); }
+  for (const [x, z] of [[-3.6, -3.2], [3.6, -3.2]]) paperLantern(G, x, 4.4, z, 0xd9302a, 1.1);
+  const fan = new THREE.Group(); fan.position.set(0, 5.2, -1); G.add(fan); put(fan, new THREE.CylinderGeometry(.15, .15, .2, 8), lam(0x2a2a2a), 0, 0, 0);
+  for (let i = 0; i < 4; i++) put(fan, new THREE.BoxGeometry(1.4, .02, .22), lam(0x5a3a22), Math.cos(i * Math.PI / 2) * .75, -.05, Math.sin(i * Math.PI / 2) * .75, { ry: -i * Math.PI / 2 });
+  const beam = put(G, new THREE.ConeGeometry(2.4, 6, 16, 1, true), addMat(0xffe2b0, .05), -1, 3, -1.5); beam.rotation.z = .3;
+  const dust = new Field(G, { n: 60, tile: 0, colors: [0xffe2b0], size: .05, box: [-4, 3, .3, 5, -4, 2], vel: [.04, .03, 0], sway: .1, blend: 'add', alpha: .6, twinkle: .8 });
+  const cat = new THREE.Group(); cat.position.set(.6, .05, -.3); cat.rotation.y = .6; G.add(cat);
+  const fur = lam(0xe8a050); put(cat, new THREE.SphereGeometry(.22, 8, 6), fur, 0, .12, 0, { s: [1.2, .55, .8], cast: true }); put(cat, new THREE.SphereGeometry(.12, 8, 6), fur, .26, .12, .05);
+  for (const s of [-1, 1]) put(cat, new THREE.ConeGeometry(.04, .08, 4), fur, .28, .24, .05 + s * .06);
+  put(cat, new THREE.TorusGeometry(.18, .035, 5, 10, Math.PI), fur, -.1, .06, .12, { rx: Math.PI / 2 });
+  const zzz = put(G, new THREE.PlaneGeometry(.35, .35), new THREE.MeshBasicMaterial({ map: neonTex('z z'), color: 0xffffff, transparent: true, depthWrite: false }), .8, .7, -.3);
+  upd.push((dt, t) => {
+    fan.rotation.y += dt * 2.4; dust.update(dt, t); cat.scale.y = 1 + Math.sin(t * 2.2) * .04; zzz.position.y = .65 + (t * .2 % .4); zzz.material.opacity = 1 - (t * .2 % .4) / .4;
+    for (const o of [D.bag, D.dummy]) { o.w += (-o.th * 30 - o.w * 3) * dt; o.th += o.w * dt; o.o.rotation.z = o.th; }
+  });
   stageUpdate(D, G, upd);
   return D;
 }
-Object.assign(DOJO_BUILD, { alley: buildAlley, rooftop: buildRooftop, garage: buildGarage, code: buildCode, punk: buildPunk, street: buildStreet });
+Object.assign(DOJO_BUILD, { alley: buildAlley, rooftop: buildRooftop, garage: buildGarage, code: buildCode, punk: buildPunk, lobby: buildLobby });
 Object.assign(DOJOS, {
   alley: { name: 'Neon Alley', kanji: '横丁' }, rooftop: { name: 'Rooftop Skyline', kanji: '屋上' }, garage: { name: 'Parking Garage B2', kanji: '駐車場' },
-  code: { name: 'Code Rain', kanji: '電脳' }, punk: { name: 'Punk Poster Shop', kanji: 'パンク' }, street: { name: 'Neon Street', kanji: '通り' },
+  code: { name: 'Code Rain', kanji: '電脳' }, punk: { name: 'Punk Poster Shop', kanji: 'パンク' }, lobby: { name: 'Fight Gym Lobby', kanji: 'ロビー' },
 });
 const STAGES = ['alley', 'rooftop', 'garage', 'code', 'punk'];

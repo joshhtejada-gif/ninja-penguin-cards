@@ -83,7 +83,7 @@ function goMenu() {
   opp = nextOpp; applyOpp();
   for (const p of [playerPeng, oppPeng]) { p.down = 0; p.fly = 0; p.offX = 0; p.kb = 0; p.act = null; }
   setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
-  setDojo('street'); SND.setTheme('lofi'); SND.setDuck(.8);
+  setDojo('lobby'); SND.setTheme('lofi'); SND.setDuck(.8);
   renderMenu(); showScreen('menuOv'); coverCam();
 }
 function renderMenu() {
@@ -108,7 +108,7 @@ function renderMenu() {
       ${testReady() ? `<span class="mbadge boss">BOSS FIGHT</span><button class="btn big boss" data-a="test" style="pointer-events:auto;width:auto">🥋 昇段試験 vs ${BOSSES[S.belt].name}</button>` : ''}
       ${allMastered() || S.master ? `<button class="btn big sensei" data-a="sensei" style="pointer-events:auto;width:auto">🧙 ${S.master ? 'Rematch' : 'Challenge'} Sensei</button>` : ''}</div>
     <div class="cv-nav">
-      ${cvBtn('hub', 'ロビー', '🚶 Walk the Street')}${cvBtn('map', '道場マップ', '🗺️ Dojo Map')}
+      ${cvBtn('hub', 'ロビー', '🏠 Gym Lobby')}${cvBtn('map', '道場マップ', '🗺️ Dojo Map')}
       ${cvBtn('packs', 'パック', `📦 Packs${S.packs.length ? `<span class="badge">${S.packs.length}</span>` : ''}`, S.packs.length ? '' : 'disabled')}
       ${cvBtn('cards', 'カード図鑑', '🃏 My Cards')}${cvBtn('deck', 'デッキ構築', '🛠️ Deck Builder')}${cvBtn('custom', '着せ替え', '🎨 Customize')}
       ${cvBtn('stats', '戦績', '📊 Stats')}${cvBtn('ach', '実績', '🏅 Achievements')}${cvBtn('settings', '設定', '⚙️ Settings')}${cvBtn('rules', '遊び方', '📜 How to Play')}
@@ -433,6 +433,8 @@ function loAuto() {
 function action(a, v) {
   if (a === 'play') return openSelect();
   if (a === 'hub') return enterHub();
+  if (a === 'npcfight') return npcFight();
+  if (a === 'npcbye') return hubBubble(null);
   if (a === 'hubmenu') { exitHub(); return goMenu(); }
   if (a === 'selpick') return selPick(+v);
   if (a === 'selgo') return selGo();

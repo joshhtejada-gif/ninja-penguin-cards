@@ -416,7 +416,9 @@
     border:2px solid var(--gc);box-shadow:0 0 18px var(--gc);border-radius:6px;animation:boxIn .3s cubic-bezier(.2,1.35,.4,1) both;color:#e9ecff}
   .hubcard .hk{grid-row:span 2;font:900 46px/1 "Hiragino Mincho ProN","Yu Mincho",serif;color:#fff;text-shadow:0 0 12px var(--gc),0 0 30px var(--gc)}
   .hubcard .hi{display:flex;flex-direction:column;gap:2px;font-size:12px;min-width:0}.hubcard .hi b{font:400 24px var(--f-pop);letter-spacing:.06em}
-  .hubcard .hb{grid-column:2}.hubcard .hb .btn.big{margin-top:6px;min-height:42px}
+  #hubBubble{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;max-width:260px;background:#fff;color:#111;border:3px solid #111;border-radius:12px;padding:8px 12px;box-shadow:4px 4px 0 var(--pink);font:600 13px var(--f-cond)}
+  #hubBubble b{display:block;font:400 14px var(--f-head);color:var(--pink)} #hubBubble .row{display:flex;gap:6px;margin-top:6px} #hubBubble .btn{min-height:32px;font-size:12px;padding:3px 8px}
+  .hubcard .hb{grid-column:2;display:flex;flex-wrap:wrap;gap:6px}.hubcard .hb .btn{width:auto}.hubcard .hb .btn.big{margin-top:6px;min-height:42px}
 
   /* =================== 2000s Japanese fight-magazine type =================== */
   :root{--pink:#ff2d8f;--yel:#ffe600;--red:#e60012;--blu:#0a5cff;--ink:#0e0a10;
@@ -559,7 +561,7 @@
 </div>
 <div id="evOv" class="hide"></div>
 
-<canvas id="rainGlass"></canvas><div id="printFx"><i class="ht"></i><i class="gr"></i><i class="fd"></i><i class="mg"></i></div><div id="coverTitle" class="mt"></div><div id="sideKana"></div><div id="neonSign">ネオン<b>道場</b></div><div id="drift"></div><div id="hubUI" class="hide"><div class="hubtop"><button class="btn" data-a="hubmenu">☰ Menu</button></div><div class="hubname">NEON STREET<small>新宿ネオン通り</small></div><div id="hubPrompt"></div></div><div class="overlay hide" id="selOv"></div>
+<canvas id="rainGlass"></canvas><div id="printFx"><i class="ht"></i><i class="gr"></i><i class="fd"></i><i class="mg"></i></div><div id="coverTitle" class="mt"></div><div id="sideKana"></div><div id="neonSign">ネオン<b>道場</b></div><div id="drift"></div><div id="hubUI" class="hide"><div class="hubtop"><button class="btn" data-a="hubmenu">☰ Menu</button></div><div class="hubname mt">Fight Gym Lobby<small>格闘ジム ロビー</small></div><div id="hubPrompt"></div><div id="hubBubble" class="hide"></div></div><div class="overlay hide" id="selOv"></div>
 <div class="overlay hide" id="titleOv"><div class="logo"><span class="l1">NINJA PENGUIN</span><span class="l2">CARD <span>BATTLE</span></span><span class="kana">東京ストリート・カードバトル</span></div><div class="title-badges"><span class="mbadge big">創刊号 FIRST ISSUE!</span><span class="mbadge big boss">NEW!</span></div><div class="press" id="pressTxt">Press any key to start</div></div>
 <div class="overlay hide" id="menuOv"><div class="box" id="menuBox"></div></div>
 <div class="overlay hide" id="rulesOv">
@@ -2482,50 +2484,98 @@ function buildPunk() {
   stageUpdate(D, G, upd);
   return D;
 }
-// ---------- the street hub: a long neon street with an alley to each dojo ----------
-const HUB_GATES = [{ d: 'classic', x: -26, kj: '道場', col: 0xffd76a }, { d: 'fire', x: -13, kj: '炎', col: 0xff5a1a }, { d: 'water', x: 13, kj: '水', col: 0x3aa0ff }, { d: 'snow', x: 26, kj: '雪', col: 0xdff4ff }, { d: 'sensei', x: 38, kj: '師', col: 0xb57bff }];
-function buildStreet() {
+// ---------- the hub: a small, cozy fight-gym lobby on one screen ----------
+const woodTex2 = (() => { const t = canvasTex(256, 256, g => { for (let i = 0; i < 8; i++) { const y = i * 32; g.fillStyle = pick(['#8a5a32', '#7a4e2a', '#946238', '#6e4424']); g.fillRect(0, y, 256, 32);
+  for (let k = 0; k < 40; k++) { g.strokeStyle = `rgba(40,20,8,${rnd(.08, .2)})`; g.lineWidth = 1; g.beginPath(); const yy = y + rnd(2, 30); g.moveTo(0, yy); g.bezierCurveTo(80, yy + rnd(-3, 3), 170, yy + rnd(-3, 3), 256, yy + rnd(-2, 2)); g.stroke(); }
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, y, 256, 2); g.fillRect(rnd(40, 220), y, 2, 32); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 3); return t; })();
+function posterTex(title, jp, col) { // original fight posters in the magazine style
+  return canvasTex(128, 180, g => {
+    g.fillStyle = col; g.fillRect(0, 0, 128, 180); g.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 60; i++) g.fillRect(rnd(0, 128), rnd(0, 180), 2, 2);
+    g.fillStyle = '#111'; g.beginPath(); g.moveTo(30, 170); g.lineTo(44, 80); g.quadraticCurveTo(64, 56, 84, 80); g.lineTo(98, 170); g.fill(); ell(g, 64, 66, 14, 16); // a fighter silhouette
+    g.font = '900 22px "Mochiy Pop One","Arial Black",sans-serif'; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = '#fff'; g.fillStyle = '#ff2d8f'; g.strokeText(title, 64, 30); g.fillText(title, 64, 30);
+    g.font = '400 14px "Dela Gothic One","Hiragino Sans",sans-serif'; g.fillStyle = '#ffe600'; g.fillRect(14, 38, 100, 20); g.fillStyle = '#111'; g.fillText(jp, 64, 53);
+    g.fillStyle = '#e60012'; g.font = '400 9px "Dela Gothic One",sans-serif'; g.fillText('VOL.' + Math.floor(rnd(100, 999)) + ' ★ TONIGHT', 64, 172);
+  });
+}
+const LOBBY_SPOTS = [
+  { id: 'snow', door: 'snow', x: -4.7, z: -4.6, kj: '雪', col: 0xbfe8ff, title: 'Snow Dojo' }, { id: 'fire', door: 'fire', x: -2.35, z: -4.6, kj: '炎', col: 0xff5a1a, title: 'Fire Dojo' },
+  { id: 'classic', door: 'classic', x: 0, z: -4.6, kj: '道場', col: 0xffd76a, title: 'Classic Dojo' }, { id: 'water', door: 'water', x: 2.35, z: -4.6, kj: '水', col: 0x3aa0ff, title: 'Water Dojo' },
+  { id: 'sensei', door: 'sensei', x: 4.9, z: -4.7, kj: '師', col: 0xb57bff, title: "Sensei's Curtain" },
+  { id: 'shop', x: 5.1, z: -1.6, kj: '売店', col: 0xffe600, title: 'Shop Counter' }, { id: 'locker', x: -5.3, z: -1.6, kj: '更衣', col: 0xff2d8f, title: 'Locker & Mirror' },
+  { id: 'cards', x: -2.6, z: 1.3, kj: 'カード', col: 0x7dff8a, title: 'Card Table' }, { id: 'trophy', x: 5.3, z: 1.4, kj: '栄光', col: 0xffd76a, title: 'Trophy Shelf' },
+  { id: 'board', x: -5.3, z: 1.4, kj: '掲示板', col: 0xffffff, title: 'Notice Board' },
+];
+const lockTex = canvasTex(128, 128, g => { g.fillStyle = '#ffe600'; g.strokeStyle = '#111'; g.lineWidth = 10; g.beginPath(); g.arc(64, 52, 26, Math.PI, 0); g.stroke(); rr(g, 24, 52, 80, 62, 10); g.fill(); g.stroke(); g.fillStyle = '#111'; ell(g, 64, 80, 9, 9); g.fillRect(60, 80, 8, 18); });
+function buildLobby() {
   const G = new THREE.Group(), upd = [];
-  const D = { group: G, name: 'street', sky: NIGHT, ...TOKYO_LIGHT, fog: [0x140a24, 18, 80] };
-  put(G, new THREE.PlaneGeometry(110, 50), wetMat(asphaltTex(20)), 0, 0, -6, { rx: -Math.PI / 2, recv: true });
-  for (let x = -50; x < 50; x += 4) put(G, new THREE.PlaneGeometry(2, .14), new THREE.MeshBasicMaterial({ color: 0xd8d8c8 }), x, .013, 3.2, { rx: -Math.PI / 2 });
-  put(G, new THREE.BoxGeometry(110, .16, 3), new THREE.MeshLambertMaterial({ color: 0x4a4656 }), 0, .08, -3.6, { recv: true }); // sidewalk
-  const gateX = HUB_GATES.map(g => g.x);
-  for (let x = -48; x < 48; x += 4.2) { // storefronts, skipping the alley mouths
-    if (gateX.some(gx => Math.abs(gx - x) < 3.2)) continue;
-    const h = rnd(6, 13); building(G, x, -8, 4, h, 6, { lit: .4, col: pick([0x2a2838, 0x302a3a, 0x24283a]) });
-    const shop = pick(['ramen', 'kombini', 'arcade', 'karaoke', 'bar', 'plain', 'plain']);
-    const fc = { ramen: 0xff7a1a, kombini: 0xf4f4f0, arcade: 0xb57bff, karaoke: 0xff2a6d, bar: 0x05d9e8, plain: 0xffd23a }[shop];
-    put(G, new THREE.PlaneGeometry(3.4, 1.9), new THREE.MeshBasicMaterial({ color: hotc(shop === 'kombini' ? 0xeaf6ff : 0xffd8a0, shop === 'kombini' ? 1.5 : .55) }), x, 1.15, -4.98);
-    if (shop === 'kombini') { neonSign(G, 'NEKO MART 24', 0x2fbf71, x, 2.55, -4.9, .45, {}); put(G, new THREE.BoxGeometry(3.8, .12, .3), new THREE.MeshBasicMaterial({ color: hotc(0xff7a1a, 2) }), x, 2.2, -4.85); floorGlow(G, x, -2.5, 0xeaf6ff, 5, 4, .45); }
-    else neonSign(G, { ramen: 'ラーメン', arcade: 'ゲームセンター', karaoke: 'カラオケ', bar: 'BAR', plain: pick(['居酒屋', '寿司', '喫茶', '本屋']) }[shop], fc, x + rnd(-.6, .6), rnd(2.6, 3.4), -4.85, .5, { flicker: Math.random() < .2 ? rnd(1, 9) : 0 });
-    if (Math.random() < .5) neonSign(G, pick(['夜', '酒', '湯', '光', '夢']), pick([0xff2a6d, 0x05d9e8, 0xffd23a]), x + 1.7, rnd(4, 6.5), -4.7, .5, { vertical: true, refl: false });
+  const D = { group: G, name: 'lobby', sky: { top: 0x2a1a10, horizon: 0x5a3a24, bottom: 0x2a1a10, sunDir: [0, .3, -1], sunColor: 0xffc080, sunSize: 0, glow: 0, stars: 0, aurora: 0 },
+    fog: [0x3a2416, 30, 80], hemi: [0xfff0dc, 0x6a4a34, 1.0], sun: [0xffe2b8, .82, [3, 9, 6]], rim: 0xffe0b0, rimPower: .45,
+    grade: { tint: [1.05, 1, .92], sat: .95, contrast: 1.02, vignette: .45, shimmer: 0 }, bloom: .45 };
+  const W = 7.2, Z0 = -5.4, Z1 = 3.4, lam = c => new THREE.MeshLambertMaterial({ color: c });
+  put(G, new THREE.PlaneGeometry(W * 2, Z1 - Z0 + 2), new THREE.MeshPhongMaterial({ map: woodTex2, shininess: 30, specular: 0x302010 }), 0, 0, (Z0 + Z1) / 2, { rx: -Math.PI / 2, recv: true });
+  const tat = tatamiTexture();
+  for (const [x, z] of [[-1.6, -.4], [.6, -.4], [-.5, 1.7]]) put(G, new THREE.BoxGeometry(2.2, .05, 1.1), new THREE.MeshLambertMaterial({ map: tat }), x, .025, z, { recv: true });
+  // paper walls with posters
+  const paper = shojiTexture('#f3e6cc', '#5a3a22');
+  put(G, new THREE.PlaneGeometry(W * 2, 6.5), new THREE.MeshLambertMaterial({ map: paper }), 0, 3.25, Z0, {});
+  for (const s of [-1, 1]) put(G, new THREE.PlaneGeometry(Z1 - Z0 + 1, 6.5), new THREE.MeshLambertMaterial({ map: paper }), s * W, 3.25, (Z0 + Z1) / 2, { ry: -s * Math.PI / 2 });
+  put(G, new THREE.BoxGeometry(W * 2, .5, .3), lam(0x4a2e1a), 0, 6.3, Z0 + .1); put(G, new THREE.BoxGeometry(W * 2, .25, .25), lam(0x4a2e1a), 0, .12, Z0 + .1);
+  [['BLAZE!', '炎の決戦', '#ff7a1a', -6.2], ['TIDE', '水の陣', '#3aa0ff', 6.25], ['KING!', '王者', '#ffe600', -3.6], ['NO.1', '最強', '#ff2d8f', 3.6]].forEach(([t, j, c, x]) => put(G, new THREE.PlaneGeometry(.9, 1.26), new THREE.MeshLambertMaterial({ map: posterTex(t, j, c) }), x, 3.4, Z0 + .02));
+  for (const [t, j, c, z] of [['RIOT', '反逆', '#7dff8a', -3], ['MOSH', '乱闘', '#b57bff', .4]]) { put(G, new THREE.PlaneGeometry(.9, 1.26), new THREE.MeshLambertMaterial({ map: posterTex(t, j, c) }), -W + .02, 3.3, z, { ry: Math.PI / 2 }); put(G, new THREE.PlaneGeometry(.9, 1.26), new THREE.MeshLambertMaterial({ map: posterTex(t + '!', j, c) }), W - .02, 3.3, z - 1, { ry: -Math.PI / 2 }); }
+  // doors: three clan dojos, the classic entrance, and Sensei's hidden curtain
+  for (const sp of LOBBY_SPOTS.filter(s => s.door)) {
+    const big = sp.id === 'classic', w = big ? 1.9 : 1.3, x = sp.x;
+    if (sp.id === 'sensei') { put(G, new THREE.BoxGeometry(1.5, 2.6, .1), lam(0x2a0e3a), x, 1.3, Z0 + .06); for (let i = 0; i < 3; i++) put(G, new THREE.PlaneGeometry(.46, 1.6), lam(i % 2 ? 0x3a1450 : 0x4a1a64), x - .5 + i * .5, 1.7, Z0 + .13);
+      neonSign(G, sp.kj, sp.col, x, 2.9, Z0 + .1, .45, { board: false, refl: false }); continue; }
+    put(G, new THREE.BoxGeometry(w + .3, 2.9, .12), lam(0x3a2414), x, 1.45, Z0 + .07);
+    put(G, new THREE.PlaneGeometry(w, 2.6), new THREE.MeshLambertMaterial({ color: big ? 0x5a3a22 : 0x2a1a10 }), x, 1.3, Z0 + .14);
+    if (big) { put(G, new THREE.PlaneGeometry(w, 1.0), lam(0x1a3a6a), x, 2.1, Z0 + .16); neonSign(G, '道場', 0xffffff, x, 2.15, Z0 + .18, .45, { board: false, refl: false }); }
+    const glow = put(G, new THREE.PlaneGeometry(w * 1.2, .5), new THREE.MeshBasicMaterial({ map: glowSpotTex, color: hotc(sp.col, 1.6), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), x, 3.05, Z0 + .15);
+    if (!big) neonSign(G, sp.kj + ' ' + EMOJI[sp.id], sp.col, x, 3.05, Z0 + .2, .42, { board: false, refl: false });
+    floorGlow(G, x, Z0 + .8, sp.col, w * 1.4, 1.4, .35);
   }
-  for (const g of HUB_GATES) { // alley mouths with neon gates to each dojo
-    const x = g.x;
-    put(G, new THREE.PlaneGeometry(4.6, 14), new THREE.MeshBasicMaterial({ color: 0x07050c }), x, 5, -11);
-    floorGlow(G, x, -9, g.col, 3.6, 8, .5);
-    for (const s of [-1, 1]) put(G, new THREE.BoxGeometry(.3, 4.2, .3), new THREE.MeshLambertMaterial({ color: 0x14121c }), x + s * 2, 2.1, -4.6);
-    put(G, new THREE.BoxGeometry(4.6, .3, .3), new THREE.MeshBasicMaterial({ color: hotc(g.col, 1.8) }), x, 4.2, -4.6);
-    neonSign(G, g.kj, g.col, x, 3.2, -4.5, .9, {});
-    neonSign(G, `${DOJOS[g.d].name.toUpperCase()} ↑`, g.col, x, 4.75, -4.5, .38, { font: 'Impact,sans-serif', refl: false });
-    const lt = put(G, new THREE.ConeGeometry(2.2, 9, 16, 1, true), addMat(g.col, .06), x, 4, -10); lt.rotation.x = .25;
-  }
-  for (const x of [-34, -19, -6, 6, 19, 32]) lampPost(G, x, -3.3);
-  vending(G, -8.6, -4.4, 0, 0xd8202a); vending(G, -7.6, -4.4, 0, 0x1a6aff); vending(G, 8, -4.4, 0, 0xf4f4f0); vending(G, 31, -4.4, 0, 0x2fbf71);
-  carMesh(G, -20, -1.6, Math.PI / 2, 0xd8202a, 0xff2a6d); carMesh(G, 6.5, -1.6, Math.PI / 2, 0xf4f4f0, 0x05d9e8); carMesh(G, 21, -1.6, -Math.PI / 2, 0x121214, 0x7dff8a); carMesh(G, -33, -1.6, Math.PI / 2, 0xffd23a, 0xb57bff);
-  for (let i = 0; i < 5; i++) chochinRow(G, -46 + i * 20, -36 + i * 20, 6.8, -4.6, pick([0xff3a2a, 0xffb02a]));
-  for (let i = 0; i < 30; i++) building(G, rnd(-60, 60), rnd(-24, -40), rnd(5, 10), rnd(14, 34), 6, { lit: .45 }); // the city behind
-  neonSign(G, '新宿ネオン通り', 0xff2a6d, 0, 9.5, -14, 1.8, { refl: false });
-  upd.push(rainSystem(G, [-16, 16, 0, 12, -10, 7], 650));
-  const rain = upd[0]; D.follow = x => { /* rain follows the camera along the street */ G.children.forEach(o => { if (o.isLineSegments) o.position.x = x; }); };
+  D.locks = {};
+  for (const sp of LOBBY_SPOTS.filter(s => s.door)) D.locks[sp.id] = put(G, new THREE.PlaneGeometry(.55, .55), new THREE.MeshBasicMaterial({ map: lockTex, transparent: true, depthWrite: false }), sp.x, 1.5, Z0 + .3);
+  // shop counter, locker and mirror, card table, trophy shelf, notice board
+  put(G, new THREE.BoxGeometry(2.2, 1.05, .8), lam(0x6a4428), 5.3, .52, -2.4, { cast: true }); put(G, new THREE.BoxGeometry(2.3, .08, .9), lam(0x3a2414), 5.3, 1.08, -2.4);
+  put(G, new THREE.BoxGeometry(.4, .3, .3), lam(0x2a2a34), 4.8, 1.26, -2.4); for (let i = 0; i < 4; i++) put(G, new THREE.BoxGeometry(.28, .38, .06), lam(pick([0xd8202a, 0x1a6aff, 0xffd23a, 0x8a3aff])), 5.4 + i * .3, 1.31, -2.5, { ry: rnd(-.3, .3) });
+  neonSign(G, 'SHOP 売店', 0xffe600, 5.3, 2.2, -2.8, .38, { refl: false });
+  for (let i = 0; i < 3; i++) { put(G, new THREE.BoxGeometry(.55, 2, .5), lam([0x3a5a7a, 0x7a2a2a, 0x2a6a4a][i]), -W + .3, 1, -3.2 + i * .58, { cast: true }); put(G, new THREE.BoxGeometry(.02, .5, .3), lam(0x1a1a1a), -W + .56, 1.5, -3.2 + i * .58); }
+  put(G, new THREE.PlaneGeometry(.9, 1.6), new THREE.MeshPhongMaterial({ color: 0xcfe0ff, shininess: 150, specular: 0xffffff }), -W + .03, 1.4, -1.1, { ry: Math.PI / 2 });
+  put(G, new THREE.BoxGeometry(1.6, .08, 1), lam(0x5a3a22), -2.6, .55, 1.3, { cast: true }); for (const [dx, dz] of [[-.7, -.4], [.7, -.4], [-.7, .4], [.7, .4]]) put(G, new THREE.BoxGeometry(.08, .55, .08), lam(0x3a2414), -2.6 + dx, .27, 1.3 + dz);
+  for (let i = 0; i < 6; i++) put(G, new THREE.PlaneGeometry(.18, .25), new THREE.MeshBasicMaterial({ map: backTex }), -2.6 + rnd(-.6, .6), .6, 1.3 + rnd(-.35, .35), { rx: -Math.PI / 2, rz: rnd(-1, 1) });
+  put(G, new THREE.BoxGeometry(.4, 2.4, 2.2), lam(0x5a3a22), W - .2, 1.2, 1.4); for (const y of [.7, 1.4, 2.1]) put(G, new THREE.BoxGeometry(.5, .06, 2.2), lam(0x3a2414), W - .3, y, 1.4);
+  D.trophies = new THREE.Group(); G.add(D.trophies);
+  put(G, new THREE.PlaneGeometry(1.8, 1.2), new THREE.MeshLambertMaterial({ map: canvasTex(128, 96, g => { g.fillStyle = '#b8875a'; g.fillRect(0, 0, 128, 96); for (let i = 0; i < 9; i++) { g.fillStyle = pick(['#fff', '#ffe600', '#ffb0d0', '#bfe8ff']); g.save(); g.translate(rnd(12, 116), rnd(10, 86)); g.rotate(rnd(-.2, .2)); g.fillRect(-12, -9, 24, 18); g.fillStyle = '#333'; for (let k = 0; k < 3; k++) g.fillRect(-9, -5 + k * 5, rnd(8, 18), 1.5); g.fillStyle = '#e60012'; ell(g, 0, -10, 2, 2); g.restore(); } }) }), -W + .03, 2, 1.4, { ry: Math.PI / 2 });
+  // training corner: a punching bag and a wooden dummy
+  const bagPiv = new THREE.Group(); bagPiv.position.set(3.2, 4.2, 1.6); G.add(bagPiv); put(bagPiv, new THREE.CylinderGeometry(.015, .015, 1.4, 4), lam(0x888888), 0, -.7, 0);
+  put(bagPiv, new THREE.CylinderGeometry(.3, .3, 1.3, 10), new THREE.MeshPhongMaterial({ color: 0xb3121f, shininess: 40 }), 0, -2.05, 0, { cast: true });
+  const dummy = new THREE.Group(); dummy.position.set(4.6, 0, 2.3); G.add(dummy);
+  put(dummy, new THREE.CylinderGeometry(.2, .24, 1.7, 10), lam(0x8a5a32), 0, .85, 0, { cast: true }); for (const [y, ry] of [[1.3, 0], [1.0, 1.2], [.6, -.8]]) put(dummy, new THREE.CylinderGeometry(.04, .04, .6, 6), lam(0x6a4424), Math.sin(ry) * .3, y, Math.cos(ry) * .3, { rz: Math.PI / 2, ry });
+  D.bag = { o: bagPiv, th: 0, w: 0 }; D.dummy = { o: dummy, th: 0, w: 0 };
+  // plants, lanterns, a ceiling fan, dust in the light, and a cat asleep on a mat
+  for (const [x, z] of [[-6.4, -4.8], [6.5, -4.6], [6.4, 2.9], [-6.5, 2.9]]) { put(G, new THREE.CylinderGeometry(.25, .2, .45, 8), lam(0x8a3a1a), x, .22, z); for (let i = 0; i < 6; i++) put(G, new THREE.ConeGeometry(.12, .9, 4), lam(0x2a6a2a), x + rnd(-.15, .15), .8, z + rnd(-.15, .15), { rx: rnd(-.4, .4), rz: rnd(-.4, .4) }); }
+  for (const [x, z] of [[-3.6, -3.2], [3.6, -3.2]]) paperLantern(G, x, 4.4, z, 0xd9302a, 1.1);
+  const fan = new THREE.Group(); fan.position.set(0, 5.2, -1); G.add(fan); put(fan, new THREE.CylinderGeometry(.15, .15, .2, 8), lam(0x2a2a2a), 0, 0, 0);
+  for (let i = 0; i < 4; i++) put(fan, new THREE.BoxGeometry(1.4, .02, .22), lam(0x5a3a22), Math.cos(i * Math.PI / 2) * .75, -.05, Math.sin(i * Math.PI / 2) * .75, { ry: -i * Math.PI / 2 });
+  const beam = put(G, new THREE.ConeGeometry(2.4, 6, 16, 1, true), addMat(0xffe2b0, .05), -1, 3, -1.5); beam.rotation.z = .3;
+  const dust = new Field(G, { n: 60, tile: 0, colors: [0xffe2b0], size: .05, box: [-4, 3, .3, 5, -4, 2], vel: [.04, .03, 0], sway: .1, blend: 'add', alpha: .6, twinkle: .8 });
+  const cat = new THREE.Group(); cat.position.set(.6, .05, -.3); cat.rotation.y = .6; G.add(cat);
+  const fur = lam(0xe8a050); put(cat, new THREE.SphereGeometry(.22, 8, 6), fur, 0, .12, 0, { s: [1.2, .55, .8], cast: true }); put(cat, new THREE.SphereGeometry(.12, 8, 6), fur, .26, .12, .05);
+  for (const s of [-1, 1]) put(cat, new THREE.ConeGeometry(.04, .08, 4), fur, .28, .24, .05 + s * .06);
+  put(cat, new THREE.TorusGeometry(.18, .035, 5, 10, Math.PI), fur, -.1, .06, .12, { rx: Math.PI / 2 });
+  const zzz = put(G, new THREE.PlaneGeometry(.35, .35), new THREE.MeshBasicMaterial({ map: neonTex('z z'), color: 0xffffff, transparent: true, depthWrite: false }), .8, .7, -.3);
+  upd.push((dt, t) => {
+    fan.rotation.y += dt * 2.4; dust.update(dt, t); cat.scale.y = 1 + Math.sin(t * 2.2) * .04; zzz.position.y = .65 + (t * .2 % .4); zzz.material.opacity = 1 - (t * .2 % .4) / .4;
+    for (const o of [D.bag, D.dummy]) { o.w += (-o.th * 30 - o.w * 3) * dt; o.th += o.w * dt; o.o.rotation.z = o.th; }
+  });
   stageUpdate(D, G, upd);
   return D;
 }
-Object.assign(DOJO_BUILD, { alley: buildAlley, rooftop: buildRooftop, garage: buildGarage, code: buildCode, punk: buildPunk, street: buildStreet });
+Object.assign(DOJO_BUILD, { alley: buildAlley, rooftop: buildRooftop, garage: buildGarage, code: buildCode, punk: buildPunk, lobby: buildLobby });
 Object.assign(DOJOS, {
   alley: { name: 'Neon Alley', kanji: '横丁' }, rooftop: { name: 'Rooftop Skyline', kanji: '屋上' }, garage: { name: 'Parking Garage B2', kanji: '駐車場' },
-  code: { name: 'Code Rain', kanji: '電脳' }, punk: { name: 'Punk Poster Shop', kanji: 'パンク' }, street: { name: 'Neon Street', kanji: '通り' },
+  code: { name: 'Code Rain', kanji: '電脳' }, punk: { name: 'Punk Poster Shop', kanji: 'パンク' }, lobby: { name: 'Fight Gym Lobby', kanji: 'ロビー' },
 });
 const STAGES = ['alley', 'rooftop', 'garage', 'code', 'punk'];
 
@@ -5568,7 +5618,7 @@ let titlePengs = [];
 function showTitle() {
   state = 'title';
   hideScreens(); hudEl.style.visibility = bottomEl.style.visibility = 'hidden';
-  setDojo('street'); SND.setTheme('eurobeat');
+  setDojo('lobby'); SND.setTheme('eurobeat');
   opp = nextOpp; applyOpp(); setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
   $('titleOv').classList.remove('hide');
   $('pressTxt').textContent = isTouch ? 'Tap to start' : 'Press any key to start';
@@ -5862,7 +5912,7 @@ rainResize(); addEventListener('resize', rainResize);
 for (let i = 0; i < 70; i++) drops.push({ x: Math.random(), y: Math.random(), r: rnd(2, 7), v: Math.random() < .25 ? rnd(.03, .12) : 0, t: rnd(0, 9) });
 for (let i = 0; i < 90; i++) streaks.push({ x: Math.random(), y: Math.random(), l: rnd(.03, .08), v: rnd(1.4, 2.4) });
 function rainUpdate(dt) {
-  const on = ['menu', 'title', 'loadout'].includes(state) && !$('menuOv').classList.contains('hide') || state === 'title' || !$('selOv').classList.contains('hide') || !$('mapOv').classList.contains('hide');
+  const on = false; // (the hub is indoors now: no rain on the glass)
   rainCv.classList.toggle('on', on); $('neonSign').classList.toggle('on', on && state !== 'title');
   if (!on) return;
   const W = rainCv.width, H = rainCv.height, g = rainG, k = W / innerWidth;
@@ -6051,7 +6101,7 @@ function magSync() {
   const id = topOverlay(), ct = $('coverTitle'), sk = $('sideKana');
   // vertical side title
   const creator = id === 'custOv' && $('custOv').classList.contains('creator');
-  const kana = HUB.on ? '新宿ネオン通り' : id === 'cardsOv' && /deck/i.test(($('cardsBox') || {}).textContent || '') ? 'デッキ構築' : creator ? 'キャラ作成' : SIDE_KANA[id];
+  const kana = HUB.on ? '格闘ジム' : id === 'cardsOv' && /deck/i.test(($('cardsBox') || {}).textContent || '') ? 'デッキ構築' : creator ? 'キャラ作成' : SIDE_KANA[id];
   if (kana && state !== 'title') { if (sk.dataset.k !== kana) { sk.dataset.k = kana; sk.innerHTML = kana + '<small>' + (creator ? 'CREATE' : 'SPECIAL') + '</small>'; } sk.classList.add('on'); }
   else sk.classList.remove('on');
   sk.classList.toggle('left', id === 'custOv' || id === 'selOv');
@@ -6091,62 +6141,98 @@ function coverCam() {
 function coverOff() { if (!MAG.cover) return; MAG.cover = false; oppPeng.g.visible = oppPeng.blob.visible = true; layout(); }
 const cvBtn = (a, jp, en, extra = '') => `<button class="btn" data-a="${a}" ${extra}><span class="hlj">${jp}</span><span>${en}</span></button>`;
 
-// ---------- the street hub: walk the neon street; each alley leads to a dojo ----------
-const HUB = { on: false, x: 0, z: .6, tx: null, tz: null, keys: {}, near: null, face: 0 };
+// ---------- the hub: a cozy fight-gym lobby on one screen. click the floor (or WASD) to walk ----------
+const HUB = { on: false, x: 0, z: 1.2, tx: null, tz: null, keys: {}, near: null, npcs: [], bubble: null };
+const NPC_LINES = ['I came for the cards. I stayed for the vending machine.', 'My deck is all snow cards. My hands are freezing.', 'Never trust a cat on a tatami mat.',
+  'I lost to Sensei 14 times. Number 15 is mine!', 'Have you seen my lucky headband? It was lucky until I lost it.', 'Flip cards are just spicy surprises.',
+  'Fire beats snow. Snow beats water. Water beats my laundry.', 'The punching bag hits back if you look away. Trust me.', 'I trained here for three years. Mostly napping.'];
 function enterHub() {
-  if (drifting) return;
+  if (typeof drifting !== 'undefined' && drifting) return;
   hideScreens(); state = 'hub'; HUB.on = true;
-  setDojo('street'); SND.setTheme('lofi'); SND.setDuck(.9);
+  setDojo('lobby'); SND.setTheme('lofi'); SND.setDuck(.9);
   hudEl.style.visibility = bottomEl.style.visibility = 'hidden';
   oppPeng.g.visible = oppPeng.blob.visible = false;
-  const p = playerPeng; p.showcase = false; p.act = null; p.offX = 0;
-  HUB.x = clamp(HUB.x, -44, 44); HUB.tx = HUB.tz = null; HUB.near = null;
-  p.baseX = HUB.x; p.baseZ = HUB.z; p.rotY = 0;
+  const p = playerPeng; p.showcase = false; p.act = null; p.offX = 0; p.baseX = HUB.x; p.baseZ = HUB.z; p.rotY = 0;
+  HUB.tx = HUB.tz = null; HUB.near = null;
+  camAnim = null; CAMS.pos.set(0, 8.4, 9.6); camLook.set(0, .2, -1.4);
+  if (dojo.locks) for (const [d, m] of Object.entries(dojo.locks)) m.visible = dojoStatus(d).s === 'lock';
+  if (!HUB.npcs.length) for (let i = 0; i < 3; i++) { const n = makePenguin(), d = pick(['fire', 'water', 'snow', 'classic']); setLook(n, randomFighter(d)); setBelt(n, Math.floor(rnd(0, 7)));
+    HUB.npcs.push({ p: n, d, name: pick(DOJO_STYLE[d].names), x: rnd(-4, 4), z: rnd(-2.5, 2), t: rnd(1, 4), tx: null, tz: null, mode: 'idle' }); }
+  for (const n of HUB.npcs) { n.p.g.visible = n.p.blob.visible = true; n.p.baseX = n.x; n.p.baseZ = n.z; }
   $('hubUI').classList.remove('hide'); hubPrompt(null, true);
-  camAnim = null;
 }
 function exitHub() {
-  HUB.on = false; $('hubUI').classList.add('hide');
+  HUB.on = false; $('hubUI').classList.add('hide'); hubBubble(null);
   const p = playerPeng; p.walk = 0; p.baseZ = 0; oppPeng.g.visible = oppPeng.blob.visible = true;
+  for (const n of HUB.npcs) n.p.g.visible = n.p.blob.visible = false;
   layout();
 }
-function hubPrompt(g, force) {
-  if (!force && HUB.near === g) return;
-  HUB.near = g; const el = $('hubPrompt');
-  if (!g) { el.innerHTML = `<span class="hubhelp">WASD / ← → or tap the street to walk · walk up to a glowing alley to enter a dojo</span>`; return; }
-  const st = dojoStatus(g.d), stars = g.d === 'classic' ? 1 : g.d === 'sensei' ? 5 : g.d === S.clan ? 2 : 3 + (S.rivals[g.d] ? S.rivals[g.d].belt > 1 : 0);
-  el.innerHTML = `<div class="hubcard" style="--gc:#${new THREE.Color(g.col).getHexString()}"><div class="hk">${g.kj}</div><div class="hi"><b>${DOJOS[g.d].name}</b>
-    <span>${g.d === 'classic' ? 'No element bonus' : g.d === 'sensei' ? 'Random element +2 each round' : `${EMOJI[g.d]} cards +1 here`} · Difficulty ${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</span><span>${st.t}</span></div>
-    <div class="hb">${st.s === 'lock' ? '' : dojoButtons(g.d).join('')}</div></div>`;
+function spotPanel(sp) {
+  const head = (jp, en) => `<div class="hk">${jp}</div><div class="hi"><b>${en}</b>`;
+  if (sp.door) { const st = dojoStatus(sp.door), lock = st.s === 'lock', stars = sp.door === 'classic' ? 1 : sp.door === 'sensei' ? 5 : sp.door === S.clan ? 2 : 3 + (S.rivals[sp.door] && S.rivals[sp.door].belt > 1 ? 1 : 0);
+    return `${head(sp.kj, sp.title)}<span>${sp.door === 'classic' ? 'No element bonus' : sp.door === 'sensei' ? 'A random element gets +2 each round' : `${EMOJI[sp.door]} cards +1 here`} · Difficulty ${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</span>
+      <span>${lock ? '🔒 ' : ''}${st.t}</span></div><div class="hb">${lock ? '' : dojoButtons(sp.door).join('')}</div>`; }
+  if (sp.id === 'shop') return `${head(sp.kj, sp.title)}<span>Packs you've earned and outfits you've unlocked.</span></div><div class="hb"><button class="btn big" data-a="packs" ${S.packs.length ? '' : 'disabled'}>📦 Open packs (${S.packs.length})</button><button class="btn" data-a="custom">👕 Outfits</button></div>`;
+  if (sp.id === 'locker') return `${head(sp.kj, sp.title)}<span>Change your clothes, hair, face and hats.</span></div><div class="hb"><button class="btn big" data-a="custom">🎨 Customize</button><button class="btn" data-a="creator">✂️ Edit fighter</button></div>`;
+  if (sp.id === 'cards') return `${head(sp.kj, sp.title)}<span>${Object.values(S.coll).reduce((a, b) => a + b, 0)} cards collected · deck ${S.deck.length}/${DECK_SIZE}</span></div><div class="hb"><button class="btn big" data-a="cards">🃏 My Cards</button><button class="btn" data-a="deck">🛠️ Deck Builder</button></div>`;
+  if (sp.id === 'trophy') { const legends = Object.keys(S.coll).filter(id => cardFromId(id).r >= 4).length;
+    return `${head(sp.kj, sp.title)}<span>🏆 ${S.bosses.length ? S.bosses.map(b => (BOSSES.find(x => x.id === b) || SENSEI).name).join(' · ') : 'No boss trophies yet'}</span><span>✨ ${legends} legendary card${legends === 1 ? '' : 's'} · ${S.grand ? '🌟 Grandmaster' : S.master ? '🏆 Master' : chip(S.belt)}</span></div><div class="hb"><button class="btn" data-a="ach">🏅 Achievements</button></div>`; }
+  if (sp.id === 'board') { const st = S.stats;
+    return `${head(sp.kj, sp.title)}<span>📌 ${st.wins} wins · ${st.losses} losses · best streak ${st.best}</span><span>📌 Today: ${pick(['win a round with a combo', 'play a power card', 'win with each element', 'beat someone from another dojo'])}</span></div><div class="hb"><button class="btn" data-a="stats">📊 Full stats</button></div>`; }
+  return '';
+}
+function hubPrompt(sp, force) {
+  if (!force && HUB.near === sp) return;
+  HUB.near = sp; const el = $('hubPrompt');
+  if (!sp) { el.innerHTML = `<span class="hubhelp">Click the floor or use WASD / arrows to walk · walk up to a door or spot · click people to chat</span>`; return; }
+  el.innerHTML = `<div class="hubcard" style="--gc:#${new THREE.Color(sp.col).getHexString()}">${spotPanel(sp)}</div>`;
   SND.play('hover');
 }
+function hubBubble(n) {
+  const el = $('hubBubble'); HUB.bubble = n;
+  if (!n) { el.classList.add('hide'); return; }
+  el.innerHTML = `<b>${n.name}</b><span>“${pick(NPC_LINES)}”</span><div class="row"><button class="btn" data-a="npcfight">⚔️ Quick match</button><button class="btn" data-a="npcbye">👋 Later</button></div>`;
+  el.classList.remove('hide'); SND.play('chime', 80, .1); pAct(n.p, pick(['nod', 'bounce', 'fistpump'])); setFace(n.p, 'happy', 2);
+}
+function npcFight() { const n = HUB.bubble; if (!n) return; const o = makeOpp(); o.look = n.p.L; o.name = n.name; o.dojoStyle = n.d; o.chosen = true; nextOpp = o; hubBubble(null); startMatch('normal'); }
+const ROOM = { x0: -6.4, x1: 6.4, z0: -4.2, z1: 2.9 };
 function hubUpdate(dt) {
   if (!HUB.on) return;
   const p = playerPeng, K = HUB.keys;
   let mx = (K.ArrowRight || K.KeyD ? 1 : 0) - (K.ArrowLeft || K.KeyA ? 1 : 0), mz = (K.ArrowDown || K.KeyS ? 1 : 0) - (K.ArrowUp || K.KeyW ? 1 : 0);
-  if (mx || mz) { HUB.tx = HUB.tz = null; } else if (HUB.tx !== null) { const dx = HUB.tx - HUB.x, dz = HUB.tz - HUB.z, d = Math.hypot(dx, dz); if (d < .15) HUB.tx = HUB.tz = null; else { mx = dx / d; mz = dz / d; } }
-  const len = Math.hypot(mx, mz), speed = 4.2;
-  if (len > 0) { mx /= len; mz /= len; HUB.x = clamp(HUB.x + mx * speed * dt, -46, 46); HUB.z = clamp(HUB.z + mz * speed * dt, -2.6, 2.4); HUB.face = Math.atan2(mx, mz); }
+  if (mx || mz) HUB.tx = HUB.tz = null; else if (HUB.tx !== null) { const dx = HUB.tx - HUB.x, dz = HUB.tz - HUB.z, d = Math.hypot(dx, dz); if (d < .12) HUB.tx = HUB.tz = null; else { mx = dx / d; mz = dz / d; } }
+  const len = Math.hypot(mx, mz), sp = 3.2;
+  if (len > 0) { mx /= len; mz /= len; HUB.x = clamp(HUB.x + mx * sp * dt, ROOM.x0, ROOM.x1); HUB.z = clamp(HUB.z + mz * sp * dt, ROOM.z0, ROOM.z1); HUB.face = Math.atan2(mx, mz); }
   p.walk += ((len > 0 ? 1 : 0) - p.walk) * Math.min(1, dt * 8);
   p.baseX = HUB.x; p.baseZ = HUB.z; p.offX = 0;
-  let dr = HUB.face - p.rotY; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); p.rotY += dr * Math.min(1, dt * 10);
-  if (len === 0 && p.walk < .1) { let d2 = -p.rotY; d2 = Math.atan2(Math.sin(d2), Math.cos(d2)); p.rotY += d2 * Math.min(1, dt * 1.5); }
-  // follow camera along the street
-  camAnim = null; CAMS.pos.lerp(V(HUB.x * .92, 2.7, HUB.z + 7.6), Math.min(1, dt * 3)); camLook.lerp(V(HUB.x, 1.1, HUB.z - 2), Math.min(1, dt * 4));
-  if (dojo && dojo.follow) dojo.follow(CAMS.pos.x);
-  const g = HUB_GATES.find(q => Math.abs(q.x - HUB.x) < 2.1 && HUB.z < -.6) || null;
-  hubPrompt(g);
+  if (HUB.face !== undefined) { let dr = HUB.face - p.rotY; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); p.rotY += dr * Math.min(1, dt * 10); }
+  camAnim = null; CAMS.pos.set(HUB.x * .15, 8.4, 9.6); camLook.set(HUB.x * .15, .2, -1.4);
+  // the punching bag and the dummy react when you walk into them
+  for (const [o, x, z, k] of [[dojo.bag, 3.2, 1.6, 2.4], [dojo.dummy, 4.6, 2.3, 1.6]]) if (o && Math.hypot(HUB.x - x, HUB.z - z) < .55 && len > 0) { o.w += mx * k * dt * 30; if (!o.cool) { SND.play('hit', 'snow', 3); o.cool = .5; } }
+  for (const o of [dojo.bag, dojo.dummy]) if (o && o.cool) o.cool = Math.max(0, o.cool - dt);
+  // people wander, sit, or train
+  for (const n of HUB.npcs) {
+    n.t -= dt; const q = n.p;
+    if (n.tx !== null) { const dx = n.tx - n.x, dz = n.tz - n.z, d = Math.hypot(dx, dz); if (d < .1) { n.tx = null; n.t = rnd(2, 5); } else { n.x += dx / d * 1.6 * dt; n.z += dz / d * 1.6 * dt; q.rotY = Math.atan2(dx, dz); } }
+    else if (n.t <= 0 && HUB.bubble !== n) { const r = Math.random(); if (r < .6) { n.tx = rnd(-5.6, 5.6); n.tz = rnd(-3.6, 2.6); } else if (r < .8) { pAct(q, 'sit', { dur: 4 }); n.t = 5; } else { n.tx = 2.6; n.tz = 1.6; n.t = 3; setTimeout(() => { if (HUB.on && dojo.bag) { pAct(q, 'strike', { dir: 1 }); dojo.bag.w += 3; SND.play('hit', 'fire', 4); } }, 2200); } }
+    q.walk += ((n.tx !== null ? .7 : 0) - q.walk) * Math.min(1, dt * 8); q.baseX = n.x; q.baseZ = n.z; animPenguin(q, dt);
+  }
+  const near = LOBBY_SPOTS.find(s => Math.hypot(s.x - HUB.x, s.z - HUB.z) < (s.door ? 1.05 : 1.1)) || null;
+  hubPrompt(near);
+  if (HUB.bubble) { const v = V(HUB.bubble.p.g.position.x, 2.3, HUB.bubble.p.g.position.z).project(camera), b = $('hubBubble'); b.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; b.style.top = ((1 - v.y) / 2 * innerHeight) + 'px'; }
 }
-addEventListener('keydown', e => { if (!HUB.on) return; HUB.keys[e.code] = true; if (e.code === 'Escape') { exitHub(); goMenu(); } if ((e.code === 'KeyE' || e.code === 'Enter') && HUB.near) { const b = $('hubPrompt').querySelector('[data-a]'); if (b) b.click(); } });
+addEventListener('keydown', e => { if (!HUB.on) return; HUB.keys[e.code] = true; if (e.code === 'Escape') { exitHub(); goMenu(); } if ((e.code === 'KeyE' || e.code === 'Enter') && HUB.near) { const b = $('hubPrompt').querySelector('[data-a]:not([disabled])'); if (b) b.click(); } });
 addEventListener('keyup', e => { HUB.keys[e.code] = false; });
 addEventListener('blur', () => { HUB.keys = {}; });
 const hubRay = new THREE.Raycaster(), hubPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 renderer.domElement.addEventListener('pointerdown', e => {
   if (!HUB.on) return;
+  for (const n of HUB.npcs) { const v = V(n.p.g.position.x, 1.1, n.p.g.position.z).project(camera), sx = (v.x + 1) / 2 * innerWidth, sy = (1 - v.y) / 2 * innerHeight; if (Math.hypot(sx - e.clientX, sy - e.clientY) < 46) { hubBubble(n); return; } }
   const v = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   hubRay.setFromCamera(v, camera); const pt = new THREE.Vector3();
-  if (hubRay.ray.intersectPlane(hubPlane, pt)) { HUB.tx = clamp(pt.x, -46, 46); HUB.tz = clamp(pt.z, -2.6, 2.4); }
+  if (hubRay.ray.intersectPlane(hubPlane, pt)) { HUB.tx = clamp(pt.x, ROOM.x0, ROOM.x1); HUB.tz = clamp(pt.z, ROOM.z0, ROOM.z1); floorPing(HUB.tx, HUB.tz); }
 });
+function floorPing(x, z) { emit('ring', V(x, .05, z), 1, { colors: [0xffe600], size: .5 }); }
 
 // ---------- HUD ----------
 function showMsg(text, color, sub) {
@@ -6232,7 +6318,7 @@ function goMenu() {
   opp = nextOpp; applyOpp();
   for (const p of [playerPeng, oppPeng]) { p.down = 0; p.fly = 0; p.offX = 0; p.kb = 0; p.act = null; }
   setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
-  setDojo('street'); SND.setTheme('lofi'); SND.setDuck(.8);
+  setDojo('lobby'); SND.setTheme('lofi'); SND.setDuck(.8);
   renderMenu(); showScreen('menuOv'); coverCam();
 }
 function renderMenu() {
@@ -6257,7 +6343,7 @@ function renderMenu() {
       ${testReady() ? `<span class="mbadge boss">BOSS FIGHT</span><button class="btn big boss" data-a="test" style="pointer-events:auto;width:auto">🥋 昇段試験 vs ${BOSSES[S.belt].name}</button>` : ''}
       ${allMastered() || S.master ? `<button class="btn big sensei" data-a="sensei" style="pointer-events:auto;width:auto">🧙 ${S.master ? 'Rematch' : 'Challenge'} Sensei</button>` : ''}</div>
     <div class="cv-nav">
-      ${cvBtn('hub', 'ロビー', '🚶 Walk the Street')}${cvBtn('map', '道場マップ', '🗺️ Dojo Map')}
+      ${cvBtn('hub', 'ロビー', '🏠 Gym Lobby')}${cvBtn('map', '道場マップ', '🗺️ Dojo Map')}
       ${cvBtn('packs', 'パック', `📦 Packs${S.packs.length ? `<span class="badge">${S.packs.length}</span>` : ''}`, S.packs.length ? '' : 'disabled')}
       ${cvBtn('cards', 'カード図鑑', '🃏 My Cards')}${cvBtn('deck', 'デッキ構築', '🛠️ Deck Builder')}${cvBtn('custom', '着せ替え', '🎨 Customize')}
       ${cvBtn('stats', '戦績', '📊 Stats')}${cvBtn('ach', '実績', '🏅 Achievements')}${cvBtn('settings', '設定', '⚙️ Settings')}${cvBtn('rules', '遊び方', '📜 How to Play')}
@@ -6582,6 +6668,8 @@ function loAuto() {
 function action(a, v) {
   if (a === 'play') return openSelect();
   if (a === 'hub') return enterHub();
+  if (a === 'npcfight') return npcFight();
+  if (a === 'npcbye') return hubBubble(null);
   if (a === 'hubmenu') { exitHub(); return goMenu(); }
   if (a === 'selpick') return selPick(+v);
   if (a === 'selgo') return selGo();
