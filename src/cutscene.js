@@ -15,7 +15,7 @@ function snapPortrait(p, face = 'intense', { dist = 2.4, size = 384, body = fals
   p.g.updateMatrixWorld(true);
   const head = p.head.getWorldPosition(V()), fwd = V(0, 0, 1).applyQuaternion(p.g.getWorldQuaternion(new THREE.Quaternion()));
   fwd.y = 0; fwd.normalize();
-  const hk = p.human ? .5 : 1; // human heads are smaller than penguin heads
+  const hk = p.human ? .66 : 1; // human heads are smaller than penguin heads
   const focus = body ? V(head.x, head.y - .55 * (p.human ? 1.3 : 1), head.z) : V(head.x, head.y - .08 * hk, head.z);
   portraitCam.position.copy(focus).addScaledVector(fwd, body ? dist * 1.6 * (p.human ? .95 : 1) : dist * hk).add(V(0, .12 * hk, 0));
   portraitCam.lookAt(focus);
