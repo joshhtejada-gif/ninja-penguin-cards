@@ -175,7 +175,7 @@ function emblemBadge(p, clan, chestY = 1.37, sw = 1) {
   const tex = emblemTex[clan] || (emblemTex[clan] = canvasTex(128, 128, g => { g.fillStyle = CLANS[clan].color; g.beginPath(); g.arc(64, 64, 60, 0, Math.PI * 2); g.fill(); g.lineWidth = 8; g.strokeStyle = '#ffd76a'; g.stroke();
     g.font = '70px "Apple Color Emoji","Segoe UI Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(CLANS[clan].emblem, 64, 70); }));
   const m = new THREE.Mesh(new THREE.CircleGeometry(.045, 16), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
-  const D = bodyDims(p.L); m.position.set(-D.chest * .45, chestY + .06, D.chest * .74 + (p.L && p.L.jacket ? .04 : .016) + (D.fem ? D.bust * .9 : 0)); m.rotation.y = -.25;
+  const D = p.dims; m.position.set(-D.chest * .42, chestY + .06, D.chest * .62 + (p.L && p.L.jacket ? .05 : .03) + (D.fem ? .03 : 0)); m.rotation.y = -.25;
   p.body.add(m);
 }
 

@@ -128,6 +128,7 @@ function animPenguin(p, dt) {
   p.arms[1].sh.rotation.set(C0.aR[0], C0.aR[1], C0.aR[2]); p.arms[1].el.rotation.x = C0.aR[3];
   p.legs[0].hip.rotation.x = C0.lL[0]; p.legs[0].ank.rotation.x = C0.lL[1];
   p.legs[1].hip.rotation.x = C0.lR[0]; p.legs[1].ank.rotation.x = C0.lR[1];
+  if (p.rig) retarget(p);
   // springy tails and cloth react to how the body moves
   const pos = p.g.position;
   if (dt > 0) { const nv = _v.copy(pos).sub(p.lastPos).divideScalar(dt); p.acc.subVectors(nv, p.vel).divideScalar(dt).clampLength(0, 60); p.vel.copy(nv); }

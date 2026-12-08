@@ -50,37 +50,70 @@ function buildFighter(p, L) {
   if (p.body) disposeObj(p.body);
   p.tmp = []; p.springs = []; p.anims = []; p.L = L; p.arch = L.arch || null; p.stance = L.stance || 'basic'; p.morale = 0;
   const body = p.body = new THREE.Group(); p.g.add(body);
-  const D = bodyDims(L), fem = D.fem, op = L.ghost ? .45 : 1;
-  const ghost = m => { if (op < 1) { m.transparent = true; m.opacity = op; } return m; };
-  const skin = ghost(charMat({ map: skinTex(L.skin), shininess: 22, specular: 0x302822 }));
-  const top = TOPS[L.top] || TOPS.tee, bot = BOTTOMS[L.bottom] || BOTTOMS.jeans, shoe = SHOES[L.shoes];
-  const topMat = ghost(clothMat('top:' + L.top + ':' + L.skin, top, L)), sleeveMat = ghost(clothMat('slv:' + L.top + ':' + L.skin, top, L, false, true));
-  const botMat = ghost(clothMat('bot:' + L.bottom + ':' + L.skin, bot, L)), legMat = ghost(clothMat('leg:' + L.bottom + ':' + L.skin, bot, L, true));
+  const SH = modelShape(L), M = SH.M, D = SH.dims, fem = SH.fem, op = L.ghost ? .45 : 1, sc = D.H;
+  const ghost = m => { if (op < 1) { m.transparent = true; m.opacity = op; } return m; }, skinned = m => { m.skinning = true; return ghost(m); };
+  const top = TOPS[L.top] || TOPS.tee, bot = BOTTOMS[L.bottom] || BOTTOMS.jeans, shoe = SHOES[L.shoes], J = L.jacket && JACKETS[L.jacket];
   const acc = new Set(L.acc || []), gloveCol = acc.has('drivegloves') ? 0xf4f4f0 : acc.has('fingerless') ? 0x1a1a1e : null;
-  const handMat = gloveCol !== null ? charMat({ color: gloveCol }) : skin;
-  p.mats = { skin, top: topMat, band: null };
+  const skin = ghost(charMat({ map: skinTex(L.skin), shininess: 22, specular: 0x302822 })); // for the painted head's ears and the bare-foot fallback
+  p.mats = { skin, band: null };
   const add = (parent, geo, mat, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; parent.add(m); return m; };
-  const { hipY, waistY, chestY, shY, neckY, headY, H } = D;
-  // torso: skin underneath, then the shirt and pants as their own layers
-  const baggyTop = top.boxy ? 1.12 : 1, baggy = bot.baggy || 1;
-  add(body, lathe(torsoTop(D, .985), .72, D), skin);
-  if (top.crop) add(body, lathe(torsoTop(D, 1.045 * baggyTop).filter(([r, y]) => y >= chestY - .1), .72, D), topMat);
-  else add(body, lathe(torsoTop(D, 1.045 * baggyTop, top.long ? .1 : 0), .72, D, top.boxy ? 6 : 12), topMat);
-  add(body, lathe(torsoBot(D, 1.04 * (baggy > 1.2 ? 1.08 : 1)), .76, D), botMat);
-  add(body, limbGeo([[D.neck * 1.05, neckY - .05], [D.neck, neckY + .04], [D.neck * .92, neckY + .1]], 8), skin);
+  // the model: skeleton in its rest pose, skinned body, and clothes grown from the body
+  const wrap = new THREE.Group(); wrap.scale.setScalar(sc); body.add(wrap);
+  const bones = M.bones.map(bd => { const o = new THREE.Bone(); o.name = bd.n; o.position.fromArray(bd.t); o.quaternion.fromArray(bd.q); return o; });
+  M.bones.forEach((bd, i) => (bd.p >= 0 ? bones[bd.p] : wrap).add(bones[i]));
+  p.g.updateMatrixWorld(true);
+  const skeleton = new THREE.Skeleton(bones);
+  const mk = (geo, mat) => { const m = new THREE.SkinnedMesh(geo, mat); m.castShadow = true; m.frustumCulled = false; wrap.add(m); m.bind(skeleton); return m; };
+  mk(SH.geo, skinned(charMat({ map: modelSkinTex(L.sex, L.skin), shininess: 24, specular: 0x302822 })));
+  const PA = SH.geo.attributes.position.array, nm = i => M.bones[SH.main[i]].n, Y = i => PA[i * 3 + 1], AL = i => SH.along[i];
+  const isTorso = i => /pelvis|spine|clavicle|neck/.test(nm(i)), isArm = i => /upperarm|lowerarm/.test(nm(i)), isLow = i => /lowerarm/.test(nm(i)), isHand = i => /hand|index|middle|ring|pinky|thumb/.test(nm(i));
+  const isLeg = i => /thigh|calf/.test(nm(i));
+  const collar = i => Y(i) - D.neckY - 1.4 * Math.max(0, Math.hypot(PA[i * 3], PA[i * 3 + 2] + .03) - D.neck * 1.25); // low at the neck, high over the shoulders
+  const NO = 9, sleeveT = top.sleeves === 'long' ? 1.02 : top.sleeves === 'none' ? 0 : top.boxy ? .34 : .26;
+  const topLow = top.crop ? D.chestY - .07 : top.long ? D.hipY - .1 : D.waistY - .09;
+  mk(garmentGeo(SH, isTorso, [[collar, -NO, -.035], [Y, topLow, NO]], top.boxy ? .022 : .009, 'torso'), skinned(clothMat('top:' + L.top + ':' + L.skin, top, L)));
+  if (sleeveT > 0) mk(garmentGeo(SH, isArm, [[AL, -NO, sleeveT]], top.boxy ? .02 : .008), skinned(clothMat('slv:' + L.top + ':' + L.skin, top, L, false, true)));
+  const baggy = (bot.baggy || 1) > 1.2, legEnd = bot.shorts ? .42 : 1.02;
+  mk(garmentGeo(SH, i => (isTorso(i) && Y(i) < D.chestY) || isLeg(i), [[Y, -NO, D.waistY + .015], [AL, -NO, legEnd]], baggy ? (i => .028 + .045 * clamp(AL(i) - .4, 0, 1)) : .011, 'legs'), skinned(clothMat('leg:' + L.bottom + ':' + L.skin, bot, L, true)));
+  if (gloveCol !== null) mk(garmentGeo(SH, i => isHand(i) || isLow(i), [[AL, .9, NO]], .005), skinned(charMat({ color: gloveCol })));
+  if (J) {
+    const jm = charMat({ shininess: J.gloss || 8, specular: J.gloss ? 0x777777 : 0x111111, alphaTest: .5, side: THREE.DoubleSide });
+    jm.map = ptex('jk:' + L.jacket, g => { J.paint(g, L); const keep = g.getImageData(0, 0, 256, 256); bakeCloth(g, 'top'); const now = g.getImageData(0, 0, 256, 256); for (let i = 3; i < now.data.length; i += 4) now.data[i] = keep.data[i]; g.putImageData(now, 0, 0); });
+    const big = J.big ? .05 : .03, low = J.long ? D.hipY - .45 : D.hipY - .06;
+    mk(garmentGeo(SH, i => isTorso(i) || (J.long && isLeg(i)), [[collar, -NO, -.02], [Y, low, NO]], big, 'torso'), skinned(jm));
+    if (!J.noSleeves) mk(garmentGeo(SH, isArm, [[AL, -NO, .97]], big * .75), skinned(charMat({ color: J.color, map: ptex('jks:' + L.jacket, g => { fill(g, css(J.color)); bakeCloth(g, 'sleeve'); }), shininess: J.gloss || 8 })));
+    if (J.hood) { const h = add(body, new THREE.SphereGeometry(.12, 10, 6, 0, Math.PI * 2, 0, Math.PI * .6), ghost(charMat({ color: J.color, side: THREE.DoubleSide })), 0, D.neckY * sc - .01, -.11); h.rotation.x = -2.5; h.scale.set(1.05, .55, .85); }
+  }
+  // the driver rig every animation poses (invisible), placed on the model's joints
+  const R0 = M.W0p, at = (n) => R0[M.name[n]].clone().multiplyScalar(sc);
+  const neck = p.neck = new THREE.Group(); neck.position.copy(at('neck_01')); body.add(neck);
+  const head = p.head = new THREE.Group(); head.position.copy(at('Head')).sub(neck.position).add(new THREE.Vector3(0, .1 * sc, .028 * sc)); neck.add(head);
+  p.arms = [['r', -1], ['l', 1]].map(([sd, s]) => {
+    const sh = new THREE.Group(); sh.position.copy(at('upperarm_' + sd)); body.add(sh);
+    const el = new THREE.Group(); el.position.y = -D.upLen * sc; sh.add(el);
+    const hand = new THREE.Group(); hand.position.y = -D.foreLen * sc; el.add(hand); p['hand' + (s < 0 ? 'L' : 'R')] = hand;
+    return { sh, el, s };
+  });
+  p.legs = [['r', -1], ['l', 1]].map(([sd, s]) => {
+    const hip = new THREE.Group(); hip.position.copy(at('thigh_' + sd)); body.add(hip);
+    const ank = new THREE.Group(); ank.position.y = -D.thighLen * sc; hip.add(ank);
+    const foot = new THREE.Group(); foot.position.y = -D.shinLen * sc; foot.position.z = (R0[M.name['foot_' + sd]].z - R0[M.name['calf_' + sd]].z) * sc + .03; ank.add(foot);
+    if (shoe) buildShoe(foot, shoe, skin, { fem, leg: D.leg });
+    return { hip, ank, s };
+  });
+  const ix = {}; for (const n of ['upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r', 'thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'calf_r', 'foot_r', 'neck_01', 'Head']) ix[n] = M.name[n];
+  p.rig = { M, bones, ix, delta: new Array(M.n).fill(null), W: M.bones.map(() => new THREE.Quaternion()) };
   // rank belt (shown with a gi)
-  const beltG = p.beltG = new THREE.Group(); beltG.position.y = waistY - .03; body.add(beltG);
+  const beltG = p.beltG = new THREE.Group(); beltG.position.y = (D.waistY - .04) * sc; body.add(beltG);
   p.mats.belt = charMat({ color: 0xf4f4f4 });
-  add(beltG, new THREE.TorusGeometry(D.waist * 1.12, .022, 5, 14), p.mats.belt, 0, 0, 0, 1, 1, .78).rotation.x = Math.PI / 2;
-  p.stripe = add(beltG, new THREE.TorusGeometry(D.waist * 1.13, .008, 4, 14), charMat({ color: 0xffd76a }), 0, 0, 0, 1, 1, .79); p.stripe.rotation.x = Math.PI / 2;
-  add(beltG, new THREE.BoxGeometry(.065, .045, .03), p.mats.belt, 0, 0, D.waist * .86);
-  for (const s of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(s * .02, -.01, D.waist * .88); beltG.add(piv); add(piv, new THREE.BoxGeometry(.03, .14, .012), p.mats.belt, 0, -.07, 0); piv.rotation.z = s * .25;
+  add(beltG, new THREE.TorusGeometry(D.waist * sc * 1.1, .022, 5, 16), p.mats.belt, 0, 0, 0, 1, 1, .72).rotation.x = Math.PI / 2;
+  p.stripe = add(beltG, new THREE.TorusGeometry(D.waist * sc * 1.11, .008, 4, 16), charMat({ color: 0xffd76a }), 0, 0, 0, 1, 1, .73); p.stripe.rotation.x = Math.PI / 2;
+  add(beltG, new THREE.BoxGeometry(.065, .045, .03), p.mats.belt, 0, 0, D.waist * sc * .82);
+  for (const s of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(s * .02, -.01, D.waist * sc * .84); beltG.add(piv); add(piv, new THREE.BoxGeometry(.03, .14, .012), p.mats.belt, 0, -.07, 0); piv.rotation.z = s * .25;
     p.springs.push({ o: piv, ax: 'z', rest: s * .25, th: s * .25, w: 0, k: 60, d: 6, gx: .12, gy: .05 }); }
   beltG.visible = !!top.belt;
-  // head: everything on it lives in one group shaped by the face shape, so hats and glasses always line up
-  const neck = p.neck = new THREE.Group(); neck.position.y = neckY + .06; body.add(neck);
-  const head = p.head = new THREE.Group(); head.position.set(0, headY - neckY - .075, .016); neck.add(head);
-  const fs = [[1, 1, 1], [1.07, .97, 1.02], [.94, 1.06, 1]][L.face || 0], k = HEAD_K;
+  // the painted head (expressions, hair, hats and glasses all live on it), sized to the body
+  const fs = [[1, 1, 1], [1.07, .97, 1.02], [.94, 1.06, 1]][L.face || 0], k = HEAD_K * .86 * (fem ? .96 : 1);
   const shape = p.headShape = new THREE.Group(); shape.scale.set(k * fs[0] * (fem ? .95 : 1), k * fs[1], k * fs[2]); head.add(shape);
   p.headMat = ghost(charMat({ map: faceTex(L, 'neutral'), shininess: 20, specular: 0x302822 }));
   add(shape, headGeo(fem), p.headMat, 0, 0, 0, 1, 1.1, 1.04);
@@ -91,46 +124,15 @@ function buildFighter(p, L) {
   buildHeadwear(p, shape, L);
   p.hairG.children.forEach(m => { if (m.userData.tail) p.springs.push({ o: m, ax: 'z', rest: m.rotation.z, th: m.rotation.z, w: 0, k: 30, d: 4, gx: .1, gy: .05 }); });
   if (op < 1) p.hairG.children.forEach(m => ghost(m.material));
-  // arms: tapered upper arm and forearm, an elbow, and a blocky hand with fused fingers and a chunky thumb
-  const sl = top.sleeves || 'short', sleeveOff = top.boxy ? .03 : .012;
-  p.arms = [-1, 1].map(s => {
-    const sh = new THREE.Group(); sh.position.set(s * D.shX, shY, 0); body.add(sh);
-    add(sh, limbGeo(armPts(D)), skin);
-    if (sl !== 'none') add(sh, limbGeo(armPts(D, 1, sleeveOff).filter(([r, y], i, a) => sl === 'long' || y >= -D.upLen * (top.boxy ? .62 : .48) || i === a.length - 1).map(([r, y], i, a) => i === 0 && sl !== 'long' ? [r * 1.08, Math.max(y, -D.upLen * (top.boxy ? .62 : .48))] : [r, y]), 8), sleeveMat);
-    const el = new THREE.Group(); el.position.y = -D.upLen; sh.add(el);
-    add(el, new THREE.SphereGeometry(.034 * D.arm, 7, 5), sl === 'long' ? sleeveMat : skin);
-    add(el, limbGeo(forePts(D)), skin);
-    if (sl === 'long') add(el, limbGeo(forePts(D, 1, .013).map(([r, y], i) => i === 0 ? [r * 1.06, y + .02] : [r, y])), sleeveMat);
-    const hand = new THREE.Group(); hand.position.y = -D.foreLen; el.add(hand); p['hand' + (s < 0 ? 'L' : 'R')] = hand;
-    const hk = (fem ? .88 : 1) * Math.min(1.15, D.arm);
-    add(hand, new THREE.BoxGeometry(.062 * hk, .07 * hk, .032 * hk), handMat, 0, -.035 * hk, 0);
-    const fing = add(hand, new THREE.BoxGeometry(.058 * hk, .06 * hk, .028 * hk), handMat, 0, -.085 * hk, .012 * hk); fing.rotation.x = .55;
-    const th = add(hand, new THREE.BoxGeometry(.022 * hk, .05 * hk, .024 * hk), handMat, -s * .032 * hk, -.04 * hk, .022 * hk); th.rotation.set(.3, 0, -s * .45);
-    return { sh, el, s };
-  });
-  // legs: thigh, knee, calf, and chunky shoes with flat white soles
-  p.legs = [-1, 1].map(s => {
-    const hip = new THREE.Group(); hip.position.set(s * D.hipX, hipY, 0); body.add(hip);
-    add(hip, limbGeo(thighPts(D)), skin);
-    const pantsLen = bot.shorts ? .5 : 1, po = baggy > 1.2 ? .045 : .013;
-    add(hip, limbGeo(thighPts(D, po).filter(([r, y], i, a) => y >= -D.thighLen * pantsLen - .001 || pantsLen === 1).map(([r, y], i) => i === 0 && pantsLen < 1 ? [r, -D.thighLen * pantsLen] : [r, y]), baggy > 1.2 ? 6 : 8), legMat);
-    const ank = new THREE.Group(); ank.position.y = -D.thighLen; hip.add(ank);
-    add(ank, new THREE.SphereGeometry(.046 * D.leg, 7, 5), bot.shorts ? skin : legMat);
-    add(ank, limbGeo(shinPts(D)), skin);
-    if (!bot.shorts) add(ank, limbGeo(baggy > 1.2 ? [[.1 * D.leg, -D.shinLen - .035], [.095 * D.leg, -D.shinLen * .7], [.09 * D.leg, -D.shinLen * .25], [.085 * D.leg, .02]] : shinPts(D, .013).map(([r, y], i) => i === 0 ? [r * 1.25, y - .01] : [r, y]), baggy > 1.2 ? 6 : 8), legMat);
-    const foot = new THREE.Group(); foot.position.y = -D.shinLen; ank.add(foot);
-    buildShoe(foot, shoe, skin, D);
-    return { hip, ank, s };
-  });
-  // outer layer (jackets, hoodies, coats), accessories, emblem
+  // accessories and the clan emblem, placed with the body's measurements
   p.headAcc = new THREE.Group(); shape.add(p.headAcc);
   p.bodyAcc = new THREE.Group(); body.add(p.bodyAcc);
-  const d = { ...D, chestY, waistY, hipY, neckY, sw: D.shX / .19, hw: D.hips / .15, H, A: D.arm, op };
-  if (L.jacket && JACKETS[L.jacket]) buildJacket(p, JACKETS[L.jacket], L, d);
-  for (const a of acc) if (ACCS[a] && ACCS[a].build) ACCS[a].build(p, d);
-  if (L.emblem) emblemBadge(p, L.emblem, chestY, d.sw);
-  p.handY = -D.foreLen - .06; p.footY = -.04; p.chestY = chestY; p.aura = L.aura || 0;
+  p.dims = { ...D, sc, neckY: D.neckY * sc, chestY: D.chestY * sc, waistY: D.waistY * sc, hipY: D.hipY * sc, chest: D.chest * sc, waist: D.waist * sc, hips: D.hips * sc, neck: D.neck * sc, foreLen: D.foreLen * sc, upLen: D.upLen * sc, op };
+  for (const a of acc) if (ACCS[a] && ACCS[a].build) ACCS[a].build(p, p.dims);
+  if (L.emblem) emblemBadge(p, L.emblem, p.dims.chestY);
+  p.handY = -D.foreLen * sc - .05; p.footY = -.04; p.chestY = p.dims.chestY; p.aura = L.aura || 0;
   p.body.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  retarget(p);
 }
 // the painted face changes with the expression
 const FACE_MAP = { neutral: 'neutral', focused: 'focused', smug: 'smug', happy: 'happy', shocked: 'shocked', angry: 'angry', sad: 'sad', yell: 'yell', dizzy: 'dizzy', intense: 'intense', hurt: 'hurt', sleepy: 'chill', chill: 'chill', grin: 'happy', grit: 'angry', wink: 'smug' };
