@@ -291,11 +291,11 @@ function pagodaTex() {
 // ---------- switching dojos ----------
 const DOJO_BUILD = { classic: buildClassic, fire: buildFire, water: buildWater, snow: buildSnow, sensei: buildSensei };
 const dojoCache = {};
-let dojo = null, dojoId = 'classic';
+let dojo = null, dojoId = 'classic', stageId = 'classic';
 function setDojo(id) {
   if (dojo) dojo.group.visible = false;
   dojo = dojoCache[id] || (dojoCache[id] = DOJO_BUILD[id]());
-  dojo.group.visible = true; dojoId = id;
+  dojo.group.visible = true; dojoId = id; stageId = id;
   const s = dojo.sky, u = skyMat.uniforms;
   u.top.value.setHex(s.top); u.horizon.value.setHex(s.horizon); u.bottom.value.setHex(s.bottom);
   u.sunDir.value.set(...s.sunDir).normalize(); u.sunColor.value.setHex(s.sunColor); u.sunSize.value = s.sunSize;

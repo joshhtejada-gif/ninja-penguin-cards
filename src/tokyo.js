@@ -62,7 +62,7 @@ function openSelect() {
     const roster = selRoster(), tmp = makePenguin(); tmp.rotY = 0;
     const shots = roster.map(o => { setLook(tmp, o.look); setBelt(tmp, o.belt); tmp.act = null; animPenguin(tmp, 1 / 60); return snapPortrait(tmp, 'smug'); });
     disposeObj(tmp.g); scene.remove(tmp.blob);
-    SEL = { roster, shots, i: 0, used: false };
+    SEL = { roster, shots, i: 0, used: false, stage: SEL ? SEL.stage : 'random' };
   }
   camTo(V(0, 1.45, 5.6), V(0, 1.15, 0), .6);
   selPick(SEL.i);
@@ -81,6 +81,7 @@ function selRender() {
         ${[['WINS', clamp(S.stats.wins / 50, .05, 1)], ['BELT', (S.belt + 1) / 9], ['DECK', clamp(Object.keys(S.coll).length / 60, .05, 1)]].map(bar).join('')}</div>
       <div class="mid"><div class="grid">${SEL.roster.map((r, i) => `<button class="cell ${i === SEL.i ? 'on' : ''}" data-a="selpick" data-v="${i}" aria-label="${r.name}"><img src="${SEL.shots[i]}" alt=""><span class="el">${DOJO_EMO[r.dojoStyle]}</span>${i === SEL.i ? '<span class="p1">2P</span>' : ''}</button>`).join('')}
         <button class="cell rnd" data-a="selpick" data-v="-1">?</button></div>
+        <div class="stages">${[['random', '🎲 Random'], ['home', S.clan ? '🏯 Home dojo' : '🏯 Dojo'], ...STAGES.map(s => [s, DOJOS[s].name])].map(([k, n]) => `<button class="btn chip ${SEL.stage === k ? 'sel' : ''}" data-a="selstage" data-v="${k}">${n}</button>`).join('')}</div>
         <div class="gobtns"><button class="btn" data-a="menu">◀ Back</button><button class="btn big" data-a="selgo">FIGHT ▶</button></div></div>
       <div class="pinfo r"><div class="ptag">${DOJO_EMO[o.dojoStyle]} ${o.dojoStyle === 'classic' ? 'Classic' : CLANS[o.dojoStyle].name} style</div><div class="pname">${o.name}</div>${chip(o.belt)}
         ${selStats(o).map(bar).join('')}<div class="ptag" style="color:#ffd1e0;text-transform:none;letter-spacing:.04em">“${o.taunt}”</div></div>
@@ -96,7 +97,8 @@ function selPick(i) {
 function selGo() {
   const o = SEL.roster[SEL.i]; SEL.used = true;
   nextOpp = o; SND.play('slam');
-  startMatch('normal');
+  const st = SEL.stage === 'random' ? (Math.random() < .5 ? null : pick(STAGES)) : SEL.stage === 'home' ? null : SEL.stage;
+  startMatch('normal', null, st ? { stage: st } : {});
 }
 // every match start and the trip back to the menu drift through tire smoke
 const _startMatch = startMatch;

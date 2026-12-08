@@ -90,6 +90,12 @@ function animPenguin(p, dt) {
       P.lL = [-.32 - b * .03, .5]; P.lR = [-.12, .22]; P.rotY = lead * .1; P.hx = .08;
     }
   }
+  if (p.walk > .02 && !p.act) { // walking around the hub: swinging legs and arms, a little bounce
+    p.walkPh = (p.walkPh || 0) + dt * 10 * p.walk; const s = Math.sin(p.walkPh), run = clamp(p.walk, 0, 1.4);
+    P.lL = [s * .6 * run, Math.max(0, -s) * .9 * run + .08]; P.lR = [-s * .6 * run, Math.max(0, s) * .9 * run + .08];
+    P.aL = [-s * .55 * run, 0, -.14, -.35 - .4 * run]; P.aR = [s * .55 * run, 0, .14, -.35 - .4 * run];
+    P.y = Math.abs(Math.cos(p.walkPh)) * .05 * run; P.lean = .08 * run; P.sq = 1 + Math.abs(Math.cos(p.walkPh)) * .015;
+  }
   let rate = 10;
   if (p.down) { P.tilt = -p.flyDir * Math.PI / 2; P.x = p.flyDir * 2.6; P.y = .35; P.aL[2] = -.3; P.aR[2] = .3; }
   if (p.act) {

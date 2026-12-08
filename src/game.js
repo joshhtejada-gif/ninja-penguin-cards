@@ -256,14 +256,15 @@ function startMatch(kind = 'normal', B = null, o = {}) {
   if (prob) { openCards('deck', prob); return; }
   const dj = B ? B.dojo : o.dojo || S.clan || pick(DOJO_LIST);
   matchCtx = { dojo: dj, rival: !B && S.clan && ELEMENTS.includes(dj) && dj !== S.clan ? dj : null };
-  if (!dojoCache[dj] && !window.__fast) { // first visit to this dojo: build it behind a loading screen
+  const stage = (!B && o.stage) || dj; // a street stage only changes the scenery; the dojo's rules still apply
+  if (!dojoCache[stage] && !window.__fast) { // first visit to this place: build it behind a loading screen
     hideScreens(); state = 'loading'; showLoading(true);
-    setTimeout(() => { setDojo(dj); renderer.compile(scene, camera); setTimeout(() => { showLoading(false); startMatch2(kind, B, dj); }, 600); }, 60);
+    setTimeout(() => { setDojo(stage); renderer.compile(scene, camera); setTimeout(() => { showLoading(false); startMatch2(kind, B, dj, stage); }, 600); }, 60);
     return;
   }
-  startMatch2(kind, B, dj);
+  startMatch2(kind, B, dj, stage);
 }
-function startMatch2(kind, B, dj) {
+function startMatch2(kind, B, dj, stage = dj) {
   hideScreens();
   [...allCards].forEach(removeCard);
   matchKind = kind; boss = B;
@@ -274,7 +275,7 @@ function startMatch2(kind, B, dj) {
   applyOpp();
   for (const p of [playerPeng, oppPeng]) { p.down = 0; p.fly = 0; p.offX = 0; p.showcase = false; p.kb = 0; p.act = null; }
   setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
-  setDojo(dj); SND.setTheme(B ? 'boss' : pick(['phonk', 'eurobeat'])); SND.setDuck(1); VOICE.newMatch();
+  setDojo(stage); dojoId = dj; SND.setTheme(B ? 'boss' : pick(['phonk', 'eurobeat'])); SND.setDuck(1); VOICE.newMatch();
   MS = { won: 0, lost: 0, ties: 0, best: 0, played: 0, ults: 0, powers: 0, oppHad2: false }; matchAchs = [];
   hand = []; oppHand = []; sched = []; playerHist = [];
   playerColl = []; oppColl = []; oppStreak = 0;
@@ -300,7 +301,7 @@ function begin() {
   state = 'event';
   SND.play('gong');
   const bonus = DOJO_EL[dojoId] ? `${DOJOS[dojoId].name.toUpperCase()}: ${EMOJI[DOJO_EL[dojoId]]} cards +1` : dojoId === 'sensei' ? "SENSEI'S TEMPLE: a random element +2 each round" : 'CLASSIC DOJO: no bonus, pure skill';
-  showMsg(DOJOS[dojoId].name, '#ffd76a', bonus);
+  showMsg(DOJOS[stageId].name, '#ffd76a', stageId !== dojoId ? `${dojoId === S.clan ? 'HOME' : DOJOS[dojoId].name.toUpperCase()} RULES · ${bonus.replace(/^[^:]*: /, '')}` : bonus);
   schedule(1.1, () => { msgEl.classList.remove('show'); beginRound(); });
 }
 function runSteps(steps, done) { const next = () => { const s = steps.shift(); if (s) s(next); else done(); }; next(); }

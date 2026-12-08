@@ -28,7 +28,7 @@ let titlePengs = [];
 function showTitle() {
   state = 'title';
   hideScreens(); hudEl.style.visibility = bottomEl.style.visibility = 'hidden';
-  setDojo('classic'); SND.setTheme('eurobeat');
+  setDojo('street'); SND.setTheme('eurobeat');
   opp = nextOpp; applyOpp(); setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
   $('titleOv').classList.remove('hide');
   $('pressTxt').textContent = isTouch ? 'Tap to start' : 'Press any key to start';
@@ -63,10 +63,10 @@ function showVS(done) {
   const imgP = snapPortrait(playerPeng, 'smug', { body: true }), imgO = snapPortrait(oppPeng, boss ? 'intense' : 'focused', { body: true });
   const c1 = hex((BAND_COLORS.find(b => b.id === S.cust.band) || BAND_COLORS[0]).c), c2 = boss ? boss.color : hex(opp.look.band || 0x3b7bd8);
   el.style.setProperty('--c1', c1 + 'cc'); el.style.setProperty('--c2', c2 + 'cc');
-  const emo = { classic: '🥋', fire: '🔥', water: '💧', snow: '❄️', sensei: '🧙' }[dojoId];
+  const emo = { classic: '🥋', fire: '🔥', water: '💧', snow: '❄️', sensei: '🧙' }[stageId] || '🌃';
   el.innerHTML = `<div class="side l"><img src="${imgP}" alt=""><div class="ttl">${S.master ? 'Master' : 'Challenger'}</div><div class="nm">You</div>${chip(S.belt)}</div>
     <div class="side r"><img src="${imgO}" alt=""><div class="ttl">${boss ? boss.title : 'Opponent'}</div><div class="nm">${opp.name}</div>${chip(opp.belt)}</div>
-    <div class="vs">VS</div><div class="dj">${emo} ${DOJOS[dojoId].name}</div>`;
+    <div class="vs">VS</div><div class="dj">${emo} ${DOJOS[stageId].name}</div>`;
   el.classList.remove('hide', 'out');
   SND.play('whoosh'); setTimeout(() => { SND.play('slam'); camShake(.2); }, 380);
   let fin = false;
