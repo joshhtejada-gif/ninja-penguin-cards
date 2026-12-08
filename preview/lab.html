@@ -1,0 +1,88 @@
+<title>2D Fighter Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!-- a preview of the new 2D fighters (built by build2d.sh) -->
+<style>
+/*@FONTS@*/
+  :root{color-scheme:dark;--pink:#ff2d8f;--yel:#ffe600;--red:#e60012;--f-pop:"Mochiy Pop One","Arial Rounded MT Bold",sans-serif;--f-head:"Dela Gothic One","Arial Black",sans-serif;--f-cond:"Oswald","Arial Narrow",sans-serif}
+  body{margin:0;background:#0f0b14;color:#fff;font:600 14px var(--f-cond);padding-block:14px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  h1{font:400 clamp(30px,5vw,54px) var(--f-pop);color:var(--pink);-webkit-text-stroke:.15em #fff;paint-order:stroke fill;filter:drop-shadow(3px 4px 0 #1c0614);margin:4px 0 2px;transform:rotate(-2deg);transform-origin:left}
+  h2{display:inline-block;font:400 18px var(--f-head);color:var(--yel);background:#050304;padding:.2em .6em;box-shadow:3px 3px 0 var(--red);transform:skewX(-7deg);margin:18px 0 8px}
+  .issue{font:400 11px var(--f-head);color:var(--red);letter-spacing:.14em;border-bottom:2px solid var(--red);padding-bottom:4px}
+  .stage{width:100%;max-width:1100px;aspect-ratio:1100/520;background:linear-gradient(#3a2a5a,#c86a7a 55%,#7a3a2a 56%,#3a1c14);border:3px solid #fff;box-shadow:8px 8px 0 var(--pink);display:block}
+  .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  button{font:400 13px var(--f-head);background:#0b080c;color:#fff;border:2px solid #fff;padding:6px 10px;cursor:pointer;box-shadow:3px 3px 0 #000}
+  button:hover{background:var(--yel);color:#000}
+  .wide{width:100%;max-width:1100px;background:#fff8ea;border:3px solid #fff;box-shadow:8px 8px 0 var(--pink);display:block}
+  .note{max-width:1100px;color:#d8d0e0}
+</style>
+<div class="issue">VOL.2D ★ PREVIEW ★ ELEMENT FIGHT CLUB</div>
+<h1>2D Fighter Lab</h1>
+<p class="note">Code-drawn SVG fighters: paper-doll layers on a 2D skeleton. The fight below loops attacks, hits, knockbacks, wins and losses. Use the buttons to try poses, faces and new random fighters.</p>
+<svg class="stage" id="stage" viewBox="0 0 1100 520"><rect x="0" y="420" width="1100" height="100" fill="#5a2a1a"/><rect x="0" y="420" width="1100" height="6" fill="#2a120a"/><g id="fx"></g><g id="fighters"></g></svg>
+<div class="row" id="poseBtns"></div><div class="row" id="faceBtns"></div>
+<div class="row"><button id="newBtn">🎲 New fighters</button><button id="fightBtn">⚔️ Fight loop on/off</button></div>
+<h2>Same outfit on every body type</h2>
+<svg class="wide" id="builds" viewBox="0 0 1100 470"></svg>
+<h2>Random fighters</h2>
+<svg class="wide" id="lineup" viewBox="0 0 1100 470"></svg>
+<h2>22 haircuts · hats · glasses · faces</h2>
+<svg class="wide" id="heads" viewBox="0 0 1100 600"></svg>
+<script>window.__errs=[];addEventListener('error',e=>__errs.push(e.message+' @'+e.lineno));</script>
+<script>
+/*@CODE@*/
+const SKINS = [0xffe4d2, 0xf8d2b0, 0xecbd93, 0xdca57a, 0xc98d5e, 0xae7448, 0x8e5a36, 0x6e4329, 0x52311e, 0x3a2112];
+const HAIRC = [0x1c1616, 0x3a2418, 0x6a4228, 0x8a3a1a, 0xc8642a, 0xe2c27a, 0xeeeef2, 0x1a6aff, 0x8a3aff, 0xff3aa8, 0x8aff3a, 0xe02a2a, 0x16c8c8];
+const CUTS = ['liberty', 'mohawk', 'mohawkshort', 'mohawkfan', 'anime', 'frosted', 'slick', 'emo', 'curlybun', 'ponytail', 'spacebuns', 'longstraight', 'braids', 'locs', 'buzz', 'mullet', 'wolf', 'bowl', 'sidecut', 'afro', 'pigtails', 'bald'];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function randLook() {
+  const J = Math.random() < .45 ? pick(Object.keys(F2D.JACKET)) : null, hw = pick(['headband', 'headband', 'none', 'beanie', 'cap', 'bandana', 'none']);
+  return { sex: pick(['m', 'f']), build: pick(['slim', 'athletic', 'muscular', 'heavy', 'curvy', 'short', 'tall']), skin: pick(SKINS), face: Math.floor(Math.random() * 3), eyes: Math.floor(Math.random() * 3), brows: Math.floor(Math.random() * 3),
+    eyeCol: pick([0x3a2414, 0x2a5a8a, 0x2a7a4a]), hair: pick(CUTS), hairC: pick(HAIRC), hairMode: pick(['solid', 'solid', 'twotone', 'frosted', 'dyed']), hairC2: pick([0xfff4c4, 0xff3aa8, 0x1a6aff]),
+    headwear: hw, hat: { style: hw === 'cap' ? pick(['snapback', 'fitted', 'trucker', 'bucket', 'dad']) : pick(['cuffed', 'slouchy', 'pompom', 'fisherman', 'earflaps']), wear: pick(['forward', 'backward', 'sideways']), c1: pick([0x1a1a1e, 0xd8202a, 0x1a3aa8, 0xffd23a, 0x2fbf71]), c2: pick([0xf4f4f0, 0xd8202a, 0xffd23a]), pattern: pick(['solid', 'stripes', 'camo', 'checker', 'flames']), patch: pick(['none', 'skull', 'flame', 'star', 'bolt', 'smiley']) },
+    band: pick([0xd8343a, 0x3b7bd8, 0x2fbf71, 0xf2c12e]), eyewear: pick(['none', 'none', 'sunglasses', 'y2k', 'goggles']), mark: pick(['none', 'none', 'freckles', 'beauty', 'scar']),
+    top: pick(Object.keys(F2D.TOP)), jacket: J, bottom: pick(Object.keys(F2D.BOT)), shoes: pick(Object.keys(F2D.SHOE)), acc: [pick(['chain', 'wristbands', 'rings', 'studbelt', 'wraps', 'choker', 'headphones', 'flannel', 'earrings', 'drivegloves']), pick(['none', 'wristtape', 'walletchain', 'flipphone'])],
+    arch: pick(['hothead', 'cool', 'showoff', 'goofball', 'assassin', 'hype', 'villain', 'underdog']) };
+}
+let A, B, loop = true; const stage = document.getElementById('fighters');
+function newFighters() { stage.innerHTML = ''; A = new F2D.Fighter2D(randLook(), { facing: 1, scale: .86 }); B = new F2D.Fighter2D(randLook(), { facing: -1, scale: .86 }); A.x = 360; A.y = 430; B.x = 740; B.y = 430; stage.append(A.el, B.el); A.rest('stance'); B.rest('stance'); }
+newFighters();
+// a hit spark and speed lines at a point (the full attack effects come in the battle phase)
+function spark(x, y, col) { const g = document.getElementById('fx'); const id = Math.random(); let s = ''; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, r1 = 14, r2 = 46 + Math.random() * 20; s += `<path d="M${x + Math.cos(a) * r1},${y + Math.sin(a) * r1}L${x + Math.cos(a + .12) * r2},${y + Math.sin(a + .12) * r2}L${x + Math.cos(a - .12) * r2},${y + Math.sin(a - .12) * r2}Z" fill="${i % 2 ? '#fff' : col}" stroke="#15101c" stroke-width="2"/>`; }
+  const el = document.createElementNS(F2D.NS, 'g'); el.innerHTML = s + `<circle cx="${x}" cy="${y}" r="18" fill="#fff"/>`; g.appendChild(el); setTimeout(() => el.remove(), 160); document.getElementById('stage').style.transform = `translate(${Math.random() * 10 - 5}px,${Math.random() * 6 - 3}px)`; setTimeout(() => document.getElementById('stage').style.transform = '', 120); }
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function fightLoop() {
+  while (true) {
+    if (!loop) { await wait(300); continue; }
+    for (const [atk, def, kind] of [[A, B, 'combo'], [B, A, 'kick'], [A, B, 'punch']]) {
+      atk.setExpr(atk.L.arch === 'cool' ? 'smug' : 'yell', 1); const p = atk.play(F2D.SEQ[kind]); await wait(kind === 'combo' ? 480 : 340);
+      const at = atk.anchors[kind === 'kick' ? 'footF' : 'handF']; spark(at[0], at[1], '#ffe600'); def.hit(2); def.play(kind === 'punch' ? F2D.SEQ.knockback : F2D.SEQ.hit); await p; await wait(500);
+      if (!loop) break;
+    }
+    if (!loop) continue;
+    A.play(F2D.SEQ.victory); B.play(F2D.SEQ.defeat); await wait(2600); A.rest('stance'); B.rest('stance'); await wait(800);
+  }
+}
+let last = performance.now(); const tick = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; for (const f of all()) f.update(dt); requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+const extra = []; const all = () => [A, B, ...extra];
+const pb = document.getElementById('poseBtns'); Object.keys(F2D.POSES).forEach(n => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { loop = false; A.to(n, 12); B.to(n, 12); A.base = B.base = n; }; pb.appendChild(b); });
+['punch', 'combo', 'kick', 'hit', 'knockback', 'victory', 'defeat'].forEach(n => { const b = document.createElement('button'); b.textContent = '▶ ' + n; b.onclick = () => { loop = false; A.play(F2D.SEQ[n]); }; pb.appendChild(b); });
+const fb = document.getElementById('faceBtns'); ['neutral', 'focused', 'smug', 'happy', 'grin', 'shocked', 'angry', 'sad', 'yell', 'dizzy', 'intense', 'hurt', 'chill'].forEach(n => { const b = document.createElement('button'); b.textContent = '🙂 ' + n; b.onclick = () => { A.setExpr(n, 99); B.setExpr(n, 99); }; fb.appendChild(b); });
+document.getElementById('newBtn').onclick = newFighters; document.getElementById('fightBtn').onclick = () => { loop = !loop; if (loop) { A.rest('stance'); B.rest('stance'); } };
+fightLoop();
+// one outfit across every body type (male and female)
+const outfit = { top: 'skull', bottom: 'baggyjeans', shoes: 'chunky', jacket: null, acc: ['chain'], headwear: 'beanie', hat: { style: 'cuffed', c1: 0x1a1a1e, c2: 0x1a1a1e, pattern: 'solid', patch: 'skull' }, hair: 'anime', hairC: 0x1c1616 };
+const bs = document.getElementById('builds'); let i = 0;
+for (const sex of ['m', 'f']) for (const build of ['slim', 'athletic', 'muscular', 'heavy', 'curvy', 'short', 'tall']) { const f = new F2D.Fighter2D({ ...randLook(), ...outfit, sex, build, skin: SKINS[(i * 3) % 10], eyewear: 'none' }, { facing: 1, scale: .78 }); f.x = 45 + i * 77; f.y = 420; f.rest('idle'); f.pose = JSON.parse(JSON.stringify(f.target)); f.update(0); bs.appendChild(f.el); extra.push(f);
+  const t = document.createElementNS(F2D.NS, 'text'); t.setAttribute('x', 45 + i * 77); t.setAttribute('y', 455); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-size', '13'); t.setAttribute('font-family', 'Oswald,sans-serif'); t.setAttribute('fill', '#15101c'); t.textContent = (sex === 'm' ? '♂ ' : '♀ ') + (build === 'curvy' && sex === 'm' ? 'stocky' : build); bs.appendChild(t); i++; }
+const lu = document.getElementById('lineup');
+for (let k = 0; k < 8; k++) { const f = new F2D.Fighter2D(randLook(), { facing: k % 2 ? -1 : 1, scale: .9 }); f.x = 75 + k * 135; f.y = 440; f.rest(pick(['stance', 'boxer', 'idle'])); lu.appendChild(f.el); extra.push(f); }
+const hd = document.getElementById('heads');
+const HATS = [['headband', {}], ['beanie', { style: 'cuffed', pattern: 'stripes', patch: 'skull' }], ['beanie', { style: 'slouchy', c1: 0x2fbf71 }], ['beanie', { style: 'pompom', c1: 0xd8202a, c2: 0xf4f4f0 }], ['beanie', { style: 'fisherman', c1: 0xffd23a }], ['beanie', { style: 'earflaps', pattern: 'checker' }], ['cap', { style: 'snapback', wear: 'forward', patch: 'flame' }], ['cap', { style: 'fitted', wear: 'backward', c1: 0xd8202a }], ['cap', { style: 'trucker', wear: 'sideways' }], ['cap', { style: 'bucket', pattern: 'camo', c1: 0x5a6a3a, c2: 0x3a4a2a }], ['cap', { style: 'dad', c1: 0xf4f4f0, c2: 0x1a3aa8, patch: 'smiley' }], ['bandana', {}], ['none', {}, 'sunglasses'], ['none', {}, 'y2k'], ['none', {}, 'goggles'], ['none', {}, 'none', ['headphones', 'earrings', 'browpierce']]];
+const heads = CUTS.map((c, i) => ({ sex: i % 2 ? 'f' : 'm', hair: c, hairC: HAIRC[(i * 5) % HAIRC.length], hairMode: ['solid', 'twotone', 'solid', 'dyed'][i % 4], hairC2: 0xfff4c4, skin: SKINS[(i * 3) % 10], headwear: 'none', label: c }))
+  .concat(HATS.map(([hw, hat, ew, acc], i) => ({ sex: i % 2 ? 'f' : 'm', hair: i % 3 ? 'anime' : 'ponytail', hairC: 0x3a2418, skin: SKINS[(i * 7) % 10], headwear: hw, hat: { style: 'cuffed', wear: 'forward', c1: 0x1a1a1e, c2: 0xd8202a, pattern: 'solid', patch: 'none', ...hat }, eyewear: ew || 'none', acc: acc || [], label: hw === 'none' ? (ew !== 'none' ? ew : 'phones + piercings') : hw + (hat.style ? ' · ' + hat.style : '') })));
+const EXPR = ['neutral', 'focused', 'smug', 'happy', 'grin', 'shocked', 'angry', 'sad', 'yell', 'dizzy', 'intense', 'hurt', 'chill'];
+hd.setAttribute('viewBox', `0 0 1100 ${Math.ceil(heads.length / 10) * 165 + 10}`); const labels = [];
+heads.forEach((L, i) => { const f = new F2D.Fighter2D({ top: 'tee', bottom: 'jeans', ...L }); f.drawHead(EXPR[i % EXPR.length], true); const g = document.createElementNS(F2D.NS, 'g'); const x = 60 + (i % 10) * 109, y = 112 + Math.floor(i / 10) * 165; g.setAttribute('transform', `translate(${x},${y}) scale(1.35)`); g.innerHTML = f.g.hairBack.innerHTML + f.g.headBack.innerHTML + f.g.head.innerHTML; hd.appendChild(g);
+  const t = document.createElementNS(F2D.NS, 'text'); t.setAttribute('x', x); t.setAttribute('y', y + 26); t.setAttribute('font-size', '12'); t.setAttribute('font-family', 'Oswald,sans-serif'); t.setAttribute('fill', '#15101c'); t.setAttribute('text-anchor', 'middle'); t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke', '#fff8ea'); t.setAttribute('stroke-width', '4'); t.textContent = L.label; labels.push(t); });
+labels.forEach(t => hd.appendChild(t));
+</script>
