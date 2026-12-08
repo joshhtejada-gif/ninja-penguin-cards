@@ -589,6 +589,7 @@ function tick() {
     updateCards(dt, hover);
     animPenguin(playerPeng, gdt);
     animPenguin(oppPeng, gdt);
+    creatorTick(dt);
     TIME.value += gdt; updateDojo(gdt);
     if (state === 'title') titleUpdate(gdt, now);
     updateCam(dt);

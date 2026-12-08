@@ -32,14 +32,14 @@
 /*@CODE@*/
 const SKINS = [0xffe4d2, 0xf8d2b0, 0xecbd93, 0xdca57a, 0xc98d5e, 0xae7448, 0x8e5a36, 0x6e4329, 0x52311e, 0x3a2112];
 const HAIRC = [0x1c1616, 0x3a2418, 0x6a4228, 0x8a3a1a, 0xc8642a, 0xe2c27a, 0xeeeef2, 0x1a6aff, 0x8a3aff, 0xff3aa8, 0x8aff3a, 0xe02a2a, 0x16c8c8];
-const CUTS = ['liberty', 'mohawk', 'mohawkshort', 'mohawkfan', 'anime', 'frosted', 'slick', 'emo', 'curlybun', 'ponytail', 'spacebuns', 'longstraight', 'braids', 'locs', 'buzz', 'mullet', 'wolf', 'bowl', 'sidecut', 'afro', 'pigtails', 'bald'];
+const CUTS = ['liberty', 'mohawk', 'mohawkshort', 'mohawkfan', 'anime', 'frosted', 'pompadour', 'swept', 'crew', 'slick', 'emo', 'curlybun', 'ponytail', 'spacebuns', 'longstraight', 'braids', 'locs', 'buzz', 'mullet', 'wolf', 'bowl', 'sidecut', 'afro', 'pigtails', 'bald'];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 function randLook() {
   const J = Math.random() < .45 ? pick(Object.keys(F2D.JACKET)) : null, hw = pick(['headband', 'headband', 'none', 'beanie', 'cap', 'bandana', 'none']);
-  return { sex: pick(['m', 'f']), build: pick(['slim', 'athletic', 'muscular', 'heavy', 'curvy', 'short', 'tall']), skin: pick(SKINS), face: Math.floor(Math.random() * 3), eyes: Math.floor(Math.random() * 3), brows: Math.floor(Math.random() * 3),
+  return { sex: pick(['m', 'f']), build: pick(['slim', 'athletic', 'muscular', 'heavy', 'curvy', 'short', 'tall']), skin: pick(SKINS), face: Math.floor(Math.random() * 6), nose: Math.floor(Math.random() * 5), eyes: Math.floor(Math.random() * 5), brows: Math.floor(Math.random() * 4),
     eyeCol: pick([0x3a2414, 0x2a5a8a, 0x2a7a4a]), hair: pick(CUTS), hairC: pick(HAIRC), hairMode: pick(['solid', 'solid', 'twotone', 'frosted', 'dyed']), hairC2: pick([0xfff4c4, 0xff3aa8, 0x1a6aff]),
     headwear: hw, hat: { style: hw === 'cap' ? pick(['snapback', 'fitted', 'trucker', 'bucket', 'dad']) : pick(['cuffed', 'slouchy', 'pompom', 'fisherman', 'earflaps']), wear: pick(['forward', 'backward', 'sideways']), c1: pick([0x1a1a1e, 0xd8202a, 0x1a3aa8, 0xffd23a, 0x2fbf71]), c2: pick([0xf4f4f0, 0xd8202a, 0xffd23a]), pattern: pick(['solid', 'stripes', 'camo', 'checker', 'flames']), patch: pick(['none', 'skull', 'flame', 'star', 'bolt', 'smiley']) },
-    band: pick([0xd8343a, 0x3b7bd8, 0x2fbf71, 0xf2c12e]), eyewear: pick(['none', 'none', 'sunglasses', 'y2k', 'goggles']), mark: pick(['none', 'none', 'freckles', 'beauty', 'scar']),
+    band: pick([0xd8343a, 0x3b7bd8, 0x2fbf71, 0xf2c12e]), eyewear: pick(['none', 'none', 'sunglasses', 'y2k', 'goggles', 'bigglasses', 'roundglasses']), mark: pick(['none', 'none', 'freckles', 'beauty', 'scar']),
     top: pick(Object.keys(F2D.TOP)), jacket: J, bottom: pick(Object.keys(F2D.BOT)), shoes: pick(Object.keys(F2D.SHOE)), acc: [pick(['chain', 'wristbands', 'rings', 'studbelt', 'wraps', 'choker', 'headphones', 'flannel', 'earrings', 'drivegloves']), pick(['none', 'wristtape', 'walletchain', 'flipphone'])],
     arch: pick(['hothead', 'cool', 'showoff', 'goofball', 'assassin', 'hype', 'villain', 'underdog']) };
 }

@@ -1,7 +1,8 @@
 
 // ---------- the 2D rig: bones, poses, planted feet, and an animator with squash & stretch, slides, shakes and smears ----------
 (() => {
-  const { NS, dims, profile, torso, upperArm, foreArm, fist, thigh, shin, shoe, headPath, face, hair, hairSvg, headwear, eyewear, headAcc, beard, cel, line, hx, shade, OUT } = F2D;
+  const { NS, DEFS, dims, profile, torso, upperArm, foreArm, fist, thigh, shin, shoe, headBase, face, hair, hairSvg, headwear, eyewear, headAcc, beard, cel, line, hx, shade, muteSvg, OUT } = F2D;
+  const HS = 1.22; // heads are drawn big, caricature style
   const D2R = Math.PI / 180;
   // 2D affine matrices [a, b, c, d, e, f]
   const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
@@ -40,19 +41,22 @@
     setLook(L) {
       this.L = L; const D = this.D = dims(L); this.P = profile(D); this.faces = {};
       const tor = torso(L, D, { beltColor: this.beltColor, emblem: this.emblem }), hw = headwear(L), hr = hair(L);
-      const hairFront = hw.hatOn ? hr.front : [...hr.front, ...hr.top]; // a hat flattens the spikes
+      const hairFront = hw.hatOn ? hr.front : [...hr.front, ...hr.top]; // a hat flattens spikes, buns and crests; anything still poking out is clipped
       const parts = {
+        defs: DEFS,
         armB_up: upperArm(L, D, false), armB_fore: foreArm(L, D), armB_hand: fist(L, D),
-        hairBack: hairSvg(L, hw.hatOn && L.hair === 'afro' ? [] : hr.back),
+        hairBack: (hw.clip2 ? hw.clip2.def : '') + hairSvg(L, hr.back, hw.clip2 && hw.clip2.id),
         legB_thigh: thigh(L, D), legB_shin: shin(L, D), legB_shoe: shoe(L, D),
         legF_thigh: thigh(L, D), legF_shin: shin(L, D), legF_shoe: shoe(L, D),
         torso: tor.svg, neck: cel(`M${-D.neckW},6L${D.neckW},6L${D.neckW * .85},${-D.neckLen - 6}L${-D.neckW * .9},${-D.neckLen - 6}Z`, hx(L.skin), { shades: [`M${-D.neckW * 2},10L${-D.neckW * .2},10L0,-40L${-D.neckW * 2},-40Z`, `M-30,-${D.neckLen + 6}L30,-${D.neckLen + 6}L30,${-D.neckLen + 2}L-30,${-D.neckLen + 2}Z`] }) + ((L.acc || []).includes('choker') ? `<rect x="${-D.neckW - 1}" y="-6" width="${D.neckW * 2 + 2}" height="5" fill="#121214"/><circle cx="${D.neckW * .6}" cy="-1" r="2" fill="none" stroke="#ddd" stroke-width="1"/>` : ''),
         headBack: hw.behind,
         armF_up: upperArm(L, D, true), armF_fore: foreArm(L, D), armF_hand: fist(L, D),
       };
-      this.headStatic = { head: headPath(L), hairFront: hairSvg(L, hairFront), hat: hw.over, eyes: eyewear(L), acc: headAcc(L), beard: beard(L) };
-      this.handOpen = fist(L, D, true);
-      const order = ['armB_fore', 'armB_hand', 'armB_up', 'hairBack', 'legB_shin', 'legB_shoe', 'legB_thigh', 'legF_shin', 'legF_shoe', 'legF_thigh', 'torso', 'neck', 'headBack', 'head', 'armF_fore', 'armF_hand', 'armF_up', 'fx']; // upper segments overlap the joint below
+      for (const k in parts) parts[k] = muteSvg(parts[k]);
+      this.headStatic = { base: headBase(L), hairFront: (hw.clip ? hw.clip.def : '') + hairSvg(L, hairFront, hw.clip && hw.clip.id), hat: hw.over, eyes: eyewear(L), acc: headAcc(L), beard: beard(L) };
+      this.tailAt = hw.tailAt || [-27, -38];
+      this.handOpen = muteSvg(fist(L, D, true));
+      const order = ['defs', 'armB_fore', 'armB_hand', 'armB_up', 'hairBack', 'legB_shin', 'legB_shoe', 'legB_thigh', 'legF_shin', 'legF_shoe', 'legF_thigh', 'torso', 'neck', 'headBack', 'head', 'armF_fore', 'armF_hand', 'armF_up', 'fx']; // upper segments overlap the joint below
       this.el.innerHTML = ''; this.g = {};
       for (const k of order) { const g = document.createElementNS(NS, 'g'); g.dataset.part = k; this.el.appendChild(g); this.g[k] = g; if (parts[k] !== undefined) g.innerHTML = parts[k]; }
       this.g.root = this.el; if (L.ghost) this.el.setAttribute('opacity', '.55'); else this.el.removeAttribute('opacity');
@@ -63,8 +67,7 @@
     drawHead(expr, force) {
       if (!force && this.curExpr === expr) return; this.curExpr = expr;
       const H = this.headStatic, skin = hx(this.L.skin);
-      if (!this.faces[expr]) { const fc = face(this.L, expr); this.faces[expr] = cel(H.head, skin, { shades: [`M-40,-80L-15,-80L-18,10L-40,10Z`, `M-40,-6L40,-6L40,10L-40,10Z`, `M30,-22L40,-22L40,-6L22,-4Z`], lights: [`M6,-62Q20,-60 25,-49L19,-47Q14,-56 4,-58Z`, `M2,-26q6,3 12,0l0,3q-6,2 -12,-1Z`], detail: fc.s }) +
-        cel('M-12,-28m-4.5,0a4.5,7.5 0 1,0 9,0a4.5,7.5 0 1,0 -9,0', skin, { shades: ['M-22,-40L-12,-40L-12,-16L-22,-16Z'], detail: line('M-12,-32q-2,4 1,7', 1.4, shade(skin, .55)), ow: 2.6 }) + H.beard + H.hairFront + fc.brows + H.acc + H.hat + H.eyes; }
+      if (!this.faces[expr]) { const fc = face(this.L, expr); this.faces[expr] = muteSvg(H.base + fc.s + H.beard + H.hairFront + fc.over + H.acc + H.hat + H.eyes); }
       this.g.head.innerHTML = this.faces[expr];
     }
     setExpr(name, dur = 1.2) { this.expr = name; this.exprT = dur; }
@@ -103,17 +106,19 @@
       const legLen = D.thighLen + D.shinLen, hipH = legLen + ankleH - C.crouch - bounce * .5, piv = hipH * .9;
       let root = mul(T(this.x + C.x * this.facing + sx, this.y + C.y + sy), Sc(this.facing * flipX * this.scale / Math.sqrt(sq), this.scale * sq));
       root = mul(root, mul(T(0, -piv), mul(R(C.rot), T(0, piv)))); // whole-body turns pivot around the middle of the body
-      const pelvis = mul(root, T(0, -hipH)), tor = mul(pelvis, mul(R(C.lean), Sc(1, 1 + breath)));
+      const pelvis = mul(root, T(0, -hipH)), tor = mul(pelvis, mul(R(C.lean), Sc(1 + (C.turn ?? this.turn ?? 0) * .08, 1 + breath)));
       const set = (k, m) => this.g[k] && this.g[k].setAttribute('transform', mstr(m));
       set('torso', tor);
       const neck = mul(tor, mul(T(2, -D.torsoLen + 2), R(C.neck))); set('neck', neck);
-      const head = mul(neck, mul(mul(T(1, -D.neckLen), R(C.head)), Sc(1.07, 1.07))); set('head', head); set('headBack', head); set('hairBack', head);
-      const tails = this.g.headBack.querySelector('.tails'); if (tails) tails.setAttribute('transform', `translate(-27,-38) rotate(${Math.sin(this.t * 7) * 8 - C.lean * .3})`);
-      const arm = (side, A, sh) => { const s = mul(tor, mul(T(sh[0], sh[1]), R(-A[0]))), e = mul(s, mul(T(0, D.upLen), R(-A[1]))), h = mul(e, mul(T(0, D.foreLen), R(-A[2] - 6)));
+      const head = mul(neck, mul(mul(T(1, -D.neckLen), R(C.head)), Sc(HS, HS))); set('head', head); set('headBack', head); set('hairBack', head);
+      const tails = this.g.headBack.querySelector('.tails'); if (tails) tails.setAttribute('transform', `translate(${this.tailAt[0]},${this.tailAt[1]}) rotate(${Math.sin(this.t * 7) * 8 - C.lean * .3})`);
+      // turn: 0 = side view (fights), 1 = a three-quarter view toward the camera (creator, showcase) with the arms at the sides of the chest
+      const tu = C.turn ?? this.turn ?? 0, lerp = (a, b) => a + (b - a) * tu;
+      const arm = (side, A, sh) => { const s = mul(tor, mul(T(sh[0], sh[1]), R(-A[0] + (side === 'F' ? 8 : -7) * tu))), e = mul(s, mul(T(0, D.upLen), R(-A[1]))), h = mul(e, mul(T(0, D.foreLen), R(-A[2] - 6)));
         set(`arm${side}_up`, s); set(`arm${side}_fore`, e); set(`arm${side}_hand`, h); return { e, h }; };
-      const aF = arm('F', C.aF, [D.shoulder * .3, -D.torsoLen * .86]), aB = arm('B', C.aB, [-D.shoulder * .42, -D.torsoLen * .88]);
-      const hand = C.hand === 'open' ? 'open' : 'fist';
-      for (const side of ['F', 'B']) if (this.handState[side] !== hand) { this.handState[side] = hand; this.g[`arm${side}_hand`].innerHTML = hand === 'open' ? this.handOpen : this.parts[`arm${side}_hand`]; }
+      const aF = arm('F', C.aF, [lerp(D.shoulder * .3, -D.shoulder * .7), -D.torsoLen * .86]), aB = arm('B', C.aB, [lerp(-D.shoulder * .42, D.chest * .74 + D.bust * .4), -D.torsoLen * .88 + tu * 3]);
+      const hand = C.hand === 'open' ? 'open' : C.hand === 'pocket' ? 'pocket' : 'fist';
+      for (const side of ['F', 'B']) if (this.handState[side] !== hand) { this.handState[side] = hand; this.g[`arm${side}_hand`].innerHTML = hand === 'open' ? this.handOpen : hand === 'pocket' ? '' : this.parts[`arm${side}_hand`]; }
       // legs: planted feet use two-bone IK so stances and crouches keep the feet on the ground
       const leg = (side, Lg, hipX, footX, planted, kneel) => {
         const hipM = mul(pelvis, T(hipX, side === 'F' ? 4 : 2));
@@ -129,7 +134,7 @@
         set(`leg${side}_thigh`, t); set(`leg${side}_shin`, kk); set(`leg${side}_shoe`, an); return { k: kk, a: an };
       };
       const pl = C.plant, pF = C.plantF ?? pl === 'both', pB = C.plantB ?? (pl === 'both' || pl === 'b');
-      const lF = leg('F', C.lF, D.hip * .38, C.feet[0], pF, false), lB = leg('B', C.lB, -D.hip * .38, C.feet[1], pB, C.kneelB > .5);
+      const lF = leg('F', C.lF, lerp(D.hip * .38, -D.hip * .44), C.feet[0], pF, false), lB = leg('B', C.lB, lerp(-D.hip * .38, D.hip * .5), C.feet[1], pB, C.kneelB > .5);
       // smear frames: a fast fist or foot leaves a stretched ghost of itself and speed lines
       let smear = this.smearOn;
       const segs = { F: aF, B: aB, legF: lF, legB: lB }, now = {};
@@ -146,7 +151,7 @@
       if (f.flash > 0) f.flash -= dt;
       const want = f.flash > 0 ? 'brightness(2.2) saturate(.2)' : (this.glowFilter || ''); if (this.el.style.filter !== want) this.el.style.filter = want;
       // where things are, for effects (screen space of the parent svg)
-      this.anchors = { handF: apply(aF.h, 0, 14), handB: apply(aB.h, 0, 14), footF: apply(lF.a, 10, 8), footB: apply(lB.a, 10, 8), head: apply(head, 6, -34), mouth: apply(head, 24, -14), chest: apply(tor, 0, -D.torsoLen * .65), pelvis: apply(pelvis, 0, 0) };
+      this.anchors = { handF: apply(aF.h, 0, 14), handB: apply(aB.h, 0, 14), footF: apply(lF.a, 10, 8), footB: apply(lB.a, 10, 8), head: apply(head, 6, -38), mouth: apply(head, 24, -12), chest: apply(tor, 0, -D.torsoLen * .65), pelvis: apply(pelvis, 0, 0) };
     }
   }
   const rnd2 = () => Math.random() * 2 - 1;

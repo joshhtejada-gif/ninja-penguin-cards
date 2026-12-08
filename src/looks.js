@@ -3,7 +3,7 @@ const SKIN_TONES = [0xffe4d2, 0xf8d2b0, 0xecbd93, 0xdca57a, 0xc98d5e, 0xae7448, 
 const HAIR_COLORS = [['black', 0x1c1616], ['darkbrown', 0x3a2418], ['brown', 0x6a4228], ['auburn', 0x8a3a1a], ['ginger', 0xc8642a], ['blonde', 0xe2c27a],
   ['gray', 0x9a9aa0], ['white', 0xeeeef2], ['bleach', 0xfff4c4], ['blue', 0x1a6aff], ['purple', 0x8a3aff], ['pink', 0xff3aa8], ['lime', 0x8aff3a], ['red', 0xe02a2a], ['teal', 0x16c8c8]];
 const HAIR_MODES = { solid: 'Solid', twotone: 'Two-tone', frosted: 'Frosted tips', dyed: 'Dyed ends' };
-const HAIRCUTS = { liberty: 'Liberty spikes', mohawk: 'Tall mohawk', mohawkshort: 'Short mohawk', mohawkfan: 'Fanned mohawk', anime: 'Spiky anime', frosted: 'Frosted spikes',
+const HAIRCUTS = { liberty: 'Liberty spikes', mohawk: 'Tall mohawk', mohawkshort: 'Short mohawk', mohawkfan: 'Fanned mohawk', anime: 'Spiky', frosted: 'Frosted spikes', pompadour: 'Slicked pompadour', swept: 'Swept prep cut', crew: 'Crew cut',
   slick: 'Slicked back', emo: 'Emo side fringe', curlybun: 'Messy curly bun', ponytail: 'High ponytail', spacebuns: 'Space buns', longstraight: 'Long middle part',
   braids: 'Box braids', locs: 'Locs pulled up', buzz: 'Buzz cut + design', mullet: 'Mullet', wolf: 'Wolf cut', bowl: 'Bowl cut', sidecut: 'Shaved sides, long top',
   afro: 'Afro', pigtails: 'Pigtails', bald: 'Bald' };
@@ -11,7 +11,11 @@ const BUILDS = { slim: { h: 1, sh: .9, chest: .88, waist: .88, hip: .92, bust: .
   muscular: { h: 1.02, sh: 1.14, chest: 1.14, waist: 1.05, hip: 1.04, bust: 1.05, arm: 1.34, leg: 1.2, neck: 1.25, musc: 1 }, heavy: { h: 1, sh: 1.06, chest: 1.18, waist: 1.3, hip: 1.18, bust: 1.3, arm: 1.22, leg: 1.25, neck: 1.2, belly: .05 },
   curvy: { h: .99, sh: 1.02, chest: 1.05, waist: .96, hip: 1.2, bust: 1.32, arm: 1.06, leg: 1.16, neck: 1.05 }, short: { h: .9, sh: 1, chest: 1, waist: 1, hip: 1, bust: 1, arm: 1, leg: 1, neck: 1 },
   tall: { h: 1.08, sh: 1.02, chest: 1, waist: 1, hip: 1, bust: 1, arm: 1, leg: 1, neck: 1 } };
-const BUILD_NAMES = { slim: 'Slim', athletic: 'Athletic', muscular: 'Muscular', heavy: 'Heavy', curvy: 'Curvy / Stocky', short: 'Short', tall: 'Tall' };
+const BUILD_NAMES = { slim: 'Lanky', athletic: 'Athletic', muscular: 'Muscular', heavy: 'Chunky', curvy: 'Curvy / Stocky', short: 'Short', tall: 'Tall' };
+const FACE_SHAPES = ['Oval', 'Square jaw', 'Long', 'Round', 'Lantern jaw', 'Pointy chin'], NOSE_SHAPES = ['Straight', 'Big', 'Hooked', 'Button', 'Broad'];
+const EYE_SHAPES = ['Classic', 'Wide', 'Squinty', 'Heavy-lidded', 'Beady'], BROW_SHAPES = ['Straight', 'Arched', 'Heavy', 'Unibrow'];
+const POSTURES = { auto: ['Match personality', '🎭'], straight: ['Stand tall', '🧍'], slouch: ['Slouch', '🫠'], chest: ['Chest out', '🦚'], pockets: ['Hands in pockets', '🤙'] };
+const ARCH_POSTURE = { hothead: 'chest', cool: 'pockets', showoff: 'chest', goofball: 'slouch', assassin: 'straight', hype: 'chest', villain: 'straight', underdog: 'slouch' };
 const EYE_COLORS = [0x3a2414, 0x5a3a1a, 0x2a5a8a, 0x2a7a4a, 0x6a6a7a];
 const HAT_STYLES = { beanie: { cuffed: 'Cuffed', slouchy: 'Slouchy', pompom: 'Pom-pom', fisherman: 'Fisherman', earflaps: 'Earflaps' },
   cap: { snapback: 'Snapback', fitted: 'Fitted', trucker: 'Trucker', bucket: 'Bucket hat', dad: 'Dad hat' } };
@@ -20,15 +24,15 @@ const HAT_PATTERNS = { solid: 'Solid', stripes: 'Stripes', camo: 'Camo', checker
 const HAT_PATCHES = { none: 'None', skull: '💀 Skull', flame: '🔥 Flame', wave: '🌊 Wave', snowflake: '❄️ Snowflake', kanji: '🅴 Club logo', star: '⭐ Star', bolt: '⚡ Lightning', smiley: '🙂 Smiley' };
 const HAT_COLORS = [0x1a1a1e, 0xf4f4f0, 0xd8202a, 0x1a3aa8, 0x2fbf71, 0xffd23a, 0xff7a1a, 0x8a3aff, 0xff3aa8, 0x7a6e4e, 0x8a8a92, 0x16c8c8];
 const defaultHat = () => ({ style: 'cuffed', wear: 'forward', c1: 0x1a1a1e, c2: 0xd8202a, pattern: 'solid', patch: 'none' });
-const TOPS = { tee: { name: 'Plain White Tee' }, blacktee: { name: 'Black Tee' }, graytee: { name: 'Gray Tee' }, skull: { name: 'Oversized Skull Tee' }, pinstripe: { name: 'Pinstripe Shirt' }, crop: { name: 'Sports Crop Top' }, pinkls: { name: 'Pink Long Sleeve Tee' }, patchtee: { name: 'Tee with Sleeve Patch' }, mesh: { name: 'Mesh Top' }, gi: { name: 'Karate Gi' }, track: { name: 'Zip Track Jacket' }, jersey: { name: 'Sports Jersey' }, firegi: { name: 'Fire Clan Gi' }, watergi: { name: 'Water Clan Gi' }, snowgi: { name: 'Snow Clan Gi' } };
-const BOTTOMS = { jeans: { name: 'Jeans' }, baggyjeans: { name: 'Super Baggy Jeans' }, ripped: { name: 'Ripped Jeans' }, cargo: { name: 'Cargo Pants' }, blackpants: { name: 'Black Pants' }, trackpants: { name: 'Track Pants' }, shorts: { name: 'Track Shorts' }, gipants: { name: 'Gi Pants' }, slacks: { name: 'Charcoal Slacks' } };
-const SHOES = { chunky: { name: 'Chunky White Sneakers' }, sneaker: { name: 'Sneakers' }, skate: { name: 'Skate Shoes' }, combat: { name: 'Combat Boots' }, platform: { name: 'Platform Boots' }, dress: { name: 'Dress Shoes' } };
-const JACKETS = { hoodie: { name: 'Black Zip Hoodie' }, bighoodie: { name: 'Baggy Skate Hoodie' }, racing: { name: 'Racing Jacket' }, bomberdragon: { name: 'Souvenir Jacket (Dragon)' }, bombertiger: { name: 'Souvenir Jacket (Tiger)' }, leather: { name: 'Leather Jacket' }, puffer: { name: 'Puffer Jacket' }, vest: { name: 'Black Vest' }, trench: { name: 'Trench Coat' }, haorifire: { name: 'Fire Master Haori' }, haoriwater: { name: 'Water Master Haori' }, haorisnow: { name: 'Snow Master Haori' }, haorigrand: { name: 'Grandmaster Haori' } };
+const TOPS = { tee: { name: 'Plain White Tee' }, blacktee: { name: 'Black Tee' }, graytee: { name: 'Gray Tee' }, skull: { name: 'Oversized Skull Tee' }, pinstripe: { name: 'Pinstripe Shirt' }, crop: { name: 'Sports Crop Top' }, pinkls: { name: 'Pink Long Sleeve Tee' }, patchtee: { name: 'Tee with Sleeve Patch' }, mesh: { name: 'Mesh Top' }, gi: { name: 'Karate Gi' }, track: { name: 'Zip Track Jacket' }, jersey: { name: 'Sports Jersey' }, firegi: { name: 'Fire Clan Gi' }, watergi: { name: 'Water Clan Gi' }, snowgi: { name: 'Snow Clan Gi' }, collared: { name: 'Oxford Collared Shirt' }, polo: { name: 'Uniform Polo' }, buttonup: { name: 'Button-up with Pocket Protector' }, untucked: { name: 'Untucked Uniform Shirt & Loose Tie' }, bandtee: { name: 'Band Tee' } };
+const BOTTOMS = { jeans: { name: 'Jeans' }, baggyjeans: { name: 'Super Baggy Jeans' }, ripped: { name: 'Ripped Jeans' }, cargo: { name: 'Cargo Pants' }, blackpants: { name: 'Black Pants' }, trackpants: { name: 'Track Pants' }, shorts: { name: 'Track Shorts' }, gipants: { name: 'Gi Pants' }, slacks: { name: 'Charcoal Slacks' }, khakis: { name: 'Khakis' }, cuffedjeans: { name: 'Cuffed Jeans' }, sweats: { name: 'Sweatpants' }, highwaist: { name: 'High-waisted Pants' }, uniformpants: { name: 'Uniform Trousers' } };
+const SHOES = { chunky: { name: 'Chunky White Sneakers' }, sneaker: { name: 'Sneakers' }, skate: { name: 'Skate Shoes' }, combat: { name: 'Combat Boots' }, platform: { name: 'Platform Boots' }, dress: { name: 'Dress Shoes' }, boat: { name: 'Boat Shoes' }, workboots: { name: 'Work Boots' }, scuffed: { name: 'Scuffed School Shoes' } };
+const JACKETS = { hoodie: { name: 'Black Zip Hoodie' }, bighoodie: { name: 'Baggy Skate Hoodie' }, racing: { name: 'Racing Jacket' }, bomberdragon: { name: 'Souvenir Jacket (Dragon)' }, bombertiger: { name: 'Souvenir Jacket (Tiger)' }, leather: { name: 'Leather Jacket' }, puffer: { name: 'Puffer Jacket' }, vest: { name: 'Black Vest' }, trench: { name: 'Trench Coat' }, haorifire: { name: 'Fire Master Haori' }, haoriwater: { name: 'Water Master Haori' }, haorisnow: { name: 'Snow Master Haori' }, haorigrand: { name: 'Grandmaster Haori' }, sweatervest: { name: 'Argyle Sweater Vest' }, crestvest: { name: 'Crest Sweater Vest' }, letterman: { name: 'Letterman Jacket' }, cardigan: { name: 'Cardigan' }, blazer: { name: 'School Blazer' } };
 const ACCS = { chain: { name: 'Chain Necklace', ico: '⛓️' }, choker: { name: 'Choker', ico: '🖤' }, wristbands: { name: 'Wristbands', ico: '🎗️' }, rings: { name: 'Rings', ico: '💍' }, earrings: { name: 'Earrings', ico: '✨' }, browpierce: { name: 'Eyebrow Piercing', ico: '📍' }, fingerless: { name: 'Fingerless Gloves', ico: '🧤' }, drivegloves: { name: 'Driving Gloves', ico: '🧤' }, wristtape: { name: 'Wrist Tape', ico: '🩹' }, wraps: { name: 'Wrist Wraps', ico: '🥊' }, headphones: { name: 'Chrome Headphones', ico: '🎧' }, flipphone: { name: 'Flip Phone on the Belt', ico: '📱' }, walletchain: { name: 'Wallet Chain', ico: '⛓️' }, studbelt: { name: 'Studded Belt', ico: '🔩' }, flannel: { name: 'Flannel Tied at the Waist', ico: '🧣' } };
 const HEADWEAR = { headband: 'Headband', beanie: 'Beanie', cap: 'Cap / hat', bandana: 'Bandana', none: 'None' };
-const EYEWEAR = { sunglasses: 'Sunglasses', y2k: 'Tiny Y2K Shades', goggles: 'Goggles', none: 'None' };
+const EYEWEAR = { sunglasses: 'Sunglasses', y2k: 'Tiny Y2K Shades', goggles: 'Goggles', bigglasses: 'Big Nerd Glasses', roundglasses: 'Round Wire Glasses', none: 'None' };
 function defaultLook() {
-  return { sex: 'm', build: 'athletic', skin: SKIN_TONES[3], face: 0, eyes: 0, brows: 0, mark: 'none', eyeCol: EYE_COLORS[0], hair: 'anime', hairC: 0x1c1616, hairMode: 'solid', hairC2: 0xfff4c4,
+  return { sex: 'm', build: 'athletic', skin: SKIN_TONES[3], face: 0, nose: 0, eyes: 0, brows: 0, mark: 'none', posture: 'auto', eyeCol: EYE_COLORS[0], hair: 'anime', hairC: 0x1c1616, hairMode: 'solid', hairC2: 0xfff4c4,
     headwear: 'headband', band: 0xd8343a, eyewear: 'none', top: 'tee', jacket: null, bottom: 'jeans', shoes: 'sneaker', acc: [], arch: 'underdog' };
 }
 // ---------- outfit sets: they keep the same kinds of unlocks as before ----------
@@ -58,6 +62,15 @@ const OUTFITS = [
   { id: 'watermaster', name: 'Water Master', ico: '🐉', r: 4, pieces: { top: 'watergi', jacket: 'haoriwater', bottom: 'gipants', shoes: null, acc: [] }, cond: { homeMaster: 'water' } },
   { id: 'snowmaster', name: 'Snow Master', ico: '🏔️', r: 4, pieces: { top: 'snowgi', jacket: 'haorisnow', bottom: 'gipants', shoes: null, acc: [] }, cond: { homeMaster: 'snow' } },
   { id: 'grand', name: 'Grandmaster of All Dojos', ico: '🌟', r: 4, pieces: { top: 'gi', jacket: 'haorigrand', bottom: 'blackpants', shoes: null, acc: ['chain'] }, cond: { grand: 1 } },
+  // school cliques (original designs; mix and match the pieces)
+  { id: 'uniform', name: 'School Uniform', ico: '🏫', r: 0, clique: 1, pieces: { top: 'polo', jacket: 'crestvest', bottom: 'uniformpants', shoes: 'dress', acc: [] }, cond: { start: 1 } },
+  { id: 'blazer', name: 'Blazer Uniform', ico: '🎓', r: 1, clique: 1, pieces: { top: 'collared', jacket: 'blazer', bottom: 'uniformpants', shoes: 'dress', acc: [] }, cond: { start: 1 } },
+  { id: 'prep', name: 'Prep', ico: '⛵', r: 1, clique: 1, pieces: { top: 'collared', jacket: 'sweatervest', bottom: 'khakis', shoes: 'boat', acc: [], hair: 'swept' }, cond: { start: 1 } },
+  { id: 'nerd', name: 'Nerd', ico: '🤓', r: 1, clique: 1, pieces: { top: 'buttonup', jacket: 'cardigan', bottom: 'highwaist', shoes: 'dress', acc: [], eyewear: 'bigglasses' }, cond: { start: 1 } },
+  { id: 'jock', name: 'Jock', ico: '🏈', r: 1, clique: 1, pieces: { top: 'tee', jacket: 'letterman', bottom: 'sweats', shoes: 'sneaker', acc: [], hair: 'crew' }, cond: { belt: 1 } },
+  { id: 'greaser', name: 'Greaser', ico: '🏍️', r: 2, clique: 1, pieces: { top: 'tee', jacket: 'leather', bottom: 'cuffedjeans', shoes: 'workboots', acc: [], hair: 'pompadour' }, cond: { belt: 2 } },
+  { id: 'bully', name: 'Bully', ico: '👊', r: 2, clique: 1, pieces: { top: 'untucked', jacket: null, bottom: 'uniformpants', shoes: 'scuffed', acc: [] }, cond: { belt: 3 } },
+  { id: 'bandpunk', name: 'Punk Skater', ico: '🎸', r: 2, clique: 1, pieces: { top: 'bandtee', jacket: null, bottom: 'ripped', shoes: 'skate', acc: ['studbelt'], hair: 'liberty' }, cond: { belt: 4 } },
 ];
 const CELEBS = [
   { id: 'backflip', name: 'Backflip', ico: '🤸', cond: { start: 1 } },
@@ -69,7 +82,7 @@ const CELEBS = [
   { id: 'crane', name: 'Crane Kick', ico: '🦢', cond: { belt: 2 } },
 ];
 const ACC_UNLOCK = { chain: 0, wristbands: 0, wristtape: 0, choker: 1, rings: 2, earrings: 3, browpierce: 4, fingerless: 5, headphones: 6, flipphone: 7, wraps: 1, drivegloves: 4, walletchain: 2, studbelt: 3, flannel: 1 };
-const HEADWEAR_UNLOCK = { headband: 0, none: 0, beanie: 0, cap: 0, capf: 0, capb: 0, bandana: 0 }, EYEWEAR_UNLOCK = { none: 0, sunglasses: 0, y2k: 2, goggles: 3 };
+const HEADWEAR_UNLOCK = { headband: 0, none: 0, beanie: 0, cap: 0, capf: 0, capb: 0, bandana: 0 }, EYEWEAR_UNLOCK = { none: 0, sunglasses: 0, y2k: 2, goggles: 3, bigglasses: 0, roundglasses: 0 };
 const RARE_COL = ['#c8c8c8', '#3fbf5a', '#3a86ff', '#a24bff', '#ffc93a'];
 S.drops = S.drops || [];
 // older saves found penguin outfits in packs; each of those now unlocks one of the new pack outfits
@@ -119,13 +132,13 @@ function packDrop(kind) {
 // ---------- random fighters styled for each dojo, and the bosses ----------
 const NAT_HAIR = [0x1c1616, 0x3a2418, 0x6a4228, 0x8a3a1a, 0xc8642a, 0xe2c27a];
 const DOJO_STYLE = {
-  fire: { fits: ['punk', 'leather', 'streetracer'], hair: ['liberty', 'mohawk', 'mohawkfan', 'anime', 'sidecut', 'mullet'], col: [0xe02a2a, 0x1c1616, 0xfff4c4, 0xff7a1a], hw: ['bandana', 'none', 'headband'],
+  fire: { fits: ['punk', 'leather', 'streetracer', 'greaser', 'bully', 'bandpunk'], hair: ['liberty', 'mohawk', 'mohawkfan', 'anime', 'sidecut', 'mullet'], col: [0xe02a2a, 0x1c1616, 0xfff4c4, 0xff7a1a], hw: ['bandana', 'none', 'headband'],
     names: ['Ember Fang', 'Scorch', 'Cinder Rex', 'Blaze Kid', 'Ash Viper', 'Red Kenta', 'Ignis', 'Spark Riku'], taunts: ["I'll burn right through your deck.", 'Hope you brought sunscreen.', 'Hot hands, cold heart.'] },
-  water: { fits: ['skater', 'hacker', 'jersey'], hair: ['wolf', 'emo', 'longstraight', 'braids', 'bowl', 'ponytail'], col: [0x1a6aff, 0x16c8c8, 0x1c1616, 0x3a2418], hw: ['cap', 'beanie', 'none'],
+  water: { fits: ['skater', 'hacker', 'jersey', 'jock', 'prep'], hair: ['wolf', 'emo', 'longstraight', 'braids', 'bowl', 'ponytail'], col: [0x1a6aff, 0x16c8c8, 0x1c1616, 0x3a2418], hw: ['cap', 'beanie', 'none'],
     names: ['Tidecaller', 'Ripple', 'Mizu Sora', 'Undertow Jin', 'Riptide Mai', 'Splash', 'Kai Current', 'Rain'], taunts: ['Go with the flow... into defeat.', 'I can wait all day.', "You're already sinking."] },
-  snow: { fits: ['goth', 'puffer', 'trench'], hair: ['emo', 'longstraight', 'ponytail', 'spacebuns', 'slick', 'pigtails'], col: [0xeeeef2, 0x1c1616, 0xfff4c4, 0x8a3aff], hw: ['beanie', 'none'],
+  snow: { fits: ['goth', 'puffer', 'trench', 'nerd', 'blazer'], hair: ['emo', 'longstraight', 'ponytail', 'spacebuns', 'slick', 'pigtails'], col: [0xeeeef2, 0x1c1616, 0xfff4c4, 0x8a3aff], hw: ['beanie', 'none'],
     names: ['Frostclaw', 'Blizzard Bob', 'Hail Yuki', 'Rime', 'Glacier Rei', 'Snowdrift', 'Kuro Frost', 'Sleet'], taunts: ['Chill out. You already lost.', "I don't break. I freeze.", 'Cold cards, cold heart.'] },
-  classic: { fits: ['tracksuit', 'gi'], hair: ['buzz', 'anime', 'ponytail', 'bowl', 'afro', 'locs', 'curlybun'], col: NAT_HAIR, hw: ['headband', 'headband', 'none'],
+  classic: { fits: ['tracksuit', 'gi', 'uniform', 'jock', 'bully'], hair: ['buzz', 'anime', 'ponytail', 'bowl', 'afro', 'locs', 'curlybun'], col: NAT_HAIR, hw: ['headband', 'headband', 'none'],
     names: ['Iron Fist Kenji', 'Tatsu', 'Rina Swift', 'Haru', 'Daichi', 'Kenji Waddell', 'Mika Steel', 'Sho'], taunts: ['Bow, then begin.', 'Pure skill. No tricks.', 'Show me your form.'] },
   sensei: { fits: ['leather'], hair: ['longstraight', 'slick', 'mullet'], col: [0x9a9aa0, 0xeeeef2], hw: ['none'], rocker: 1,
     names: ['Old Man Raiden', 'Silver Ken', 'Grizzled Goro', 'Auntie Neon'], taunts: ["I've been fighting since before you were born.", 'Kids these days...'] },
@@ -135,9 +148,9 @@ function randomHat(kind) { const cap = kind ? kind === 'cap' : Math.random() < .
 function randomFighter(dojo) {
   const st = DOJO_STYLE[dojo] || DOJO_STYLE[pick(['fire', 'water', 'snow', 'classic'])], fit = pick(st.fits), o = OUTFITS.find(x => x.id === fit);
   const sex = Math.random() < .5 ? 'm' : 'f', cut = pick(st.hair);
-  const L = { ...defaultLook(), sex, build: pick(Object.keys(BUILDS)), skin: pick(SKIN_TONES), face: Math.floor(Math.random() * 3), eyes: Math.floor(Math.random() * 3), brows: Math.floor(Math.random() * 3),
+  const L = { ...defaultLook(), sex, build: pick(Object.keys(BUILDS)), skin: pick(SKIN_TONES), face: Math.floor(Math.random() * FACE_SHAPES.length), nose: Math.floor(Math.random() * NOSE_SHAPES.length), eyes: Math.floor(Math.random() * EYE_SHAPES.length), brows: Math.floor(Math.random() * BROW_SHAPES.length),
     mark: pick(['none', 'none', 'freckles', 'beauty', 'scar']), eyeCol: pick(EYE_COLORS), hair: cut, hairC: pick(st.col), hairMode: pick(['solid', 'solid', 'twotone', 'frosted', 'dyed']), hairC2: pick([0xfff4c4, 0xff3aa8, 0x1a6aff, 0xe02a2a]),
-    headwear: pick(st.hw), hat: randomHat(), arch: pick(ARCH_LIST), band: pick(OPP_BANDS), eyewear: pick(['none', 'none', 'sunglasses', 'y2k']), ...o.pieces, acc: o.pieces.acc.slice() };
+    headwear: pick(st.hw), hat: randomHat(), arch: pick(ARCH_LIST), band: pick(OPP_BANDS), eyewear: pick(['none', 'none', 'none', 'sunglasses', 'y2k', 'roundglasses']), ...o.pieces, acc: o.pieces.acc.slice() };
   if (o.pieces.headwear) L.headwear = o.pieces.headwear;
   if (st.rocker) { L.beard = true; L.eyewear = 'sunglasses'; L.build = pick(['heavy', 'athletic']); }
   return L;

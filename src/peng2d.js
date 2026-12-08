@@ -32,6 +32,7 @@ function setBelt(p, b) {
 function setLook(p, L) {
   L = Object.assign(defaultLook(), L); p.L = L;
   p.arch = L.arch || null; p.aura = L.aura || 0; p.stance = L.stance || 'basic'; p.morale = 0;
+  p.posture = L.posture && L.posture !== 'auto' ? L.posture : ARCH_POSTURE[L.arch] || 'straight';
   p.f.emblem = L.emblem && EMBLEM_SVG[L.emblem] || null;
   if (p.rank !== undefined) p.f.beltColor = css(BELTS[p.rank][1]);
   p.f.setLook(L); p.f.el.style.opacity = L.ghost ? .6 : '';
@@ -77,19 +78,32 @@ function drivePeng(p, C, dt) {
   const lie = tip * groundK * ((D.thighLen + D.shinLen) * .9 - 34);
   const fighting = typeof state !== 'undefined' && ['pick', 'reveal', 'event', 'intro', 'vs', 'ending'].includes(state) && !p.showcase;
   Q.hand = fighting || (p.act && /strike|custom|roar|flex|kata|crane/.test(p.act.name)) ? 'fist' : 'open';
+  // attitude in the posture when not fighting: slouching, chest out, or hands in the pockets
+  const relaxed = !fighting && !p.act && !p.down && !(p.walk > .02) && !air && p.posture && p.posture !== 'straight';
+  p.postK = (p.postK || 0) + ((relaxed ? 1 : 0) - (p.postK || 0)) * Math.min(1, dt * 5);
+  const k = p.postK;
+  if (k > .01) {
+    if (p.posture === 'slouch') { const tu = p.turn || 0; Q.lean += (8 - 4 * tu) * k; Q.neck += (12 - 4 * tu) * k; Q.head += 4 * tu * k; Q.crouch += 4 * k; Q.aF[0] += 6 * k; Q.aB[0] += 6 * k; }
+    else if (p.posture === 'chest') { Q.lean -= 7 * k; Q.neck -= 9 * k; Q.aF[0] -= 10 * k; Q.aB[0] -= 14 * k; Q.aF[1] += 8 * k; Q.aB[1] += 8 * k; }
+    else if (p.posture === 'pockets') { const tu = p.turn || 0, pf = [-8 + 4 * tu, 34 - 14 * tu], pb = [-14, 36]; Q.lean -= 3 * k; Q.neck -= 3 * k;
+      for (let i = 0; i < 2; i++) { Q.aF[i] += (pf[i] - Q.aF[i]) * k; Q.aB[i] += (pb[i] - Q.aB[i]) * k; } if (k > .75) Q.hand = 'pocket'; }
+  }
+  if (p.turn) { Q.turn = p.turn; Q.feet[0] += (-24 - Q.feet[0]) * p.turn; Q.feet[1] += (26 - Q.feet[1]) * p.turn; } // turned toward the camera, the near foot stands on the left
+  if (p.flipK !== undefined) Q.flipX *= p.flipK;
   // expression: a held face, a blink now and then, or the mood of the moment
   p.blinkT -= dt; if (p.blinkT < 0) { p.blink = .12; p.blinkT = rnd(2.2, 5); }
   if (p.blink > 0) p.blink -= dt;
   let ex = p.faceTmpT > 0 ? p.faceTmp : baseFace(p);
   if (p.faceTmpT > 0) p.faceTmpT -= dt;
-  if (p.blink > 0 && /neutral|focused|smug|intense|angry/.test(ex)) ex = 'blink';
   if (ex === 'sleepy') ex = 'chill';
+  if (p.blink > 0 && /neutral|focused|smug|intense|angry/.test(ex)) ex += '_b';
   Q.expr = ex;
   // place it in the world
   const wx = p.baseX + p.offX + C.x, wy = Math.max(0, C.y), wz = C.z + (p.baseZ || 0);
   p.g.position.set(wx, wy, wz);
   toScreen(wx, wy, wz, _sc);
   f.x = _sc.x; f.y = _sc.y + lie * _sc.s / FW; f.scale = _sc.s / FW; f.facing = p.facing;
+  if (p.fixed) { f.x = p.fixed.x; f.y = p.fixed.y + lie * p.fixed.s; f.scale = p.fixed.s; } // drawn in its own frame (the character creator)
   f.el.style.display = p.g.visible ? '' : 'none';
   f.drive(Q, dt);
 }
@@ -136,7 +150,7 @@ function animPenguin(p, dt) {
   for (const key of ['x', 'y', 'z', 'rotY', 'lean', 'tilt', 'sq', 'hx', 'hy', 'hz']) C0[key] += (P[key] - C0[key]) * k;
   for (const key of ['aL', 'aR', 'lL', 'lR']) for (let i = 0; i < P[key].length; i++) C0[key][i] += (P[key][i] - C0[key][i]) * k;
   drivePeng(p, C0, dt);
-  if (!p.g.visible) return;
+  if (!p.g.visible || p.ownLayer) return;
   // aura and cold breath
   if (p.aura) { p.auraT -= dt; if (p.auraT <= 0) { p.auraT = .07; burst(V(p.g.position.x + rnd(-.5, .5), rnd(.2, 1.8), rnd(-.3, .3)), 1, [p.aura], { speed: .2, size: .06, life: .9, grav: -.8, up: 0 }); } }
   if (typeof dojo !== 'undefined' && dojo && dojo.breath) { p.breathT -= dt; if (p.breathT <= 0) { p.breathT = rnd(2, 3.2); const m = anchorW(p, 'mouth'); emit('mist', m, 4, { dir: V(p.facing, -.1, 0), speed: .5, size: .14, alpha: .5, life: .6, cone: .2, grav: -.1 }); } }
@@ -144,9 +158,10 @@ function animPenguin(p, dt) {
 // soft shadows under everyone, drawn on the floor
 function drawShadows(g) {
   // nearer fighters (bigger z) are drawn on top
-  const order = [...allPengs].sort((a, b) => (a.g.position.z || 0) - (b.g.position.z || 0));
+  const order = [...allPengs].filter(q => !q.ownLayer).sort((a, b) => (a.g.position.z || 0) - (b.g.position.z || 0));
   if (order.some((q, i) => fighterLayer.children[i] !== q.f.el)) order.forEach(q => fighterLayer.appendChild(q.f.el));
   for (const p of allPengs) {
+    if (p.ownLayer) continue;
     const show = p.g.visible ? '' : 'none'; if (p.f.el.style.display !== show) p.f.el.style.display = show;
     if (!p.g.visible || !p.blob.visible) continue;
     const h = p.g.position.y, b = toScreen(p.g.position.x, 0, p.g.position.z, _sc), w = 54 * _sc.s / FW * Math.max(.4, 1 - h * .4);
@@ -160,7 +175,7 @@ function snapPortrait(p, face = 'intense', { body = false } = {}) {
   const clean = Object.assign(pose3(), { y: -.02, aL: [-.55, .25, -.35, -1.95], aR: [-.75, -.25, .35, -2.1], lL: [-.32, .5], lR: [-.12, .22], hx: .06 }), keepFx = f.fx.flash;
   f.fx.flash = 0; drivePeng(p, clean, 0);
   if (face) f.drawHead(face, true);
-  const a = f.anchors, s = f.scale, c = body ? [(a.head[0] + a.pelvis[0]) / 2, (a.head[1] + a.pelvis[1]) / 2 + 52 * s] : [a.head[0] - 4 * s * f.facing, a.head[1] - 6 * s], r = (body ? 236 : 92) * s;
+  const a = f.anchors, s = f.scale, c = body ? [(a.head[0] + a.pelvis[0]) / 2, (a.head[1] + a.pelvis[1]) / 2 + 46 * s] : [a.head[0] - 2 * s * f.facing, a.head[1] - 2 * s], r = (body ? 244 : 106) * s;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${c[0] - r} ${c[1] - r} ${r * 2} ${r * 2}" width="384" height="384">${f.el.innerHTML.replace(/<g data-part="fx">[\s\S]*?<\/g>/, '')}</svg>`;
   f.fx.flash = keepFx; drivePeng(p, p.cur, 0);
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
