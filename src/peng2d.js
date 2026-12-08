@@ -156,9 +156,12 @@ function drawShadows(g) {
 // a portrait of a fighter (vs screen, cut-ins, the select screen): its SVG, cropped to the head or the whole body
 function snapPortrait(p, face = 'intense', { body = false } = {}) {
   const f = p.f;
-  if (!f.anchors) drivePeng(p, p.cur, 0);
+  // pose for the photo: a clean fighting stance (never caught mid-spin or mid-fall)
+  const clean = Object.assign(pose3(), { y: -.02, aL: [-.55, .25, -.35, -1.95], aR: [-.75, -.25, .35, -2.1], lL: [-.32, .5], lR: [-.12, .22], hx: .06 }), keepFx = f.fx.flash;
+  f.fx.flash = 0; drivePeng(p, clean, 0);
   if (face) f.drawHead(face, true);
-  const a = f.anchors, s = f.scale, c = body ? [(a.head[0] + a.pelvis[0]) / 2, (a.head[1] + a.pelvis[1]) / 2 + 40 * s] : [a.head[0] - 4 * s * f.facing, a.head[1] - 6 * s], r = (body ? 270 : 92) * s;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${c[0] - r} ${c[1] - r} ${r * 2} ${r * 2}" width="384" height="384">${f.el.innerHTML}</svg>`;
+  const a = f.anchors, s = f.scale, c = body ? [(a.head[0] + a.pelvis[0]) / 2, (a.head[1] + a.pelvis[1]) / 2 + 52 * s] : [a.head[0] - 4 * s * f.facing, a.head[1] - 6 * s], r = (body ? 236 : 92) * s;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${c[0] - r} ${c[1] - r} ${r * 2} ${r * 2}" width="384" height="384">${f.el.innerHTML.replace(/<g data-part="fx">[\s\S]*?<\/g>/, '')}</svg>`;
+  f.fx.flash = keepFx; drivePeng(p, p.cur, 0);
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }

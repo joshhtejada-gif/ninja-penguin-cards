@@ -521,18 +521,24 @@ const F2D = (() => {
       for (const key of ['aF', 'aB', 'lF', 'lB']) for (let i = 0; i < 3; i++) C[key][i] += (Tg[key][i] - C[key][i]) * k;
       for (let i = 0; i < 2; i++) C.feet[i] += (Tg.feet[i] - C.feet[i]) * k;
       C.plant = Tg.plant; C.hand = Tg.hand;
-      // procedural life: bouncing stance, breathing, squash & stretch spring, shake
       const fighting = this.base === 'stance' || this.base === 'boxer';
-      const bounce = !this.seq && fighting ? Math.abs(Math.sin(this.t * 5.2)) * 4 : 0, breath = Math.sin(this.t * 2.2) * .012;
-      const f = this.fx; f.sqv += (-f.squash * 120 - f.sqv * 14) * dt; f.squash += f.sqv * dt; f.shake = Math.max(0, f.shake - dt * 40);
+      const bounce = !this.seq && fighting ? Math.abs(Math.sin(this.t * 5.2)) * 4 : 0;
+      const f = this.fx; f.sqv += (-f.squash * 120 - f.sqv * 14) * dt; f.squash += f.sqv * dt;
       if (this.expr && (this.exprT -= dt) <= 0) this.expr = null;
       this.drawHead(this.expr || (this.base === 'idle' ? 'neutral' : this.L.arch === 'cool' ? 'smug' : 'focused'));
+      this.solve(C, dt, bounce, 1 + f.squash);
+    }
+    // the game drives a fully worked-out pose every frame (no tweening here; the game eases its own pose)
+    drive(Q, dt) { this.t += dt; this.pose = Q; if (Q.expr) this.drawHead(Q.expr); this.solve(Q, dt, 0, Q.sq || 1); }
+    solve(C, dt, bounce, sq) {
+      const f = this.fx; f.shake = Math.max(0, f.shake - dt * 40);
+      const breath = Math.sin(this.t * 2.2) * .012;
       // forward kinematics
-      const D = this.D, P = this.P, sq = 1 + f.squash, ankleH = 12 + ((F2D.SHOE[this.L.shoes] || {}).sh || 0) * .6;
-      const sx = (rnd2() * f.shake), sy = (rnd2() * f.shake * .5);
-      const legLen = D.thighLen + D.shinLen, hipH = legLen + ankleH - C.crouch - bounce * .5;
-      let root = mul(T(this.x + C.x * this.facing + sx, this.y + C.y + sy), Sc(this.facing * this.scale / Math.sqrt(sq), this.scale * sq));
-      root = mul(root, R(C.rot));
+      const D = this.D, ankleH = 12 + ((F2D.SHOE[this.L.shoes] || {}).sh || 0) * .6;
+      const sx = (rnd2() * f.shake), sy = (rnd2() * f.shake * .5), flipX = C.flipX ?? 1;
+      const legLen = D.thighLen + D.shinLen, hipH = legLen + ankleH - C.crouch - bounce * .5, piv = hipH * .9;
+      let root = mul(T(this.x + C.x * this.facing + sx, this.y + C.y + sy), Sc(this.facing * flipX * this.scale / Math.sqrt(sq), this.scale * sq));
+      root = mul(root, mul(T(0, -piv), mul(R(C.rot), T(0, piv)))); // whole-body turns pivot around the middle of the body
       const pelvis = mul(root, T(0, -hipH)), tor = mul(pelvis, mul(R(C.lean), Sc(1, 1 + breath)));
       const set = (k, m) => this.g[k] && this.g[k].setAttribute('transform', mstr(m));
       set('torso', tor);
@@ -552,24 +558,31 @@ const F2D = (() => {
           const hip = [hipX, -hipH + 3], tgt = [footX, -ankleH - (kneel ? -ankleH + 6 : 0)], a = D.thighLen, b = D.shinLen;
           let vx = tgt[0] - hip[0], vy = tgt[1] - hip[1]; const d = Math.min(a + b - .5, Math.max(Math.abs(a - b) + 1, Math.hypot(vx, vy)));
           const base = Math.atan2(-vx, vy) / D2R, al = Math.acos(Math.min(1, Math.max(-1, (a * a + d * d - b * b) / (2 * a * d)))) / D2R, be = Math.acos(Math.min(1, Math.max(-1, (a * a + b * b - d * d) / (2 * a * b)))) / D2R;
-          th = base - al - C.rot - C.lean * 0; kn = 180 - be;
+          th = base - al - C.rot; kn = 180 - be;
           if (kneel) { th = base - al; }
         } else { th = -Lg[0]; kn = Lg[1]; }
         const t = mul(hipM, R(th)), kk = mul(t, mul(T(0, D.thighLen), R(kn))), an = mul(kk, mul(T(0, D.shinLen), R(planted ? -th - kn - C.rot : Lg[2])));
         set(`leg${side}_thigh`, t); set(`leg${side}_shin`, kk); set(`leg${side}_shoe`, an); return { k: kk, a: an };
       };
-      const pl = C.plant, lF = leg('F', C.lF, D.hip * .38, C.feet[0], pl === 'both', false), lB = leg('B', C.lB, -D.hip * .38, C.feet[1], pl === 'both' || pl === 'b', C.kneelB > .5);
-      // smear frames: the fast-moving fist or foot leaves a stretched ghost of itself and speed lines
-      const smear = this.smearOn, fxg = this.g.fx; let fxs = '';
-      if (smear) { const seg = smear === 'F' ? aF : smear === 'B' ? aB : lF, p0 = apply(seg.e || seg.k, 0, 0), p1 = apply(seg.h || seg.a, 0, 10);
-        const pr = this.prev[smear]; if (pr) { const sp = Math.hypot(p1[0] - pr[1][0], p1[1] - pr[1][1]); if (sp > 6) { const col = (F2D.TOP[this.L.top] || F2D.TOP.tee).c;
-          fxs += `<path d="M${pr[0][0]},${pr[0][1]}L${pr[1][0]},${pr[1][1]}L${p1[0]},${p1[1]}L${p0[0]},${p0[1]}Z" fill="${col}" opacity=".5"/><path d="M${pr[1][0]},${pr[1][1]}L${p1[0]},${p1[1]}" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".55"/>`;
-          for (let i = 0; i < 3; i++) fxs += `<path d="M${p1[0] - (p1[0] - pr[1][0]) * 2.2},${p1[1] - 14 + i * 14}L${p1[0] - (p1[0] - pr[1][0]) * .4},${p1[1] - 14 + i * 14}" stroke="${OUT}" stroke-width="2" opacity=".45"/>`; } }
-        this.prev[smear] = [p0, p1]; } else this.prev = {};
-      fxg.innerHTML = fxs; fxg.setAttribute('transform', 'matrix(1,0,0,1,0,0)');
-      if (f.flash > 0) { f.flash -= dt; this.el.style.filter = 'brightness(2.2) saturate(.2)'; } else if (this.el.style.filter) this.el.style.filter = '';
+      const pl = C.plant, pF = C.plantF ?? pl === 'both', pB = C.plantB ?? (pl === 'both' || pl === 'b');
+      const lF = leg('F', C.lF, D.hip * .38, C.feet[0], pF, false), lB = leg('B', C.lB, -D.hip * .38, C.feet[1], pB, C.kneelB > .5);
+      // smear frames: a fast fist or foot leaves a stretched ghost of itself and speed lines
+      let smear = this.smearOn;
+      const segs = { F: aF, B: aB, legF: lF, legB: lB }, now = {};
+      for (const k in segs) { const s = segs[k]; now[k] = [apply(s.e || s.k, 0, 0), apply(s.h || s.a, 0, 10)]; }
+      if (this.autoSmear && this.prev.F) { let best = 0; for (const k in now) { const sp = Math.hypot(now[k][1][0] - this.prev[k][1][0], now[k][1][1] - this.prev[k][1][1]) / Math.max(.008, dt) / this.scale; if (sp > 2600 && sp > best) { best = sp; smear = k; } } }
+      const fxg = this.g.fx; let fxs = '';
+      if (smear && this.prev[smear]) { const p0 = now[smear][0], p1 = now[smear][1], pr = this.prev[smear];
+        const sp = Math.hypot(p1[0] - pr[1][0], p1[1] - pr[1][1]); if (sp > 6) { const col = smear.startsWith('leg') ? (F2D.BOT[this.L.bottom] || F2D.BOT.jeans).c : (F2D.TOP[this.L.top] || F2D.TOP.tee).c;
+          const iv = 1 / (this.scale * this.facing * flipX), ivy = 1 / (this.scale * sq); // undo the root scale for the fx group (it lives in screen space)
+          fxs += `<path d="M${pr[0][0]},${pr[0][1]}L${pr[1][0]},${pr[1][1]}L${p1[0]},${p1[1]}L${p0[0]},${p0[1]}Z" fill="${col}" opacity=".5"/><path d="M${pr[1][0]},${pr[1][1]}L${p1[0]},${p1[1]}" stroke="#fff" stroke-width="${10 * this.scale}" stroke-linecap="round" opacity=".55"/>`;
+          for (let i = 0; i < 3; i++) fxs += `<path d="M${p1[0] - (p1[0] - pr[1][0]) * 2.2},${p1[1] + (i - 1) * 14 * this.scale}L${p1[0] - (p1[0] - pr[1][0]) * .4},${p1[1] + (i - 1) * 14 * this.scale}" stroke="${OUT}" stroke-width="2" opacity=".45"/>`; } }
+      this.prev = now;
+      fxg.innerHTML = fxs;
+      if (f.flash > 0) f.flash -= dt;
+      const want = f.flash > 0 ? 'brightness(2.2) saturate(.2)' : (this.glowFilter || ''); if (this.el.style.filter !== want) this.el.style.filter = want;
       // where things are, for effects (screen space of the parent svg)
-      this.anchors = { handF: apply(aF.h, 0, 14), handB: apply(aB.h, 0, 14), footF: apply(lF.a, 10, 8), head: apply(head, 6, -34), chest: apply(tor, 0, -D.torsoLen * .65), pelvis: apply(pelvis, 0, 0) };
+      this.anchors = { handF: apply(aF.h, 0, 14), handB: apply(aB.h, 0, 14), footF: apply(lF.a, 10, 8), footB: apply(lB.a, 10, 8), head: apply(head, 6, -34), mouth: apply(head, 24, -14), chest: apply(tor, 0, -D.torsoLen * .65), pelvis: apply(pelvis, 0, 0) };
     }
   }
   const rnd2 = () => Math.random() * 2 - 1;

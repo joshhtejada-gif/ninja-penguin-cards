@@ -22,7 +22,7 @@ async function secretScene(c, kind) {
   CUT.skip = false; $('skipBtn').classList.remove('hide');
   if (kind === 1) { c.A.g.visible = false; emit('magic', chest(c.A), 30, { colors: [0xb57bff, 0x6a3fa0] }); await cutWait(.5); c.A.offX = pX(c.B) - c.A.baseX + c.dir * 1.1; c.A.g.visible = true; emit('magic', chest(c.A), 30, { colors: [0xb57bff, 0x6a3fa0] }); }
   if (kind === 2) { const d = sprite(g => { g.beginPath(); g.arc(0, 0, 2.1, 0, 6.283); g.fillStyle = '#fff0c8'; g.shadowColor = '#fff0c8'; g.shadowBlur = 40; g.fill(); g.shadowBlur = 0; g.beginPath(); g.arc(0, 0, 1.4, 0, 6.283); g.fillStyle = '#05020a'; g.fill(); }, { front: false }); d.position.set(VIEW.lx, 3.6, 0); await cutWait(.9); disposeObj(d); }
-  if (kind === 3) { const k = sprite(g => P2.neon(g, 'SENSEI', 0, 0, .9, '#c08bff')); k.position.set(pX(c.A) - c.dir * .8, 2.6, 0); await cutWait(.9); disposeObj(k); }
+  if (kind === 3) { const k = sprite(g => { g.scale(.01, .01); P2.neon(g, 'SENSEI', 0, 0, 44, '#c08bff'); }); k.position.set(pX(c.A), 2.55, 0); await cutWait(.9); disposeObj(k); }
   $('skipBtn').classList.remove('hide'); await cutWait(.6); $('skipBtn').classList.add('hide'); bars(false);
   if (kind === 1) { await shadowStrike(c); c.A.offX = 0; } else await shadowStrike(c);
 }
