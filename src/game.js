@@ -141,7 +141,7 @@ const evOv = document.getElementById('evOv');
 let L = {}, lastHud = 0;
 function layout() {
   const h = innerHeight;
-  const visH = 2 * D * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), visW = visH * camera.aspect;
+  const visH = 2 * D * Math.tan(camera.fov / 2 * Math.PI / 180), visW = visH * camera.aspect;
   const ppu = h / visH;
   const hudPx = hudEl.getBoundingClientRect().bottom + 6;
   const fixedPx = 12 + 60 + 64 + hudPx + 8;
@@ -157,8 +157,7 @@ function layout() {
   po.position.set(-visW / 2 + .6 * os + .15, oppY, -D); po.scale.setScalar(os * .9); po.rotation.z = -.1;
   bottomEl.style.bottom = ((handTop + visH / 2) * ppu) + 'px';
   msgEl.style.bottom = ((battleY + .7 * bs + visH / 2) * ppu + 4) + 'px';
-  const visW8 = 2 * 8.3 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
-  const px = Math.min(2.7, visW8 * .36);
+  const px = Math.min(2.7, stageHalfW() * .56); // fighters stand apart, closer together on narrow screens
   playerPeng.baseX = -px;
   oppPeng.baseX = px;
   lastHud = hudPx;
@@ -259,7 +258,7 @@ function startMatch(kind = 'normal', B = null, o = {}) {
   const stage = (!B && o.stage) || dj; // a street stage only changes the scenery; the dojo's rules still apply
   if (!dojoCache[stage] && !window.__fast) { // first visit to this place: build it behind a loading screen
     hideScreens(); state = 'loading'; showLoading(true);
-    setTimeout(() => { setDojo(stage); renderer.compile(scene, camera); setTimeout(() => { showLoading(false); startMatch2(kind, B, dj, stage); }, 600); }, 60);
+    setTimeout(() => { setDojo(stage); setTimeout(() => { showLoading(false); startMatch2(kind, B, dj, stage); }, 250); }, 30);
     return;
   }
   startMatch2(kind, B, dj, stage);
@@ -415,7 +414,7 @@ function triggerPower(c, owner) {
     ms.sort((a, b) => setProgress(coll.filter((x, i) => i !== a.i)) - setProgress(coll.filter((x, i) => i !== b.i)) || b.k.r - a.k.r);
     const k = coll.splice(ms[0].i, 1)[0];
     const p = mine ? oppPeng : playerPeng;
-    burst(new THREE.Vector3(p.baseX + p.offX, 1.6, 0), 30, [0xffffff, 0xff5b4b, 0x222222], { speed: 2.5, size: .08, life: .7 });
+    burst(V(p.baseX + p.offX, 1.6, 0), 30, [0xffffff, 0xff5b4b, 0x222222], { speed: 2.5, size: .08, life: .7 });
     SND.play('burn');
     return ` · ⚡ ${mine ? 'You discarded their' : `${opp.name} discarded your`} ${k.hidden ? 'hidden card' : EMOJI[k.el] + ' ' + k.num}!`;
   }
@@ -546,7 +545,7 @@ function stormMeter(done) {
       const res = timeout ? 'miss' : d <= .06 ? 'perfect' : d <= .2 ? 'good' : 'miss';
       stormMod = res === 'perfect' ? 2 : res === 'miss' ? -2 : 0;
       SND.play(res === 'perfect' ? 'perfect' : res === 'good' ? 'good' : 'buzz');
-      if (res === 'miss') { flash(.5); burst(new THREE.Vector3(playerPeng.baseX, 2.2, 0), 30, [0xffe14a, 0xffffff], { speed: 3, size: .06, life: .5, grav: 6 }); playerPeng.kb = .9; playerPeng.kbDir = -1; }
+      if (res === 'miss') { flash(.5); burst(V(playerPeng.baseX, 2.2, 0), 30, [0xffe14a, 0xffffff], { speed: 3, size: .06, life: .5, grav: 6 }); playerPeng.kb = .9; playerPeng.kbDir = -1; }
       if (res === 'perfect') playerPeng.cheer = 1;
       showEv(`<div class="ev"><h3>${res === 'perfect' ? '⚡ PERFECT! Your next card +2' : res === 'good' ? '👍 Good. No change' : timeout ? '⌛ Too slow! Your next card −2' : '💥 Missed! Your next card −2'}</h3></div>`);
       schedule(1.1, () => { hideEv(); done(); });
@@ -566,7 +565,7 @@ function lavaEvent(done, need = 10, limit = 3.2) {
     update(dt) {
       t += dt;
       lava.position.y = Math.min(.12, -.2 + t * .6); lava.material.uniforms.opacity.value = Math.min(.95, t * 2);
-      if (Math.random() < .3) burst(new THREE.Vector3(rnd(-4, 4), .2, rnd(-1.5, 1.5)), 1, [0xff6a00, 0xffb300], { speed: .5, size: .06, life: .6, grav: -1, up: 1 });
+      if (Math.random() < .3) burst(V(rnd(-4, 4), .2, rnd(-1.5, 1.5)), 1, [0xff6a00, 0xffb300], { speed: .5, size: .06, life: .6, grav: -1, up: 1 });
       lt.textContent = Math.max(0, limit - t).toFixed(1);
       if (t >= limit) this.finish(false);
     },
@@ -584,7 +583,7 @@ function lavaEvent(done, need = 10, limit = 3.2) {
         const k = playerColl.splice(Math.floor(Math.random() * playerColl.length), 1)[0];
         text = `🔥 Too slow! Your ${EMOJI[k.el]} ${k.num} burned up`;
         SND.play('burn'); playerPeng.kb = .9; playerPeng.kbDir = -1;
-        burst(new THREE.Vector3(playerPeng.baseX, .6, 0), 40, [0xff5a00, 0xffb300, 0x222222], { speed: 3, size: .09, life: .8, grav: -1 });
+        burst(V(playerPeng.baseX, .6, 0), 40, [0xff5a00, 0xffb300, 0x222222], { speed: 3, size: .09, life: .8, grav: -1 });
         updateHUD();
       } else { text = '🔥 Too slow! Luckily you had no cards to lose'; SND.play('buzz'); }
       showEv(`<div class="ev"><h3>${text}</h3></div>`);
@@ -700,18 +699,18 @@ function cinematic(done) {
   state = 'cine';
   msgEl.classList.remove('show');
   const ox = oppPeng.baseX, px = playerPeng.baseX;
-  camTo(new THREE.Vector3(ox - 1.2, 1.5, 4.2), new THREE.Vector3(ox + .6, 1, 0), .7);
+  camTo(V(ox - 1.2, 1.5, 4.2), V(ox + .6, 1, 0), .7);
   playerPeng.atk = .5; playerPeng.atkDir = 1;
   schedule(.5, () => {
     flash(.8); SND.play('hit', 'fire', 12); SND.play('hit', 'snow', 12);
     oppPeng.fly = 1.6; oppPeng.flyDir = 1;
-    burst(new THREE.Vector3(ox, 1, 0), 120, [0xffd76a, 0xffffff, 0xff5b4b, 0x7ffcff], { speed: 5, size: .1, life: 1.2, grav: 2, up: 1 });
+    burst(V(ox, 1, 0), 120, [0xffd76a, 0xffffff, 0xff5b4b, 0x7ffcff], { speed: 5, size: .1, life: 1.2, grav: 2, up: 1 });
     showMsg('BOSS DEFEATED!', '#ffd76a', `${boss.name} has fallen`);
   });
-  schedule(1.6, () => camTo(new THREE.Vector3(px + 1.6, 1.4, 4.6), new THREE.Vector3(px, 1.1, 0), 1));
+  schedule(1.6, () => camTo(V(px + 1.6, 1.4, 4.6), V(px, 1.1, 0), 1));
   schedule(2.0, () => { playerPeng.cheer = 2.6; SND.play('fanfare'); });
   for (let i = 0; i < 6; i++) schedule(2.1 + i * .3, () => {
-    burst(new THREE.Vector3(px + rnd(-1.5, 1.5), rnd(2, 3.2), rnd(-1, 0)), 50, [pick([0xff5b4b, 0x3a86ff, 0xffd76a, 0x3fbf5a, 0xa24bff]), 0xffffff], { speed: 2.5, size: .06, life: 1.2, grav: 1.5, up: 0 });
+    burst(V(px + rnd(-1.5, 1.5), rnd(2, 3.2), rnd(-1, 0)), 50, [pick([0xff5b4b, 0x3a86ff, 0xffd76a, 0x3fbf5a, 0xa24bff]), 0xffffff], { speed: 2.5, size: .06, life: 1.2, grav: 1.5, up: 0 });
     SND.play('chime', 84 + i * 2, .08);
   });
   schedule(4.2, () => { camTo(CAM_POS, CAM_LOOK, .8); msgEl.classList.remove('show'); });
@@ -725,8 +724,8 @@ function bigMoment(title, sub, unl, color, done) {
   const ov = document.getElementById('beltOv');
   ov.innerHTML = `<div class="bb"><h2 style="color:${color}">${title}</h2><p>${sub}</p>${unl.length ? `<div class="unl">🔓 <b>Unlocked:</b> ${unl.join(' · ')}</div>` : ''}</div>`;
   ov.classList.remove('hide'); playerPeng.cheer = 3; SND.play('belt');
-  const at = new THREE.Vector3(playerPeng.baseX, 1.8, 0);
-  for (const t of [0, .4, .8, 1.2]) schedule(t, () => burst(at, 60, [0xffd76a, 0xffffff, new THREE.Color(color).getHex()], { speed: 3.5, size: .06, life: 1.6, grav: 3, up: 3 }));
+  const at = V(playerPeng.baseX, 1.8, 0);
+  for (const t of [0, .4, .8, 1.2]) schedule(t, () => burst(at, 60, [0xffd76a, 0xffffff, parseInt(String(color).replace('#', ''), 16)], { speed: 3.5, size: .06, life: 1.6, grav: 3, up: 3 }));
   let fin = false; const finish = () => { if (fin) return; fin = true; ov.classList.add('hide'); ov.onclick = null; done(); }; ov.onclick = finish; // tap to skip
   schedule(4, finish);
 }
@@ -747,7 +746,7 @@ function beltMoment(b, done) {
   setBelt(playerPeng, b);
   playerPeng.cheer = 2.4;
   SND.play('belt');
-  const at = new THREE.Vector3(playerPeng.baseX, 1.8, 0);
+  const at = V(playerPeng.baseX, 1.8, 0);
   for (const t of [0, .5, 1]) schedule(t, () => burst(at, 50, [BELTS[b][1], 0xffd76a, 0xffffff], { speed: 3, size: .06, life: 1.5, grav: 3, up: 3 }));
   updateHUD();
   let fin = false; const finish = () => { if (fin) return; fin = true; ov.classList.add('hide'); ov.onclick = null; done(); }; ov.onclick = finish; // tap to skip
@@ -760,7 +759,7 @@ function masterMoment(done) {
   ov.classList.remove('hide');
   playerPeng.cheer = 3;
   SND.play('belt');
-  const at = new THREE.Vector3(playerPeng.baseX, 1.8, 0);
+  const at = V(playerPeng.baseX, 1.8, 0);
   for (const t of [0, .4, .8, 1.2]) schedule(t, () => burst(at, 60, [0xffd76a, 0xa24bff, 0xffffff], { speed: 3.5, size: .06, life: 1.6, grav: 3, up: 3 }));
   schedule(4, () => { ov.classList.add('hide'); done(); });
 }

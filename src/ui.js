@@ -324,7 +324,7 @@ function openClanSelect() {
     tmp.act = null; animPenguin(tmp, 1 / 60);
     shots[d] = snapPortrait(tmp, 'happy', { body: true });
   }
-  disposeObj(tmp.g); scene.remove(tmp.blob);
+  disposeObj(tmp.g);
   $('clanBox').innerHTML = `<h1>Choose your home dojo</h1><p>Your home dojo is your clan. You earn your belts there first, then challenge the other dojos.</p>
     <div class="clans">${ELEMENTS.map(d => { const C = CLANS[d], sig = cardFromId(C.sig);
       return `<div class="clan" style="--cc:${C.color}"><div class="ce">${C.emblem}</div><h2>${C.name}</h2><div class="cs">${C.style}</div>
@@ -499,22 +499,15 @@ document.addEventListener('click', e => {
 });
 
 // ---------- input ----------
-const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
-function handIndexAt(e) {
-  pointer.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-  raycaster.setFromCamera(pointer, uiCam);
-  const hit = raycaster.intersectObjects(hand.map(o => o.front))[0];
-  return hit ? hand.findIndex(o => o.front === hit.object) : -1;
-}
+// cards are DOM elements on the stage: find the hand card under the pointer
+function handIndexAt(e) { const el = e.target && e.target.closest && e.target.closest('.c2d'); return el ? hand.findIndex(o => o.el === el) : -1; }
 addEventListener('pointerdown', () => SND.init(), true);
 const hover = { o: null, u: .5, v: .5 };
 renderer.domElement.addEventListener('pointermove', e => {
   hover.o = null;
   if (state !== 'pick' || paused || e.pointerType !== 'mouse') return;
-  pointer.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-  raycaster.setFromCamera(pointer, uiCam);
-  const hit = raycaster.intersectObjects(hand.map(o => o.front))[0];
-  if (hit) { const i = hand.findIndex(o => o.front === hit.object); hover.o = hand[i]; hover.u = hit.uv.x; hover.v = hit.uv.y; if (i !== selIdx) { selIdx = i; layoutHand(); SND.play('hover'); } }
+  const i = handIndexAt(e);
+  if (i >= 0) { const r = hand[i].el.getBoundingClientRect(); hover.o = hand[i]; hover.u = (e.clientX - r.left) / r.width; hover.v = 1 - (e.clientY - r.top) / r.height; if (i !== selIdx) { selIdx = i; layoutHand(); SND.play('hover'); } }
 });
 renderer.domElement.addEventListener('pointerdown', e => {
   if (state !== 'pick' || paused) return;
@@ -557,12 +550,12 @@ addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && ['pick', 'reveal', 'event'].includes(state) && !paused) togglePause(); });
 
 // ---------- loop ----------
-const clock = new THREE.Clock();
+let lastT = performance.now();
 function tick() {
   requestAnimationFrame(tick);
-  const realDt = clock.getDelta(), dt = Math.min(realDt, .05);
+  const tNow = performance.now(), realDt = Math.max(0, (tNow - lastT) / 1000), dt = Math.min(realDt, .05); lastT = tNow;
   perfMonitor(realDt);
-  rainUpdate(Math.min(realDt, .05)); crtPass.uniforms.time.value += realDt; retroPass.uniforms.time.value += realDt;
+  rainUpdate(Math.min(realDt, .05));
   if (HUB.on) hubUpdate(Math.min(realDt, .05));
   if (!paused) {
     updateReal(dt);
@@ -593,35 +586,14 @@ function tick() {
 
     const inM = hand.length > 0 && ['pick', 'reveal', 'event', 'vs', 'intro'].includes(state);
     deckPiles.o.visible = inM && !BF; deckPiles.p.visible = inM && L.pileRoom && !BF;
-    const k = 1 - Math.exp(-dt * 12);
-    for (const o of allCards) {
-      o.grp.position.lerp(o.pos, k);
-      const hv = hover.o === o && o.lit;
-      o.tiltX += ((hv ? (hover.v - .5) * -.55 : 0) - o.tiltX) * k; o.tiltY += ((hv ? (hover.u - .5) * .6 : 0) - o.tiltY) * k;
-      o.grp.rotation.x = o.tiltX;
-      o.grp.rotation.y += (o.rotY + o.tiltY - o.grp.rotation.y) * k;
-      o.grp.rotation.z += (o.rotZ - o.grp.rotation.z) * k;
-      o.shine.material.opacity += ((hv ? .5 : 0) - o.shine.material.opacity) * k; shineTex.offset.x = hv ? -(hover.u - .5) * 1.2 : shineTex.offset.x;
-      if (o.holo) { o.holo.material.uniforms.op.value = o.faceUp ? o.curOp : 0; o.holo.material.uniforms.tilt.value.set(o.tiltY, o.tiltX); }
-      if (o.ink) o.ink.material.uniforms.op.value = o.faceUp && !o.ovKind ? o.curOp : 0;
-      if (o.shake > 0) { o.shake -= dt; o.grp.rotation.z = Math.sin(now * 70) * .09; }
-      o.grp.scale.setScalar(o.grp.scale.x + (o.scale - o.grp.scale.x) * k);
-      o.curOp += (o.opacity - o.curOp) * k;
-      o.mats.forEach(m => m.opacity = o.curOp);
-      // selection glow is yellow; face-up rare and power cards pulse in their color
-      const R = RARITY[o.card.r], base = o.card.p ? Math.max(.55, R.glow) : R.glow;
-      const target = o.lit ? .95 : o.faceUp ? base * (.7 + .3 * Math.sin(now * 3 + o.phase)) : 0;
-      if (o.lit) o.gm.color.set('#ffe066'); else if (o.card.p) o.gm.color.set('#7ffcff');
-      else if (o.card.r === 4) o.gm.color.setHSL((now * .15 + o.phase) % 1, .9, .6); else o.gm.color.set(FRAME_GLOW[o.card.r] || '#ffffff');
-      o.gm.opacity += (target * o.curOp - o.gm.opacity) * k;
-    }
+    updateCards(dt, hover);
     animPenguin(playerPeng, gdt);
     animPenguin(oppPeng, gdt);
-    updateDojo(gdt, now);
+    TIME.value += gdt; updateDojo(gdt);
     if (state === 'title') titleUpdate(gdt, now);
     updateCam(dt);
   }
-  composer.render();
+  renderStage(paused ? 0 : dt);
 }
 
 applyQuality();
@@ -630,7 +602,6 @@ updateHUD();
 updateFlipUI();
 applyTheme();
 setDojo('classic');
-try { renderer.compile(scene, camera); } catch (e) {}
 if (window.__fast) goMenu(); else showTitle();
 tick();
 setTimeout(() => showLoading(false), window.__fast ? 0 : 400);

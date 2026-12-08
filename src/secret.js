@@ -21,8 +21,8 @@ async function secretScene(c, kind) {
   if (kind === 0) for (let i = 0; i < 3; i++) emit('smoke', V(pX(c.A) + c.dir * (i + 1) * .6, 1, rnd(-.5, .5)), 20, { colors: [0x3a2a50, 0x1a1028], size: 1.2 });
   CUT.skip = false; $('skipBtn').classList.remove('hide');
   if (kind === 1) { c.A.g.visible = false; emit('magic', chest(c.A), 30, { colors: [0xb57bff, 0x6a3fa0] }); await cutWait(.5); c.A.offX = pX(c.B) - c.A.baseX + c.dir * 1.1; c.A.g.visible = true; emit('magic', chest(c.A), 30, { colors: [0xb57bff, 0x6a3fa0] }); }
-  if (kind === 2) { const d = addMesh(new THREE.CircleGeometry(1.4, 32), new THREE.MeshBasicMaterial({ color: 0x05020a }), V(0, 5.2, -6)); const ring = addMesh(new THREE.RingGeometry(1.4, 2.1, 32), fxMat(hot(0xfff0c8, 2.2), .9), V(0, 5.2, -6.01)); await cutWait(.9); disposeObj(d); disposeObj(ring); }
-  if (kind === 3) { const k = addMesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ map: neonTex('SENSEI'), color: hot(0xc08bff, 2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), V(pX(c.A) - c.dir * .8, 2.4, -1.5)); await cutWait(.9); disposeObj(k); }
+  if (kind === 2) { const d = sprite(g => { g.beginPath(); g.arc(0, 0, 2.1, 0, 6.283); g.fillStyle = '#fff0c8'; g.shadowColor = '#fff0c8'; g.shadowBlur = 40; g.fill(); g.shadowBlur = 0; g.beginPath(); g.arc(0, 0, 1.4, 0, 6.283); g.fillStyle = '#05020a'; g.fill(); }, { front: false }); d.position.set(VIEW.lx, 3.6, 0); await cutWait(.9); disposeObj(d); }
+  if (kind === 3) { const k = sprite(g => P2.neon(g, 'SENSEI', 0, 0, .9, '#c08bff')); k.position.set(pX(c.A) - c.dir * .8, 2.6, 0); await cutWait(.9); disposeObj(k); }
   $('skipBtn').classList.remove('hide'); await cutWait(.6); $('skipBtn').classList.add('hide'); bars(false);
   if (kind === 1) { await shadowStrike(c); c.A.offX = 0; } else await shadowStrike(c);
 }

@@ -48,9 +48,9 @@ Object.assign(ACTIONS, {
   pose(P, u) { const k = sm(0, .2, u) * (1 - sm(.85, 1, u)); P.aR = [0, 0, 2.6 * k, 0]; P.aL = [-.2, 0, -.9 * k, -1.6 * k]; P.tilt = -.12 * k; P.lL = [-.3 * k, .4 * k]; P.hz = .15 * k; },
   panic(P, u, a) { const s = Math.sin(a.t * 22), k = 1 - sm(.8, 1, u); P.aL = [-1.4 * k, 0, -1.8 * k + s * .5, -.4]; P.aR = [-1.4 * k, 0, 1.8 * k - s * .5, -.4]; P.y = Math.abs(s) * .05 * k; P.hx = -.15 * k; },
   selfie(P, u, a, p) { const k = sm(0, .15, u) * (1 - sm(.9, 1, u)); P.aR = [-2.6 * k, -.4 * k, .6 * k, -.3 * k]; P.aL = [0, 0, -.6 * k, -1.8 * k]; P.hy = .35 * k; P.hz = -.15 * k; P.tilt = -.06 * k;
-    if (!a.prop && u > .05) { a.prop = new THREE.Mesh(new THREE.BoxGeometry(.05, .1, .02), charMat({ color: 0x3a3a4a, shininess: 90 })); a.prop.position.set(0, -.09, .04); (p.handR || p.arms[1].el).add(a.prop); }
+    if (!a.prop && u > .05) { a.prop = sprite(g => { g.fillStyle = '#3a3a4a'; g.fillRect(-.04, -.08, .08, .16); g.strokeStyle = '#15101c'; g.lineWidth = .02; g.strokeRect(-.04, -.08, .08, .16); g.fillStyle = '#7fd4ff'; g.fillRect(-.03, -.06, .06, .09); }); a.propT = () => a.prop && a.prop.position.copy(handPos(p, p.facing)); track(() => { if (!a.prop) return false; a.propT(); return true; }); }
     if (a.prop && !a.flashed && u > .6) { a.flashed = 1; flash(.5); SND.play('chime', 96, .1); }
-    if (u >= .98 && a.prop) { a.prop.parent.remove(a.prop); a.prop = null; } },
+    if (u >= .98 && a.prop) { disposeObj(a.prop); a.prop = null; } },
   laugh(P, u, a) { const s = Math.abs(Math.sin(a.t * 18)), k = 1 - sm(.8, 1, u); P.lean = .25 * k; P.sq = 1 - .04 * s * k; P.aL = [-.6 * k, 0, -.3, -1.4 * k]; P.aR = [-.6 * k, 0, .3, -1.4 * k]; P.hx = .2 * k; },
   trip(P, u) { const k = Math.sin(Math.min(1, u) * Math.PI); P.lean = .55 * k; P.x = .25 * k; P.aL = [-1.2 * k, 0, -1.5 * k, 0]; P.aR = [-1.2 * k, 0, 1.5 * k, 0]; P.lR = [.6 * k, .3 * k]; },
   dumbdance(P, u, a) { const t = a.t * 6; P.tilt = Math.sin(t) * .3; P.x = Math.sin(t * .5) * .4; P.aL = [Math.sin(t) * 1.4, 0, -1.6, Math.cos(t)]; P.aR = [-Math.sin(t) * 1.4, 0, 1.6, Math.cos(t)]; P.lL = [Math.max(0, Math.sin(t)) * -.8, .6]; P.lR = [Math.max(0, -Math.sin(t)) * -.8, .6]; P.hz = Math.sin(t * 2) * .3; },
@@ -61,14 +61,13 @@ Object.assign(ACTIONS, {
   airguitar(P, u, a) { const s = Math.sin(a.t * 18), k = sm(0, .1, u); P.aL = [-1.1 * k, .5, -.3, -1.4 * k]; P.aR = [-.6 * k, -.3, .4, -1.0 * k + s * .5]; P.lean = -.2 * k + Math.sin(a.t * 3) * .1; P.lL = [-.5 * k, .6 * k]; P.hx = Math.sin(a.t * 9) * .25; P.y = Math.abs(Math.sin(a.t * 4)) * .08; },
   rubhands(P, u, a) { const k = sm(0, .2, u) * (1 - sm(.85, 1, u)), s = Math.sin(a.t * 20) * .2; P.aL = [-1.1 * k, .4, .5 * k + s, -1.4 * k]; P.aR = [-1.1 * k, -.4, -.5 * k + s, -1.4 * k]; P.lean = .18 * k; P.hx = -.2 * k; },
   capeswirl(P, u, a, p) { const k = sm(0, .3, u); P.rotY = sm(.1, .6, u) * Math.PI * 2; P.aR = [0, 0, 1.6 * k, -.2]; P.aL = [-.3, 0, -.4, -1.6 * k]; P.lean = -.1 * k;
-    if (!a.cape) { a.cape = new THREE.Mesh(new THREE.PlaneGeometry(.7, 1.1, 1, 3), charMat({ color: 0x5a0a1a, side: THREE.DoubleSide })); a.cape.position.set(0, (p.chestY || 1.3) - .5, -.2); a.cape.rotation.x = .2; p.body.add(a.cape); }
-    a.cape.rotation.x = .2 + Math.sin(u * Math.PI) * .9; if (u >= .98 && a.cape) { p.body.remove(a.cape); a.cape = null; } },
-  happycry(P, u, a, p) { const c = (a.t * 2.4) % 1; P.y = Math.sin(c * Math.PI) * .3; P.aL = [0, 0, -2.5, -.3]; P.aR = [0, 0, 2.5, .3]; if (Math.random() < .2) { p.head.updateWorldMatrix(true, false); emit('tear', p.head.localToWorld(_v.set(rnd(-.06, .06), 0, .13)), 1, { speed: .8 }); } },
+    if (!a.cape) { a.cape = sprite((g, o) => { const k = o.userData.k || 0; g.beginPath(); g.moveTo(-.25, -1.45); g.lineTo(.2, -1.45); g.quadraticCurveTo(.5 + k * .6, -.8, .3 + k, -.3 + k * -.3); g.lineTo(-.45 - k * .4, -.25 - k * .2); g.closePath(); g.fillStyle = '#5a0a1a'; g.fill(); g.strokeStyle = '#15101c'; g.lineWidth = .04; g.stroke(); }, { front: false }); track(() => { if (!a.cape) return false; a.cape.position.set(pX(p), p.g.position.y, -.1); a.cape.flipX = -p.facing; return true; }); }
+    a.cape.userData.k = Math.sin(u * Math.PI) * .9; if (u >= .98 && a.cape) { disposeObj(a.cape); a.cape = null; } },
+  happycry(P, u, a, p) { const c = (a.t * 2.4) % 1; P.y = Math.sin(c * Math.PI) * .3; P.aL = [0, 0, -2.5, -.3]; P.aR = [0, 0, 2.5, .3]; if (Math.random() < .2) emit('tear', anchorW(p, 'head'), 1, { speed: .8 }); },
   tableflip(P, u, a, p) { const k = sm(.25, .4, u); P.aL = [-.8 - 1.6 * k, 0, -.3, -.6]; P.aR = [-.8 - 1.6 * k, 0, .3, -.6]; P.lean = .3 - .5 * k;
-    if (!a.table) { a.table = new THREE.Group(); const m = charMat({ color: 0x8a5a32 }); const top = new THREE.Mesh(new THREE.BoxGeometry(.9, .06, .55), m); top.position.y = .5; a.table.add(top); for (const [x, z] of [[-.38, -.2], [.38, -.2], [-.38, .2], [.38, .2]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.05, .5, .05), m); l.position.set(x, .25, z); a.table.add(l); }
-      a.table.position.set(0, 0, .6); p.g.add(a.table); }
-    if (u > .32) { const f = sm(.32, .6, u); a.table.rotation.x = -f * Math.PI * 1.3; a.table.position.y = Math.sin(f * Math.PI) * .8; a.table.position.z = .6 + f * 1.4; if (!a.boom && f > .9) { a.boom = 1; SND.play('hit', 'fire', 6); camShake(.2); } }
-    if (u >= .98 && a.table) { p.g.remove(a.table); a.table = null; } },
+    if (!a.table) { a.table = sprite((g, o) => { g.fillStyle = '#8a5a32'; g.strokeStyle = '#15101c'; g.lineWidth = .03; g.fillRect(-.45, -.53, .9, .06); g.strokeRect(-.45, -.53, .9, .06); for (const x of [-.38, .33]) { g.fillRect(x, -.47, .05, .47); g.strokeRect(x, -.47, .05, .47); } }); a.table.position.set(pX(p) + p.facing * .6, 0, .2); }
+    if (u > .32) { const f = sm(.32, .6, u); a.table.rotation.z = -p.facing * f * Math.PI * 1.3; a.table.position.y = Math.sin(f * Math.PI) * .8; a.table.position.x = pX(p) + p.facing * (.6 + f * 1.4); if (!a.boom && f > .9) { a.boom = 1; SND.play('hit', 'fire', 6); camShake(.2); } }
+    if (u >= .98 && a.table) { disposeObj(a.table); a.table = null; } },
   faint(P, u) { const k = sm(.1, .6, u); P.tilt = -.2 * k; P.lean = -1.35 * k; P.y = .2 * k; P.aR = [0, 0, 2.6 * sm(0, .2, u), -.2]; P.aL = [0, 0, -1.4 * k, 0]; },
   noo(P, u, a) { const k = sm(0, .2, u); P.y = -.3 * k; P.lL = [-1.4 * k, 1.6 * k]; P.lR = [-1.4 * k, 1.6 * k]; P.aL = [0, 0, -2.7 * k + Math.sin(a.t * 6) * .2, 0]; P.aR = [0, 0, 2.7 * k - Math.sin(a.t * 6) * .2, 0]; P.hx = -.5 * k; },
 });

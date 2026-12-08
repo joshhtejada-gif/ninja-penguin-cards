@@ -45,7 +45,7 @@ document.addEventListener('pointerdown', e => { const b = e.target.closest('butt
 
 // LOW GRAPHICS: no screen filters, fewer extras in the lobby
 const _applyRetro = applyRetro;
-applyRetro = function () { _applyRetro(); if (perf.lite) { retroPass.enabled = false; crtPass.enabled = false; } };
+applyRetro = function () { _applyRetro(); };
 const _applyPerf = applyPerf;
 applyPerf = function () { _applyPerf(); applyRetro(); };
 

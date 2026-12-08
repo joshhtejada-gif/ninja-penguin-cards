@@ -9,6 +9,51 @@
   html,body{margin:0;height:100%;overflow:hidden;background:#2b1b10;color:#fff;
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
   canvas{display:block}
+  /* ---------- the 2D stage ---------- */
+  #stage2d{position:fixed;inset:0;overflow:hidden;z-index:0;background:#0b0710;touch-action:none}
+  #stage2d>canvas,#stage2d>svg{position:absolute;left:0;top:0;width:100%;height:100%}
+  #fightSvg,#fxCv,#gradeOv{pointer-events:none}
+  #gradeOv{position:absolute;inset:0;opacity:0}
+  #stage2d.retro{filter:saturate(.82) contrast(1.06) sepia(.08)}
+  #stage2d.retro::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.12;background-image:radial-gradient(rgba(0,0,0,.6) 1px,transparent 1.4px);background-size:3px 3px;mix-blend-mode:multiply}
+  #cardLayer{position:absolute;inset:0;perspective:1100px;--cw:100px;pointer-events:none}
+  .c2d{position:absolute;left:0;top:0;width:var(--cw);height:calc(var(--cw)*1.4);transform-style:preserve-3d;will-change:transform;cursor:pointer;pointer-events:auto}
+  .c2d .face{position:absolute;inset:0;border-radius:8%/5.7%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 3px 8px rgba(0,0,0,.45)}
+  .c2d .front .art{width:100%;height:100%;display:block}
+  .c2d .back{transform:rotateY(180deg);background-size:100% 100%}
+  .c2d .glow{position:absolute;inset:-2%;border-radius:10%/7%;opacity:var(--go,0);box-shadow:0 0 calc(var(--cw)*.16) calc(var(--cw)*.05) var(--g,#fff);pointer-events:none}
+  .c2d .ov{position:absolute;inset:0;width:100%;height:100%;display:none;border-radius:8%/5.7%;pointer-events:none}
+  .c2d .badge{position:absolute;width:42%;left:69%;top:41%;display:none;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+  .c2d:not(.up) .ov,.c2d:not(.up) .badge,.c2d:not(.up) .shine{visibility:hidden}
+  .c2d .shine{position:absolute;inset:0;border-radius:8%/5.7%;background:linear-gradient(125deg,transparent 30%,rgba(255,255,255,.7) 50%,transparent 70%);opacity:0;transition:opacity .2s;pointer-events:none}
+  .c2d.hv .shine{opacity:.5}
+  .c2d.holo .front::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 15%,rgba(255,0,170,.3),rgba(0,255,255,.3),rgba(255,255,0,.3),transparent 85%);background-size:300% 300%;mix-blend-mode:color-dodge;animation:holo2d 3.5s linear infinite;pointer-events:none}
+  @keyframes holo2d{to{background-position:300% 0}}
+  .c2d .ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen;animation:inkp 2.4s ease-in-out infinite;opacity:.85}
+  .c2d .ink.fire{filter:drop-shadow(0 0 3px #ff7a1a) drop-shadow(0 0 6px #ff3d00)} .c2d .ink.water{filter:drop-shadow(0 0 3px #3aa0ff)} .c2d .ink.snow{filter:drop-shadow(0 0 3px #9fdcff)} .c2d .ink.gold{filter:drop-shadow(0 0 4px #ffc93a) drop-shadow(0 0 8px #ff9a00)}
+  @keyframes inkp{50%{opacity:.3}}
+  .pile2d{position:absolute;left:0;top:0;width:var(--cw);height:calc(var(--cw)*1.4)}
+  .pile2d i{position:absolute;inset:0;background:var(--b) center/100% 100%;border-radius:8%/5.7%;box-shadow:0 2px 5px rgba(0,0,0,.55)}
+  .pile2d i:nth-child(2){transform:translate(2.5%,-2%)} .pile2d i:nth-child(3){transform:translate(5%,-4%)} .pile2d i:nth-child(4){transform:translate(7.5%,-6%)}
+  body.lite .c2d.holo .front::after,body.lite .c2d .ink{animation:none}
+  /* manga cut-in for legendary attacks */
+  #mangaCut{position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;--c:#ff8a2a}
+  #mangaCut.on{opacity:1;animation:mcIn 1.5s ease both}
+  #mangaCut .mp{position:absolute;overflow:hidden;border:6px solid #0b0710;box-shadow:0 0 0 4px #fff,10px 10px 0 rgba(0,0,0,.5);background:var(--c)}
+  #mangaCut .p1{left:-4%;top:6%;width:66%;height:74%;clip-path:polygon(0 0,100% 0,84% 100%,0 100%);animation:mcL .45s cubic-bezier(.2,1.4,.4,1) both}
+  #mangaCut .p2{right:-4%;top:14%;width:46%;height:34%;clip-path:polygon(14% 0,100% 0,100% 100%,0 100%);animation:mcR .45s .12s cubic-bezier(.2,1.4,.4,1) both;background:#fff}
+  #mangaCut .ht{position:absolute;inset:0;background-image:radial-gradient(rgba(0,0,0,.35) 1.3px,transparent 1.8px);background-size:7px 7px}
+  #mangaCut .sl{position:absolute;inset:0;width:100%;height:100%} #mangaCut .sl path{fill:#fff}
+  #mangaCut img{position:absolute;left:50%;top:52%;height:118%;transform:translate(-50%,-50%);filter:drop-shadow(6px 6px 0 rgba(0,0,0,.45))}
+  #mangaCut .p2 img{height:230%;top:58%}
+  #mangaCut .mn{position:absolute;right:4%;bottom:10%;max-width:60%;text-align:right;font:400 clamp(30px,7vw,84px)/.95 "Dela Gothic One","Arial Black",sans-serif;color:#fff;-webkit-text-stroke:.12em #0b0710;paint-order:stroke fill;transform:skewX(-10deg) rotate(-4deg);text-shadow:6px 6px 0 var(--c);animation:mcT .5s .25s cubic-bezier(.2,1.6,.4,1) both}
+  #mangaCut .mn small{display:block;font:400 clamp(12px,2vw,20px) "Oswald",sans-serif;letter-spacing:.3em;color:#ffe600;-webkit-text-stroke:0;text-shadow:2px 2px 0 #000}
+  #mangaCut .fx{position:absolute;right:6%;top:56%;font:400 clamp(34px,8vw,96px) "Mochiy Pop One",sans-serif;color:#ffe600;-webkit-text-stroke:.1em #0b0710;paint-order:stroke fill;transform:rotate(12deg);animation:mcT .4s .45s cubic-bezier(.2,1.8,.4,1) both}
+  @keyframes mcIn{0%{opacity:0}6%{opacity:1}88%{opacity:1}100%{opacity:0}}
+  @keyframes mcL{from{transform:translateX(-110%) skewX(-12deg)}to{transform:none}}
+  @keyframes mcR{from{transform:translateX(110%) skewX(12deg)}to{transform:none}}
+  @keyframes mcT{from{transform:scale(2.6) rotate(-4deg);opacity:0}to{opacity:1}}
+
   button{font:inherit;color:inherit}
   #hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;
     padding:10px 12px;gap:8px;pointer-events:none}
@@ -632,13 +677,4 @@
 <div id="impactK"></div><div id="moveName"></div><div id="crack"></div><div id="announce"></div>
 <button class="btn hide" id="skipBtn">Skip ⏭</button>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/FXAAShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
 <script>

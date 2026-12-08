@@ -1,8 +1,8 @@
 #!/bin/bash
-# Builds index.html from the parts in src/ (in this order).
+# Builds index.html from the parts in src/ and src2d/ (in this order). The game is 2D: SVG fighters, canvas backgrounds and effects, DOM cards.
 cd "$(dirname "$0")"
-cat src/head.html src/data.js src/audio.js src/util.js src/render.js src/dojos_a.js src/dojos_b.js src/arenas.js src/anim.js src/fighter.js models/fighters.js src/model.js src/body.js src/clothes.js src/stances.js src/effects.js src/moves.js src/cutscene.js src/moves2.js \
-    src/art.js src/cards.js src/game.js src/polish.js src/arch.js src/secret.js src/creator.js src/tokyo.js src/mag.js src/hub.js src/ui.js src/polish2.js src/tail.html > index.html
+cat src/head.html src/data.js src/audio.js src/util.js src2d/fighter2d.js src2d/body2d.js src2d/head2d.js src2d/rig2d.js src/render2d.js src/looks.js src/anim.js src/peng2d.js src/celebs.js src/stances.js \
+    src/effects2d.js src/dojos2d.js src/moves2d.js src/cutscene2d.js src/art.js src/cards2d.js src/game.js src/polish.js src/arch.js src/secret.js src/creator.js src/tokyo.js src/mag.js src/hub2d.js src/ui.js src/polish2.js src/tail.html > index.html
 # inline the project fonts (fonts/*.woff2) so they work offline and inside a single file
 python3 - <<'PY'
 import base64, os

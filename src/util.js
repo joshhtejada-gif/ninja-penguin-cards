@@ -1,10 +1,8 @@
-function canvasTex(w, h, draw) {
+function canvasTex(w, h, draw) { // a drawn canvas (used for card overlays and backgrounds)
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c);
-  t.anisotropy = 4;
-  return t;
+  return c;
 }
 function rr(g, x, y, w, h, r) {
   g.beginPath();

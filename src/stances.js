@@ -20,7 +20,7 @@ function stanceIdle(p, P, t) {
   else if (st === 'vibing') { P.y = 0; P.aL = [-1.1, .5, .6, -1.9]; P.aR = [-1.0, -.5, -.6, -1.9]; P.hx = Math.abs(Math.sin(t * 4.2)) * .18; P.lL = [0, 0]; P.lR = [-.1, .15]; }
   else if (st === 'float') { P.y = .35 + Math.sin(t * 1.4) * .07; P.lL = [-1.5, 2.2]; P.lR = [-1.5, 2.2]; P.aL = [-.3, 0, -.5, -1]; P.aR = [-.3, 0, .5, -1]; P.lean = 0; }
   else if (st === 'master') { P.y = 0; P.aL = [.2, 0, .1, -1.3]; P.aR = [-.6, 0, .3, -1.5]; P.lL = [-.15, .2]; P.lR = [0, 0]; P.lean = -.03;
-    if (Math.random() < .08 && p.g.visible) { const cl = { fire: [0xff7a1a, 0xffd060], water: [0x3aa0ff, 0x9fdcff], snow: [0xffffff, 0xcfeeff] }[p.L.emblem || S.clan] || [0xffd76a]; burst(new THREE.Vector3(p.g.position.x + rnd(-.4, .4), rnd(.2, 1.8), rnd(-.3, .3)), 1, cl, { speed: .2, size: .06, life: .9, grav: -.8, up: 0 }); } }
+    if (Math.random() < .08 && p.g.visible) { const cl = { fire: [0xff7a1a, 0xffd060], water: [0x3aa0ff, 0x9fdcff], snow: [0xffffff, 0xcfeeff] }[p.L.emblem || S.clan] || [0xffd76a]; burst(V(p.g.position.x + rnd(-.4, .4), rnd(.2, 1.8), rnd(-.3, .3)), 1, cl, { speed: .2, size: .06, life: .9, grav: -.8, up: 0 }); } }
   else if (st === 'phone') { P.y = 0; P.aR = [-1.3, 0, .1, -1.9]; P.aL = [-.9, 0, -.1, -1.7]; P.hx = .45; P.lL = [0, 0]; P.lR = [-.1, .15]; }
   else if (st === 'dance') { const k = t * 5; P.y = Math.abs(Math.sin(k)) * .08; P.x = Math.sin(k * .5) * .15; P.aL = [Math.sin(k) * .8, 0, -1.2, -1]; P.aR = [-Math.sin(k) * .8, 0, 1.2, -1]; P.tilt = Math.sin(k) * .1; }
   if (st !== 'basic' && st !== 'boxer' && p.arch) p._stanceHold = true;

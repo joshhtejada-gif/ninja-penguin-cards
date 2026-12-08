@@ -1,4 +1,3 @@
-
 // ---------- card faces ----------
 // rarity is the frame (plain, silver, gold, glowing, rainbow); the set colour is the gem and the band
 const FRAME = [['#efe6cf', '#b9a982'], ['#f7f9fb', '#8e98a6'], ['#fff1a8', '#c98a00'], ['#efd4ff', '#7a2ad8'], null];
@@ -63,7 +62,6 @@ function cardCanvas(card) {
   g.fillText(sub, CW / 2, CH - 37);
   return c;
 }
-function cardTexture(card) { const t = new THREE.CanvasTexture(cardCanvas(card)); t.anisotropy = 4; return t; }
 // small images of cards for the menus
 const imgCache = {};
 function cardImg(card) {
@@ -93,12 +91,7 @@ const backCanvas = (() => {
   g.fillStyle = '#d6a43a'; g.font = '400 15px "Dela Gothic One","Arial Black",sans-serif'; g.textAlign = 'center'; g.fillText('FIGHT CLUB', 0, 142); g.fillText('ELEMENT', 0, -124);
   return c;
 })();
-const backTex = new THREE.CanvasTexture(backCanvas);
 let backUrl = '';
-const glowTex = canvasTex(128, 160, (g, w, h) => {
-  g.shadowColor = '#fff'; g.shadowBlur = 22; g.fillStyle = '#fff';
-  rr(g, 24, 24, w - 48, h - 48, 10); g.fill(); g.fill();
-});
 // status overlays drawn on top of a card: frozen, blocked, and number badges
 const ovTex = {};
 function overlayTex(kind) {
@@ -137,101 +130,84 @@ function overlayTex(kind) {
   });
 }
 
-// ---------- 3D cards ----------
-// hover shine, holographic foil for epic and legendary cards, and the deck piles cards are dealt from
-const cardMaskTex = canvasTex(128, 180, (g, w, h) => { rr(g, 2, 2, w - 4, h - 4, 12); g.fillStyle = '#fff'; g.fill(); });
-const shineTex = canvasTex(256, 256, (g, w, h) => {
-  const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(.3, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.85)'); gr.addColorStop(.7, 'rgba(255,255,255,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, w, h);
-});
-shineTex.wrapS = THREE.RepeatWrapping;
-const holoMat = () => new THREE.ShaderMaterial({
-  uniforms: { time: TIME, tilt: { value: new THREE.Vector2() }, op: { value: 0 }, mask: { value: cardMaskTex } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform float time, op; uniform vec2 tilt; uniform sampler2D mask; varying vec2 vUv;
-    void main(){ float h = fract(vUv.x * .8 + vUv.y * .6 + tilt.x * .8 + tilt.y * .5 + time * .07);
-      vec3 rb = .5 + .5 * cos(6.2831 * (h + vec3(0.0, .33, .67)));
-      float band = .25 + .75 * pow(abs(sin((vUv.x - vUv.y) * 6.0 + time * .7 + tilt.x * 4.0)), 5.0);
-      float a = texture2D(mask, vUv).r * op * band * .42; gl_FragColor = vec4(rb * a, a); }`,
-  transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
-});
-// the glowing ink: kanji and brush strokes pulse; legendaries get a gold shimmer sweeping across
-const INK_COL = { fire: new THREE.Color(1, .45, .12), water: new THREE.Color(.3, .75, 1), snow: new THREE.Color(.75, .9, 1) };
-function inkMat(card) {
-  const map = new THREE.CanvasTexture(inkGlow(card.el, card.m, card.r));
-  return new THREE.ShaderMaterial({
-    uniforms: { time: TIME, op: { value: 0 }, map: { value: map }, col: { value: card.r >= 4 ? new THREE.Color(1, .78, .3) : INK_COL[card.el].clone().lerp(new THREE.Color(.75, .4, 1), .35) }, gold: { value: card.r >= 4 ? 1 : 0 }, ph: { value: rnd(0, 6) }, mask: { value: cardMaskTex } },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform float time, op, gold, ph; uniform vec3 col; uniform sampler2D map, mask; varying vec2 vUv;
-      void main(){ vec2 uv = vUv; uv.x += sin(vUv.y * 9.0 + time * 1.6 + ph) * .004; float ink = texture2D(map, uv).a;
-        float pulse = .45 + .55 * pow(.5 + .5 * sin(time * 2.2 + ph - vUv.y * 4.0), 2.0);
-        float sweep = pow(max(0.0, 1.0 - abs(fract(vUv.x * .6 - vUv.y * .45 - time * .22 + ph) * 3.0 - 1.5)), 4.0);
-        vec3 c = col * pulse + gold * vec3(1.0, .9, .55) * sweep * 1.6;
-        float a = (ink * (.55 + .45 * pulse) + gold * sweep * .35) * texture2D(mask, vUv).r * op; gl_FragColor = vec4(c * a, a); }`,
-    transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
-  });
-}
-const deckPiles = {};
-for (const side of ['p', 'o']) {
-  const g = new THREE.Group();
-  for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.4), new THREE.MeshBasicMaterial({ map: backTex, transparent: true, depthTest: false })); m.position.set(i * .025, i * .03, i * .001); m.renderOrder = 3 + i; g.add(m); }
-  g.visible = false; uiCam.add(g); deckPiles[side] = g;
-}
-const cardGeo = new THREE.PlaneGeometry(1, 1.4);
-const glowGeo = new THREE.PlaneGeometry(1.6, 2.0);
-const badgeGeo = new THREE.PlaneGeometry(.42, .42);
-const allCards = new Set();
 
+// ---------- cards on screen: DOM elements placed with the same layout numbers as before ----------
+// (positions are in "card units" at the old card layer: 1 unit = one card width; the screen shows visH units top to bottom)
+const ovUrl = {}, inkUrl = {};
+const ovSrc = kind => ovUrl[kind] || (ovUrl[kind] = overlayTex(kind).toDataURL());
+const allCards = new Set();
+let backSrc = '';
+const cardPpu = () => innerHeight / (2 * D * Math.tan(25 * Math.PI / 180));
+function cardEl(faceUp) {
+  const el = document.createElement('div'); el.className = 'c2d';
+  el.innerHTML = '<div class="glow"></div><div class="face front"></div><div class="face back"></div><div class="shine"></div><img class="ov" alt=""><img class="badge" alt="">';
+  if (!backSrc) backSrc = backCanvas.toDataURL();
+  el.querySelector('.back').style.backgroundImage = `url(${backSrc})`;
+  cardLayer.appendChild(el);
+  return el;
+}
+function paintFace(o) {
+  const f = o.el.querySelector('.front'); f.innerHTML = '';
+  const cv = cardCanvas(o.card); cv.className = 'art'; f.appendChild(cv);
+  o.el.classList.toggle('holo', o.card.r >= 3);
+  if (o.card.r >= 3 && MOVES[o.card.el]) { const key = o.card.el + o.card.m + o.card.r, ink = document.createElement('img'); ink.src = inkUrl[key] || (inkUrl[key] = inkGlow(o.card.el, o.card.m, o.card.r).toDataURL()); ink.className = 'ink ' + o.card.el + (o.card.r >= 4 ? ' gold' : ''); ink.alt = ''; f.appendChild(ink); }
+}
 function makeCard(card, faceUp) {
-  const grp = new THREE.Group();
-  const opts = { transparent: true, depthTest: false, depthWrite: false };
-  const fm = new THREE.MeshBasicMaterial({ map: cardTexture(card), ...opts });
-  const bm = new THREE.MeshBasicMaterial({ map: backTex, ...opts });
-  const gm = new THREE.MeshBasicMaterial({ map: glowTex, ...opts, opacity: 0, blending: THREE.AdditiveBlending });
-  const om = new THREE.MeshBasicMaterial({ ...opts }), bdm = new THREE.MeshBasicMaterial({ ...opts });
-  const front = new THREE.Mesh(cardGeo, fm);
-  const back = new THREE.Mesh(cardGeo, bm);
-  back.rotation.y = Math.PI;
-  const glowMesh = new THREE.Mesh(glowGeo, gm);
-  glowMesh.position.z = -.005;
-  const ov = new THREE.Mesh(cardGeo, om); ov.position.z = .003; ov.visible = false;
-  const sm = new THREE.MeshBasicMaterial({ map: shineTex, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, alphaMap: cardMaskTex });
-  const shine = new THREE.Mesh(cardGeo, sm); shine.position.z = .004;
-  const holo = card.r >= 3 ? new THREE.Mesh(cardGeo, holoMat()) : null;
-  const ink = card.r >= 3 && MOVES[card.el] ? new THREE.Mesh(cardGeo, inkMat(card)) : null;
-  if (ink) ink.position.z = .0037;
-  if (holo) holo.position.z = .0035;
-  const badge = new THREE.Mesh(badgeGeo, bdm); badge.position.set(.4, -.08, .006); badge.visible = false;
-  grp.add(glowMesh, front, back, ov, badge, shine);
-  if (holo) grp.add(holo);
-  if (ink) grp.add(ink);
-  const o = { card, grp, front, back, glow: glowMesh, ov, badge, shine, holo, ink, tiltX: 0, tiltY: 0, mats: [fm, bm, om, bdm], gm, pos: new THREE.Vector3(), rotY: faceUp ? 0 : Math.PI,
-    rotZ: 0, scale: 1, opacity: 1, curOp: 1, lit: false, faceUp, phase: rnd(0, 6), frozen: false, ovKind: null, badgeKind: null };
-  grp.rotation.y = o.rotY;
+  const el = cardEl(faceUp);
+  const o = { card, el, grp: { position: V(), rotation: { x: 0, y: faceUp ? 0 : Math.PI, z: 0 }, scale: V(1, 1, 1) }, pos: V(), rotY: faceUp ? 0 : Math.PI,
+    tiltX: 0, tiltY: 0, rotZ: 0, scale: 1, opacity: 1, curOp: 1, lit: false, faceUp, phase: rnd(0, 6), frozen: false, ovKind: null, badgeKind: null, order: 10, glowOp: 0 };
+  paintFace(o);
   setOrder(o, 10);
-  uiCam.add(grp);
   allCards.add(o);
   return o;
 }
-function setCardFace(o, card) {
-  o.card = card; o.mats[0].map.dispose(); o.mats[0].map = cardTexture(card); o.mats[0].needsUpdate = true;
-  if (o.ink) { o.grp.remove(o.ink); o.ink.material.uniforms.map.value.dispose(); o.ink.material.dispose(); o.ink = null; }
-  if (card.r >= 3 && MOVES[card.el]) { o.ink = new THREE.Mesh(cardGeo, inkMat(card)); o.ink.position.z = .0037; o.ink.renderOrder = o.front.renderOrder + 1; o.grp.add(o.ink); }
-}
+function setCardFace(o, card) { o.card = card; paintFace(o); }
 function setOverlay(o, kind) {
   if (o.ovKind === kind) return;
-  o.ovKind = kind; o.ov.visible = !!kind;
-  if (kind) { o.mats[2].map = overlayTex(kind); o.mats[2].needsUpdate = true; }
+  o.ovKind = kind; const im = o.el.querySelector('.ov');
+  if (kind) { im.src = ovSrc(kind); im.style.display = 'block'; } else im.style.display = 'none';
 }
 function setBadge(o, kind) {
   if (o.badgeKind === kind) return;
-  o.badgeKind = kind; o.badge.visible = !!kind;
-  if (kind) { o.mats[3].map = overlayTex(kind); o.mats[3].needsUpdate = true; }
+  o.badgeKind = kind; const im = o.el.querySelector('.badge');
+  if (kind) { im.src = ovSrc(kind); im.style.display = 'block'; } else im.style.display = 'none';
 }
-function setOrder(o, n) { o.glow.renderOrder = n; o.front.renderOrder = o.back.renderOrder = n + 1; o.ov.renderOrder = n + 2; o.badge.renderOrder = n + 3; o.shine.renderOrder = n + 4; if (o.holo) o.holo.renderOrder = n + 2; if (o.ink) o.ink.renderOrder = n + 2; }
-function removeCard(o) {
-  uiCam.remove(o.grp);
-  o.mats[0].map.dispose();
-  o.mats.forEach(m => m.dispose()); o.gm.dispose(); o.shine.material.dispose(); if (o.holo) o.holo.material.dispose(); if (o.ink) { o.ink.material.uniforms.map.value.dispose(); o.ink.material.dispose(); }
-  allCards.delete(o);
+function setOrder(o, n) { o.order = n; o.el.style.zIndex = n; }
+function removeCard(o) { o.el.remove(); allCards.delete(o); }
+// the two deck piles cards are dealt from
+const deckPiles = {};
+for (const side of ['p', 'o']) {
+  const el = document.createElement('div'); el.className = 'pile2d';
+  el.innerHTML = '<i></i><i></i><i></i><i></i>'; cardLayer.appendChild(el);
+  deckPiles[side] = { el, position: V(), scale: V(1, 1, 1), rotation: { z: 0 }, visible: false };
+}
+// place every card (and the piles) on screen; called once per frame
+function updateCards(dt, hover) {
+  const ppu = cardPpu(), W2 = innerWidth / 2, H2 = innerHeight / 2, k = 1 - Math.exp(-dt * 12);
+  cardLayer.style.setProperty('--cw', ppu.toFixed(1) + 'px');
+  if (!backSrc) backSrc = backCanvas.toDataURL();
+  for (const s of ['p', 'o']) { const P = deckPiles[s]; P.el.style.display = P.visible ? '' : 'none'; if (P.visible) { P.el.style.transform = `translate(${W2 + P.position.x * ppu}px,${H2 - P.position.y * ppu}px) translate(-50%,-50%) rotate(${-P.rotation.z}rad) scale(${P.scale.x})`; P.el.style.setProperty('--b', `url(${backSrc})`); } }
+  for (const o of allCards) {
+    const g = o.grp;
+    g.position.lerp(o.pos, k);
+    const hv = hover.o === o && o.lit;
+    o.tiltX += ((hv ? (hover.v - .5) * -.55 : 0) - o.tiltX) * k; o.tiltY += ((hv ? (hover.u - .5) * .6 : 0) - o.tiltY) * k;
+    g.rotation.x = o.tiltX;
+    g.rotation.y += (o.rotY + o.tiltY - g.rotation.y) * k;
+    g.rotation.z += (o.rotZ - g.rotation.z) * k;
+    let rz = g.rotation.z;
+    if (o.shake > 0) { o.shake -= dt; rz = Math.sin(now * 70) * .09; }
+    g.scale.setScalar(g.scale.x + (o.scale - g.scale.x) * k);
+    o.curOp += (o.opacity - o.curOp) * k;
+    o.el.style.transform = `translate(${(W2 + g.position.x * ppu).toFixed(1)}px,${(H2 - g.position.y * ppu).toFixed(1)}px) translate(-50%,-50%) rotateX(${g.rotation.x.toFixed(3)}rad) rotateY(${g.rotation.y.toFixed(3)}rad) rotateZ(${(-rz).toFixed(3)}rad) scale(${g.scale.x.toFixed(3)})`;
+    o.el.style.opacity = o.curOp.toFixed(3);
+    o.el.classList.toggle('up', Math.cos(g.rotation.y) > 0);
+    // selection glow is yellow; face-up rare and power cards pulse in their colour
+    const R = RARITY[o.card.r] || RARITY[0], base = o.card.p ? Math.max(.55, R.glow) : R.glow;
+    const target = o.lit ? .95 : o.faceUp ? base * (.7 + .3 * Math.sin(now * 3 + o.phase)) : 0;
+    o.glowOp += (target * o.curOp - o.glowOp) * k;
+    const col = o.lit ? '#ffe066' : o.card.p ? '#7ffcff' : o.card.r === 4 ? `hsl(${((now * .15 + o.phase) % 1) * 360},90%,60%)` : (FRAME_GLOW[o.card.r] || '#ffffff');
+    o.el.style.setProperty('--g', col); o.el.style.setProperty('--go', o.glowOp.toFixed(2));
+    o.el.classList.toggle('hv', hv);
+  }
 }
