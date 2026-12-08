@@ -54,7 +54,7 @@ function makePenguin() {
   const U = { bodyColor: { value: C(0x1c1f2a) }, bellyColor: { value: C(0xf4f4f0) } };
   const M = c => toon(c);
   const mats = { body: M(0x1c1f2a), orange: M(0xf39a1e), band: M(0xd8343a), belt: M(0xf4f4f4), brow: toon(0x15121c, { rim: false }),
-    eye: toon(0xffffff, { rim: false }), bodyMask: maskMat(bodyMaskTex, U), headMask: maskMat(headMaskTex, U), mouth: toon(0x7a1a22, { rim: false }) };
+    eye: toon(0xffffff, { rim: false }), bodyMask: maskMat(bodyMaskTex, U), headMask: maskMat(headMaskTex, { bodyColor: U.bodyColor, bellyColor: U.faceColor = { value: C(0xf4f4f0) } }), mouth: toon(0x7a1a22, { rim: false }) };
   const gold = toon(0xffd76a, { emissive: 0x3a2a00, emissiveIntensity: .4 });
   const add = (parent, geo, m, x, y, z, s, line = 1) => {
     const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z);
@@ -100,8 +100,9 @@ function makePenguin() {
   add(head, sph, mats.mouth, 0, -.1, .35, [.09, .07, .06], 0);
   // headband with tails
   const band = add(head, new THREE.TorusGeometry(.372, .05, 8, 36), mats.band, 0, .17, 0, 0, .7); band.rotation.x = Math.PI / 2 - .08;
+  const bandParts = [band];
   const bandTails = [-1, 1].map(s => { const piv = new THREE.Group(); piv.position.set(s * .06, .1, -.36); head.add(piv);
-    add(piv, new THREE.BoxGeometry(.065, .34, .035), mats.band, 0, -.16, 0, 0, .6); piv.rotation.z = s * .4; return piv; });
+    add(piv, new THREE.BoxGeometry(.065, .34, .035), mats.band, 0, -.16, 0, 0, .6); piv.rotation.z = s * .4; bandParts.push(piv); return piv; });
   // flipper arms (shoulder and elbow) and feet (hip and ankle)
   const arms = [-1, 1].map(s => {
     const sh = new THREE.Group(); sh.position.set(s * .5, 1.0, 0); body.add(sh);
@@ -122,7 +123,7 @@ function makePenguin() {
   const bodyAcc = new THREE.Group(); body.add(bodyAcc);
   scene.add(g);
   const pose = () => ({ x: 0, y: 0, z: 0, rotY: 0, lean: 0, tilt: 0, sq: 1, hx: 0, hy: 0, hz: 0, aL: [0, 0, -.24, 0], aR: [0, 0, .24, 0], lL: [0, 0], lR: [0, 0] });
-  const p = { blob: blobShadow(), g, body, neck, head, eyes, jaw, arms, legs, headAcc, bodyAcc, mats, U, stripe, t: Math.random() * 6,
+  const p = { blob: blobShadow(), g, body, neck, head, eyes, jaw, arms, legs, headAcc, bodyAcc, mats, U, stripe, bandParts, beltG: belt, tmp: [], t: Math.random() * 6,
     hop: 0, atk: 0, atkDir: 1, kb: 0, kbDir: 1, cheer: 0, fly: 0, flyDir: 1, down: 0, showcase: false,
     baseX: 0, offX: 0, rotY: 0, anims: [], aura: 0, auraT: 0, act: null, idleT: rnd(3, 7), idleStyle: pick(['tap', 'stretch', 'bow', 'look']),
     cur: pose(), tgt: pose(), mkPose: pose, face: EXPR.neutral.slice(), faceTmp: null, faceTmpT: 0, blinkT: rnd(1, 4), blink: 0,
@@ -251,6 +252,8 @@ function animPenguin(p, dt) {
     else if (a.k === 'wing') a.m.rotation.y = -(.35 + Math.sin(t * 2.5) * .25);
     else if (a.k === 'flame') a.m.scale.set(1, .8 + .35 * Math.abs(Math.sin(t * 9 + a.s * 3)), 1);
     else if (a.k === 'cloud') { a.m.position.y = 2.35 + Math.sin(t * 1.5) * .05; a.bolt.visible = Math.sin(t * 7) > .55; }
+    else if (a.k === 'jet' && p.g.visible && Math.random() < dt * 20) { p.body.updateWorldMatrix(true, false); for (const s of [-1, 1]) emit('fire', p.body.localToWorld(_w.set(s * .16, .55, -.52)), 1, { size: .35, grav: 2, up: -1 }); }
+    else if (a.k === 'wand' && p.g.visible && Math.random() < dt * 6) { p.arms[1].el.updateWorldMatrix(true, false); emit('magic', p.arms[1].el.localToWorld(_w.set(0, -.3, .6)), 1, { colors: [0xffe08a, 0xd7a8ff] }); }
   }
   updateFace(p, dt);
   // grounding blob, aura, and cold breath in the snow dojo
@@ -412,8 +415,10 @@ function disposeObj(o) {
   o.traverse(m => { if (m.userData.outline) return; if (m.geometry) m.geometry.dispose(); if (m.material && !Array.isArray(m.material)) m.material.dispose(); });
 }
 function setLook(p, L) {
+  p.bandColor = p.browColor = p.eyeGlow = null; p.bandHide = p.hideBelt = false;
+  p.tmp.forEach(o => disposeObj(o)); p.tmp = [];
   const m = p.mats, body = L.body ?? 0x1c1f2a;
-  m.body.color.setHex(body); p.U.bodyColor.value.setHex(body); p.U.bellyColor.value.setHex(L.belly ?? 0xf4f4f0);
+  m.body.color.setHex(body); p.U.bodyColor.value.setHex(body); p.U.bellyColor.value.setHex(L.belly ?? 0xf4f4f0); p.U.faceColor.value.setHex(L.belly ?? 0xf4f4f0);
   m.band.color.setHex(L.band ?? 0xd8343a);
   m.brow.color.setHex(L.brow ?? 0x15121c);
   m.eye.color.setHex(L.eye ? L.eye : 0xffffff); m.eye.emissive.setHex(L.eye || 0); m.eye.emissiveIntensity = L.eye ? 1.4 : 0;
@@ -426,18 +431,20 @@ function setLook(p, L) {
   while (p.headAcc.children.length) disposeObj(p.headAcc.children[0]);
   while (p.bodyAcc.children.length) disposeObj(p.bodyAcc.children[0]);
   p.anims = [];
-  if (L.head) buildItem(p, L.head, L.headColor);
-  if (L.back) buildItem(p, L.back, L.backColor);
+  if (L.wear) buildPiece(p, 'wear', L.wear);
+  if (L.head) { if (L.headColor !== undefined && !HEADP[L.head]) buildItem(p, L.head, L.headColor); else buildPiece(p, 'head', L.head); }
+  if (L.back) { if (L.backColor !== undefined && !BACKP[L.back]) buildItem(p, L.back, L.backColor); else buildPiece(p, 'back', L.back); }
+  if (L.hand) buildPiece(p, 'hand', L.hand);
   if (L.beard) buildItem(p, 'beard');
   p.aura = L.aura || 0;
+  // side effects of some pieces: headband colour, hidden headband or belt, eyebrow colour, glowing eyes
+  m.band.color.setHex(p.bandColor ?? L.band ?? 0xd8343a);
+  p.bandParts.forEach(o => o.visible = !p.bandHide);
+  m.brow.color.setHex(p.browColor ?? L.brow ?? 0x15121c);
+  const eye = p.eyeGlow ?? L.eye; m.eye.color.setHex(eye || 0xffffff); m.eye.emissive.setHex(eye || 0); m.eye.emissiveIntensity = eye ? 1.4 : 0;
+  p.beltG.visible = !p.hideBelt; const bs = L.wear && !p.hideBelt ? 1.07 : 1; p.beltG.scale.set(bs, 1, bs);
   if (L.ghost) p.g.traverse(o => { if (o.material && !o.userData.outline && !o.material.isShaderMaterial) { o.material.transparent = true; o.material.opacity = op; } });
 }
 function playerLook() {
-  return { band: (BAND_COLORS.find(b => b.id === S.cust.band) || BAND_COLORS[0]).c, head: S.cust.head, back: S.cust.back };
+  return { band: (BAND_COLORS.find(b => b.id === S.cust.band) || BAND_COLORS[0]).c, head: S.cust.head, back: S.cust.back, body: S.cust.body, wear: S.cust.wear, hand: S.cust.hand };
 }
-const playerPeng = makePenguin();
-const oppPeng = makePenguin();
-playerPeng.rotY = .5;
-oppPeng.rotY = -.5;
-setBelt(playerPeng, S.belt);
-setLook(playerPeng, playerLook());

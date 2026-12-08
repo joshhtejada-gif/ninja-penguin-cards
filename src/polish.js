@@ -111,6 +111,11 @@ const ACHS = [
 ];
 S.ach = S.ach || {};
 let matchAchs = [];
+function toastMsg(ico, small, title) {
+  const t = document.createElement('div'); t.className = 'toast';
+  t.innerHTML = `<span class="ai">${ico}</span><div><small>${small}</small><b>${title}</b></div>`;
+  $('toasts').appendChild(t); setTimeout(() => t.remove(), 4200); SND.play('sparkle');
+}
 function unlockAch(id) {
   if (S.ach[id]) return;
   const A = ACHS.find(a => a.id === id);

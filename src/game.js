@@ -213,7 +213,7 @@ function startMatch2(kind, B, dj) {
   if (B) opp = bossOpp(B);
   else { opp = nextOpp; nextOpp = makeOpp(); }
   applyOpp();
-  for (const p of [playerPeng, oppPeng]) { p.down = 0; p.fly = 0; p.offX = 0; p.showcase = false; p.kb = 0; }
+  for (const p of [playerPeng, oppPeng]) { p.down = 0; p.fly = 0; p.offX = 0; p.showcase = false; p.kb = 0; p.act = null; }
   setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
   setDojo(dj); SND.setTheme(dj); SND.setDuck(1);
   MS = { won: 0, lost: 0, ties: 0, best: 0, played: 0, ults: 0, powers: 0, oppHad2: false }; matchAchs = [];
@@ -386,6 +386,7 @@ function resolve(mine, theirs, flip, hidden) {
     schedule(1.0, () => roundEmote(wp, lp));
     if (won) {
       pStreak++; MS.won++; MS.best = Math.max(MS.best, pStreak);
+      MS.legendWin = wc.r >= 4 ? we.el : null;
       if (wc.r >= 4) { MS.ults++; unlockAch('first_legend'); }
       if (pStreak >= 2) announce(`COMBO x${pStreak}!`, '#ffd76a', `${pStreak} rounds in a row`);
       else if (we.el !== le.el && le.num > we.num) announce('SUPER EFFECTIVE!', hex(ELHEX[we.el]), `${EMOJI[we.el]} beats a higher ${EMOJI[le.el]}`);
@@ -587,9 +588,9 @@ function end(outcome, reason) {
   if (nextOpp === opp || beltUp !== null) nextOpp = makeOpp();
   const showEnd = () => { renderEnd(outcome, reason, pack); state = 'over'; restartAt = now + .8; };
   updateHUD();
-  if (outcome === 'win') { SND.play('fanfare'); playerPeng.cheer = 2; showMsg(matchKind === 'normal' ? 'You Win! 🏆' : `You beat ${boss.name}!`, '#7dff8a', reason); }
-  else if (outcome === 'lose') { SND.play('lose'); oppPeng.cheer = 2; showMsg('You Lose', '#ff7b6b', reason); }
-  else { SND.play('draw'); showMsg("It's a Draw", '#f3ead6', reason); }
+  if (outcome === 'win') { SND.play('fanfare'); celebrate(playerPeng, true, MS.legendWin); loserReact(oppPeng); showMsg(matchKind === 'normal' ? 'You Win! 🏆' : `You beat ${boss.name}!`, '#7dff8a', reason); }
+  else if (outcome === 'lose') { SND.play('lose'); celebrate(oppPeng, false); loserReact(playerPeng); showMsg('You Lose', '#ff7b6b', reason); }
+  else { SND.play('draw'); pAct(playerPeng, 'shrug'); pAct(oppPeng, 'shrug'); showMsg("It's a Draw", '#f3ead6', reason); }
   if (outcome === 'win' && matchKind !== 'normal') schedule(1.2, () => cinematic(() => masterUp ? masterMoment(showEnd) : beltUp !== null ? beltMoment(beltUp, showEnd) : showEnd()));
   else schedule(1.4, () => { msgEl.classList.remove('show'); showEnd(); });
   return true;
