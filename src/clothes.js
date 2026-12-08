@@ -167,7 +167,7 @@ const HEADWEAR = { headband: 'Headband', beanie: 'Beanie', cap: 'Cap / hat', ban
 const EYEWEAR = { sunglasses: 'Sunglasses', y2k: 'Tiny Y2K Shades', goggles: 'Goggles', none: 'None' };
 function defaultLook() {
   return { sex: 'm', build: 'athletic', skin: SKIN_TONES[3], face: 0, eyes: 0, brows: 0, mark: 'none', eyeCol: EYE_COLORS[0], hair: 'anime', hairC: 0x1c1616, hairMode: 'solid', hairC2: 0xfff4c4,
-    headwear: 'headband', band: 0xd8343a, eyewear: 'none', top: 'tee', jacket: null, bottom: 'jeans', shoes: 'sneaker', acc: [] };
+    headwear: 'headband', band: 0xd8343a, eyewear: 'none', top: 'tee', jacket: null, bottom: 'jeans', shoes: 'sneaker', acc: [], arch: 'underdog' };
 }
 // the clan emblem as a patch on the chest
 const emblemTex = {};
@@ -278,37 +278,38 @@ const DOJO_STYLE = {
   sensei: { fits: ['leather'], hair: ['longstraight', 'slick', 'mullet'], col: [0x9a9aa0, 0xeeeef2], hw: ['none'], rocker: 1,
     names: ['Old Man Raiden', 'Silver Ken', 'Grizzled Goro', 'Auntie Neon'], taunts: ["I've been fighting since before you were born.", 'Kids these days...'] },
 };
+const ARCH_LIST = ['hothead', 'cool', 'showoff', 'goofball', 'assassin', 'hype', 'villain', 'underdog'];
 function randomHat(kind) { const cap = kind ? kind === 'cap' : Math.random() < .5; return { style: pick(Object.keys(HAT_STYLES[cap ? 'cap' : 'beanie'])), wear: pick(['forward', 'backward', 'backward', 'sideways']), c1: pick(HAT_COLORS), c2: pick(HAT_COLORS), pattern: pick(['solid', 'solid', 'stripes', 'camo', 'checker', 'flames']), patch: pick(Object.keys(HAT_PATCHES)) }; }
 function randomFighter(dojo) {
   const st = DOJO_STYLE[dojo] || DOJO_STYLE[pick(['fire', 'water', 'snow', 'classic'])], fit = pick(st.fits), o = OUTFITS.find(x => x.id === fit);
   const sex = Math.random() < .5 ? 'm' : 'f', cut = pick(st.hair);
   const L = { ...defaultLook(), sex, build: pick(Object.keys(BUILDS)), skin: pick(SKIN_TONES), face: Math.floor(Math.random() * 3), eyes: Math.floor(Math.random() * 3), brows: Math.floor(Math.random() * 3),
     mark: pick(['none', 'none', 'freckles', 'beauty', 'scar']), eyeCol: pick(EYE_COLORS), hair: cut, hairC: pick(st.col), hairMode: pick(['solid', 'solid', 'twotone', 'frosted', 'dyed']), hairC2: pick([0xfff4c4, 0xff3aa8, 0x1a6aff, 0xe02a2a]),
-    headwear: pick(st.hw), hat: randomHat(), band: pick(OPP_BANDS), eyewear: pick(['none', 'none', 'sunglasses', 'y2k']), ...o.pieces, acc: o.pieces.acc.slice() };
+    headwear: pick(st.hw), hat: randomHat(), arch: pick(ARCH_LIST), band: pick(OPP_BANDS), eyewear: pick(['none', 'none', 'sunglasses', 'y2k']), ...o.pieces, acc: o.pieces.acc.slice() };
   if (o.pieces.headwear) L.headwear = o.pieces.headwear;
   if (st.rocker) { L.beard = true; L.eyewear = 'sunglasses'; L.build = pick(['heavy', 'athletic']); }
   return L;
 }
 const HB = (o, x = {}) => ({ ...defaultLook(), ...OUTFITS.find(q => q.id === o).pieces, ...x });
 const BOSS_LOOKS = {
-  shadow: HB('hacker', { hair: 'emo', hairC: 0x1c1616, glow: 0xb57bff, aura: 0x6a3fa0, eyewear: 'none', skin: SKIN_TONES[2] }),
-  blaze: HB('leather', { hair: 'liberty', hairC: 0xe02a2a, hairMode: 'frosted', hairC2: 0xffd23a, aura: 0xff6a00, build: 'muscular', skin: SKIN_TONES[5] }),
-  tide: HB('skater', { hair: 'wolf', hairC: 0x16c8c8, headwear: 'cap', hat: { style: 'snapback', wear: 'backward', c1: 0x16c8c8, c2: 0xf4f4f0, pattern: 'solid', patch: 'wave' }, sex: 'f', skin: SKIN_TONES[4] }),
-  frostbite: HB('puffer', { hair: 'longstraight', hairC: 0xeeeef2, sex: 'f', build: 'slim', skin: SKIN_TONES[0], glow: 0x9fe0ff }),
-  mirror: HB('office', { hair: 'slick', hairC: 0xc8ccd8, eyewear: 'sunglasses', skin: SKIN_TONES[1] }),
-  storm: HB('streetracer', { hair: 'anime', hairC: 0xffe14a, eyewear: 'goggles', skin: SKIN_TONES[6] }),
-  phantom: HB('trench', { hair: 'slick', hairC: 0xeeeef2, ghost: true, build: 'tall', skin: SKIN_TONES[0] }),
-  grandmaster: HB('souvenir', { hair: 'sidecut', hairC: 0x1c1616, beard: true, build: 'muscular', skin: SKIN_TONES[7], acc: ['chain', 'rings'] }),
-  sensei: HB('leather', { hair: 'longstraight', hairC: 0xb8b8c0, beard: true, eyewear: 'sunglasses', build: 'heavy', skin: SKIN_TONES[3], acc: ['chain', 'rings'], top: 'blacktee' }),
-  kaji: HB('punk', { hair: 'mohawk', hairC: 0xff7a1a, skin: SKIN_TONES[4] }), ashkite: HB('leather', { hair: 'emo', hairC: 0x1c1616, sex: 'f', skin: SKIN_TONES[2] }),
-  pyra: HB('fireclan', { hair: 'ponytail', hairC: 0xe02a2a, sex: 'f', aura: 0xff6a00, skin: SKIN_TONES[5] }),
-  mizu: HB('skater', { hair: 'bowl', hairC: 0x1a6aff, skin: SKIN_TONES[3] }), coral: HB('jersey', { hair: 'braids', hairC: 0xff3aa8, sex: 'f', ghost: true, skin: SKIN_TONES[7] }),
-  undertow: HB('hacker', { hair: 'wolf', hairC: 0x1a3a8a, glow: 0x6ac8ff, skin: SKIN_TONES[6] }),
-  yuki: HB('goth', { hair: 'spacebuns', hairC: 0xeeeef2, sex: 'f', skin: SKIN_TONES[0] }), hail: HB('puffer', { hair: 'frosted', hairC: 0x8a8a92, hairMode: 'frosted', skin: SKIN_TONES[5] }),
-  permafrost: HB('snowclan', { hair: 'locs', hairC: 0xeeeef2, build: 'heavy', skin: SKIN_TONES[8] }),
-  magmar: HB('firemaster', { hair: 'mohawkfan', hairC: 0xe02a2a, beard: true, beardC: 0x3a1408, build: 'heavy', aura: 0xff5a10, skin: SKIN_TONES[6] }),
-  ryuu: HB('watermaster', { hair: 'longstraight', hairC: 0x1a3a8a, hairMode: 'dyed', hairC2: 0x4fd8ff, build: 'tall', aura: 0x4fd8ff, skin: SKIN_TONES[2] }),
-  frost: HB('snowmaster', { hair: 'curlybun', hairC: 0xeeeef2, sex: 'f', build: 'short', eyewear: 'y2k', aura: 0xdff4ff, skin: SKIN_TONES[1] }),
+  shadow: HB('hacker', { arch: 'assassin', hair: 'emo', hairC: 0x1c1616, glow: 0xb57bff, aura: 0x6a3fa0, eyewear: 'none', skin: SKIN_TONES[2] }),
+  blaze: HB('leather', { arch: 'hothead', hair: 'liberty', hairC: 0xe02a2a, hairMode: 'frosted', hairC2: 0xffd23a, aura: 0xff6a00, build: 'muscular', skin: SKIN_TONES[5] }),
+  tide: HB('skater', { arch: 'cool', hair: 'wolf', hairC: 0x16c8c8, headwear: 'cap', hat: { style: 'snapback', wear: 'backward', c1: 0x16c8c8, c2: 0xf4f4f0, pattern: 'solid', patch: 'wave' }, sex: 'f', skin: SKIN_TONES[4] }),
+  frostbite: HB('puffer', { arch: 'cool', hair: 'longstraight', hairC: 0xeeeef2, sex: 'f', build: 'slim', skin: SKIN_TONES[0], glow: 0x9fe0ff }),
+  mirror: HB('office', { arch: 'showoff', hair: 'slick', hairC: 0xc8ccd8, eyewear: 'sunglasses', skin: SKIN_TONES[1] }),
+  storm: HB('streetracer', { arch: 'hype', hair: 'anime', hairC: 0xffe14a, eyewear: 'goggles', skin: SKIN_TONES[6] }),
+  phantom: HB('trench', { arch: 'villain', hair: 'slick', hairC: 0xeeeef2, ghost: true, build: 'tall', skin: SKIN_TONES[0] }),
+  grandmaster: HB('souvenir', { arch: 'villain', hair: 'sidecut', hairC: 0x1c1616, beard: true, build: 'muscular', skin: SKIN_TONES[7], acc: ['chain', 'rings'] }),
+  sensei: HB('leather', { arch: 'cool', hair: 'longstraight', hairC: 0xb8b8c0, beard: true, eyewear: 'sunglasses', build: 'heavy', skin: SKIN_TONES[3], acc: ['chain', 'rings'], top: 'blacktee' }),
+  kaji: HB('punk', { arch: 'hothead', hair: 'mohawk', hairC: 0xff7a1a, skin: SKIN_TONES[4] }), ashkite: HB('leather', { arch: 'assassin', hair: 'emo', hairC: 0x1c1616, sex: 'f', skin: SKIN_TONES[2] }),
+  pyra: HB('fireclan', { arch: 'showoff', hair: 'ponytail', hairC: 0xe02a2a, sex: 'f', aura: 0xff6a00, skin: SKIN_TONES[5] }),
+  mizu: HB('skater', { arch: 'goofball', hair: 'bowl', hairC: 0x1a6aff, skin: SKIN_TONES[3] }), coral: HB('jersey', { arch: 'cool', hair: 'braids', hairC: 0xff3aa8, sex: 'f', ghost: true, skin: SKIN_TONES[7] }),
+  undertow: HB('hacker', { arch: 'villain', hair: 'wolf', hairC: 0x1a3a8a, glow: 0x6ac8ff, skin: SKIN_TONES[6] }),
+  yuki: HB('goth', { arch: 'underdog', hair: 'spacebuns', hairC: 0xeeeef2, sex: 'f', skin: SKIN_TONES[0] }), hail: HB('puffer', { arch: 'hype', hair: 'frosted', hairC: 0x8a8a92, hairMode: 'frosted', skin: SKIN_TONES[5] }),
+  permafrost: HB('snowclan', { arch: 'assassin', hair: 'locs', hairC: 0xeeeef2, build: 'heavy', skin: SKIN_TONES[8] }),
+  magmar: HB('firemaster', { arch: 'hothead', hair: 'mohawkfan', hairC: 0xe02a2a, beard: true, beardC: 0x3a1408, build: 'heavy', aura: 0xff5a10, skin: SKIN_TONES[6] }),
+  ryuu: HB('watermaster', { arch: 'cool', hair: 'longstraight', hairC: 0x1a3a8a, hairMode: 'dyed', hairC2: 0x4fd8ff, build: 'tall', aura: 0x4fd8ff, skin: SKIN_TONES[2] }),
+  frost: HB('snowmaster', { arch: 'villain', hair: 'curlybun', hairC: 0xeeeef2, sex: 'f', build: 'short', eyewear: 'y2k', aura: 0xdff4ff, skin: SKIN_TONES[1] }),
 };
 for (const B of [...BOSSES, SENSEI, ...ELEMENTS.flatMap(d => RIVALS[d]), ...Object.values(MASTERS)]) if (BOSS_LOOKS[B.id]) B.look = BOSS_LOOKS[B.id];
 

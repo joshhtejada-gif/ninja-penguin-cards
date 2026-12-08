@@ -57,7 +57,7 @@ function baseFace(p) {
   if (p.down) return 'dizzy';
   if (typeof state === 'undefined') return 'neutral';
   if (p.showcase) return 'happy';
-  if (state === 'pick' || state === 'reveal') return p === playerPeng && oppNear() ? 'angry' : 'focused';
+  if (state === 'pick' || state === 'reveal') return p === playerPeng && oppNear() ? 'angry' : (typeof archFace === 'function' && archFace(p)) || 'focused';
   return 'neutral';
 }
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -88,6 +88,8 @@ function animPenguin(p, dt) {
       P.y = -.035 + Math.abs(b) * .035; P.sq = 1 - Math.abs(b) * .012;
       P.aL = [-.55 + b * .04, .25, -.35, -1.95]; P.aR = [-.75 + b * .04, -.25, .35, -2.1];
       P.lL = [-.32 - b * .03, .5]; P.lR = [-.12, .22]; P.rotY = lead * .1; P.hx = .08;
+      if (typeof stanceIdle === 'function') stanceIdle(p, P, t);
+      if (p.arch && typeof archIdle === 'function') archIdle(p, P, t);
     }
   }
   if (p.walk > .02 && !p.act) { // walking around the hub: swinging legs and arms, a little bounce

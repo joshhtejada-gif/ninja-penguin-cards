@@ -109,6 +109,10 @@ showVS = function (done) {
   _showVS(done);
   const el = $('vsOv'), pts = [[50, 0], [62, 18], [44, 34], [60, 52], [40, 70], [56, 86], [42, 100]];
   el.insertAdjacentHTML('afterbegin', `<div class="kj l">闘</div><div class="kj r">${boss ? '鬼' : '魂'}</div>`);
+  const tp = archTaunt(playerPeng), to = archTaunt(oppPeng);
+  if (tp) el.querySelector('.side.l').insertAdjacentHTML('beforeend', `<div class="vtaunt">${ARCH[playerPeng.arch].ico} “${tp}”</div>`);
+  if (to) el.querySelector('.side.r').insertAdjacentHTML('beforeend', `<div class="vtaunt">“${to}” ${ARCH[oppPeng.arch].ico}</div>`);
+  setTimeout(() => FVOICE.say(oppPeng, 'taunt', true), 500);
   el.insertAdjacentHTML('beforeend', `<svg class="bolt" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#fff" stroke-width="2.2" vector-effect="non-scaling-stroke"/>
     <polyline points="${pts.map(([x, y]) => `${x + 3},${y}`).join(' ')}" fill="none" stroke="#7ffcff" stroke-width="1" vector-effect="non-scaling-stroke" opacity=".7"/></svg>`);
   setTimeout(() => SND.play('zap'), 260);

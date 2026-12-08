@@ -543,6 +543,7 @@
     font:400 clamp(28px,5.4vh,60px)/1 var(--f-pop)!important;color:var(--pink)!important;-webkit-text-stroke:.14em #fff;paint-order:stroke fill;text-shadow:none!important;letter-spacing:.04em!important}
   #announce small,#slam small{font-family:var(--f-head)!important;color:var(--yel)!important;-webkit-text-fill-color:var(--yel)!important;-webkit-text-stroke:.2em #000!important;letter-spacing:.06em!important}
   html{font-synthesis:none}
+  .vtaunt{position:relative;margin-top:8px;max-width:34vw;background:#fff;color:#111;border:3px solid #111;border-radius:10px;padding:6px 10px;font:600 clamp(12px,1.5vw,16px) var(--f-cond);box-shadow:3px 3px 0 var(--pink)}
   .title-badges{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
 </style>
 </head>
@@ -1002,6 +1003,7 @@ const SND = (() => {
       noise({ t: t + .05, dur: 1.4, vol: .05 * h, a: .3, type: 'bandpass', f: 700, q: .6, echoAmt: .8 }); }, // arena boom and a hall tail
     screech() { const t = T(); noise({ t, dur: .9, vol: .22, a: .05, type: 'bandpass', f: 2600, f2: 1900, q: 9 }); noise({ t: t + .1, dur: .7, vol: .12, a: .05, type: 'bandpass', f: 3400, f2: 2400, q: 12 });
       tone({ t, f: 90, f2: 260, slide: .5, type: 'sawtooth', dur: .9, vol: .1, lp: 900 }); tone({ t: t + .45, f: 240, f2: 130, type: 'sawtooth', dur: .5, vol: .06, lp: 700 }); },
+    grunt() { const t = T(); tone({ t, f: 150, f2: 95, type: 'sawtooth', dur: .16, vol: .12, lp: 700 }); noise({ t, dur: .12, vol: .1, type: 'lowpass', f: 500 }); },
     crack() { const t = T(); noise({ t, dur: .06, vol: .45, a: .002, type: 'highpass', f: 2500 }); tone({ t, f: 1800, f2: 200, dur: .08, vol: .12, type: 'square', lp: 4000 }); },
   };
   // ----- music: a small step sequencer, one theme per dojo -----
@@ -2637,7 +2639,7 @@ function baseFace(p) {
   if (p.down) return 'dizzy';
   if (typeof state === 'undefined') return 'neutral';
   if (p.showcase) return 'happy';
-  if (state === 'pick' || state === 'reveal') return p === playerPeng && oppNear() ? 'angry' : 'focused';
+  if (state === 'pick' || state === 'reveal') return p === playerPeng && oppNear() ? 'angry' : (typeof archFace === 'function' && archFace(p)) || 'focused';
   return 'neutral';
 }
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -2668,6 +2670,8 @@ function animPenguin(p, dt) {
       P.y = -.035 + Math.abs(b) * .035; P.sq = 1 - Math.abs(b) * .012;
       P.aL = [-.55 + b * .04, .25, -.35, -1.95]; P.aR = [-.75 + b * .04, -.25, .35, -2.1];
       P.lL = [-.32 - b * .03, .5]; P.lR = [-.12, .22]; P.rotY = lead * .1; P.hx = .08;
+      if (typeof stanceIdle === 'function') stanceIdle(p, P, t);
+      if (p.arch && typeof archIdle === 'function') archIdle(p, P, t);
     }
   }
   if (p.walk > .02 && !p.act) { // walking around the hub: swinging legs and arms, a little bounce
@@ -3044,7 +3048,7 @@ function skinTex(c) {
 }
 function buildFighter(p, L) {
   if (p.body) disposeObj(p.body);
-  p.tmp = []; p.springs = []; p.anims = []; p.L = L;
+  p.tmp = []; p.springs = []; p.anims = []; p.L = L; p.arch = L.arch || null; p.morale = 0;
   const body = p.body = new THREE.Group(); p.g.add(body);
   const D = bodyDims(L), fem = D.fem, op = L.ghost ? .45 : 1;
   const ghost = m => { if (op < 1) { m.transparent = true; m.opacity = op; } return m; };
@@ -3358,7 +3362,7 @@ const HEADWEAR = { headband: 'Headband', beanie: 'Beanie', cap: 'Cap / hat', ban
 const EYEWEAR = { sunglasses: 'Sunglasses', y2k: 'Tiny Y2K Shades', goggles: 'Goggles', none: 'None' };
 function defaultLook() {
   return { sex: 'm', build: 'athletic', skin: SKIN_TONES[3], face: 0, eyes: 0, brows: 0, mark: 'none', eyeCol: EYE_COLORS[0], hair: 'anime', hairC: 0x1c1616, hairMode: 'solid', hairC2: 0xfff4c4,
-    headwear: 'headband', band: 0xd8343a, eyewear: 'none', top: 'tee', jacket: null, bottom: 'jeans', shoes: 'sneaker', acc: [] };
+    headwear: 'headband', band: 0xd8343a, eyewear: 'none', top: 'tee', jacket: null, bottom: 'jeans', shoes: 'sneaker', acc: [], arch: 'underdog' };
 }
 // the clan emblem as a patch on the chest
 const emblemTex = {};
@@ -3469,37 +3473,38 @@ const DOJO_STYLE = {
   sensei: { fits: ['leather'], hair: ['longstraight', 'slick', 'mullet'], col: [0x9a9aa0, 0xeeeef2], hw: ['none'], rocker: 1,
     names: ['Old Man Raiden', 'Silver Ken', 'Grizzled Goro', 'Auntie Neon'], taunts: ["I've been fighting since before you were born.", 'Kids these days...'] },
 };
+const ARCH_LIST = ['hothead', 'cool', 'showoff', 'goofball', 'assassin', 'hype', 'villain', 'underdog'];
 function randomHat(kind) { const cap = kind ? kind === 'cap' : Math.random() < .5; return { style: pick(Object.keys(HAT_STYLES[cap ? 'cap' : 'beanie'])), wear: pick(['forward', 'backward', 'backward', 'sideways']), c1: pick(HAT_COLORS), c2: pick(HAT_COLORS), pattern: pick(['solid', 'solid', 'stripes', 'camo', 'checker', 'flames']), patch: pick(Object.keys(HAT_PATCHES)) }; }
 function randomFighter(dojo) {
   const st = DOJO_STYLE[dojo] || DOJO_STYLE[pick(['fire', 'water', 'snow', 'classic'])], fit = pick(st.fits), o = OUTFITS.find(x => x.id === fit);
   const sex = Math.random() < .5 ? 'm' : 'f', cut = pick(st.hair);
   const L = { ...defaultLook(), sex, build: pick(Object.keys(BUILDS)), skin: pick(SKIN_TONES), face: Math.floor(Math.random() * 3), eyes: Math.floor(Math.random() * 3), brows: Math.floor(Math.random() * 3),
     mark: pick(['none', 'none', 'freckles', 'beauty', 'scar']), eyeCol: pick(EYE_COLORS), hair: cut, hairC: pick(st.col), hairMode: pick(['solid', 'solid', 'twotone', 'frosted', 'dyed']), hairC2: pick([0xfff4c4, 0xff3aa8, 0x1a6aff, 0xe02a2a]),
-    headwear: pick(st.hw), hat: randomHat(), band: pick(OPP_BANDS), eyewear: pick(['none', 'none', 'sunglasses', 'y2k']), ...o.pieces, acc: o.pieces.acc.slice() };
+    headwear: pick(st.hw), hat: randomHat(), arch: pick(ARCH_LIST), band: pick(OPP_BANDS), eyewear: pick(['none', 'none', 'sunglasses', 'y2k']), ...o.pieces, acc: o.pieces.acc.slice() };
   if (o.pieces.headwear) L.headwear = o.pieces.headwear;
   if (st.rocker) { L.beard = true; L.eyewear = 'sunglasses'; L.build = pick(['heavy', 'athletic']); }
   return L;
 }
 const HB = (o, x = {}) => ({ ...defaultLook(), ...OUTFITS.find(q => q.id === o).pieces, ...x });
 const BOSS_LOOKS = {
-  shadow: HB('hacker', { hair: 'emo', hairC: 0x1c1616, glow: 0xb57bff, aura: 0x6a3fa0, eyewear: 'none', skin: SKIN_TONES[2] }),
-  blaze: HB('leather', { hair: 'liberty', hairC: 0xe02a2a, hairMode: 'frosted', hairC2: 0xffd23a, aura: 0xff6a00, build: 'muscular', skin: SKIN_TONES[5] }),
-  tide: HB('skater', { hair: 'wolf', hairC: 0x16c8c8, headwear: 'cap', hat: { style: 'snapback', wear: 'backward', c1: 0x16c8c8, c2: 0xf4f4f0, pattern: 'solid', patch: 'wave' }, sex: 'f', skin: SKIN_TONES[4] }),
-  frostbite: HB('puffer', { hair: 'longstraight', hairC: 0xeeeef2, sex: 'f', build: 'slim', skin: SKIN_TONES[0], glow: 0x9fe0ff }),
-  mirror: HB('office', { hair: 'slick', hairC: 0xc8ccd8, eyewear: 'sunglasses', skin: SKIN_TONES[1] }),
-  storm: HB('streetracer', { hair: 'anime', hairC: 0xffe14a, eyewear: 'goggles', skin: SKIN_TONES[6] }),
-  phantom: HB('trench', { hair: 'slick', hairC: 0xeeeef2, ghost: true, build: 'tall', skin: SKIN_TONES[0] }),
-  grandmaster: HB('souvenir', { hair: 'sidecut', hairC: 0x1c1616, beard: true, build: 'muscular', skin: SKIN_TONES[7], acc: ['chain', 'rings'] }),
-  sensei: HB('leather', { hair: 'longstraight', hairC: 0xb8b8c0, beard: true, eyewear: 'sunglasses', build: 'heavy', skin: SKIN_TONES[3], acc: ['chain', 'rings'], top: 'blacktee' }),
-  kaji: HB('punk', { hair: 'mohawk', hairC: 0xff7a1a, skin: SKIN_TONES[4] }), ashkite: HB('leather', { hair: 'emo', hairC: 0x1c1616, sex: 'f', skin: SKIN_TONES[2] }),
-  pyra: HB('fireclan', { hair: 'ponytail', hairC: 0xe02a2a, sex: 'f', aura: 0xff6a00, skin: SKIN_TONES[5] }),
-  mizu: HB('skater', { hair: 'bowl', hairC: 0x1a6aff, skin: SKIN_TONES[3] }), coral: HB('jersey', { hair: 'braids', hairC: 0xff3aa8, sex: 'f', ghost: true, skin: SKIN_TONES[7] }),
-  undertow: HB('hacker', { hair: 'wolf', hairC: 0x1a3a8a, glow: 0x6ac8ff, skin: SKIN_TONES[6] }),
-  yuki: HB('goth', { hair: 'spacebuns', hairC: 0xeeeef2, sex: 'f', skin: SKIN_TONES[0] }), hail: HB('puffer', { hair: 'frosted', hairC: 0x8a8a92, hairMode: 'frosted', skin: SKIN_TONES[5] }),
-  permafrost: HB('snowclan', { hair: 'locs', hairC: 0xeeeef2, build: 'heavy', skin: SKIN_TONES[8] }),
-  magmar: HB('firemaster', { hair: 'mohawkfan', hairC: 0xe02a2a, beard: true, beardC: 0x3a1408, build: 'heavy', aura: 0xff5a10, skin: SKIN_TONES[6] }),
-  ryuu: HB('watermaster', { hair: 'longstraight', hairC: 0x1a3a8a, hairMode: 'dyed', hairC2: 0x4fd8ff, build: 'tall', aura: 0x4fd8ff, skin: SKIN_TONES[2] }),
-  frost: HB('snowmaster', { hair: 'curlybun', hairC: 0xeeeef2, sex: 'f', build: 'short', eyewear: 'y2k', aura: 0xdff4ff, skin: SKIN_TONES[1] }),
+  shadow: HB('hacker', { arch: 'assassin', hair: 'emo', hairC: 0x1c1616, glow: 0xb57bff, aura: 0x6a3fa0, eyewear: 'none', skin: SKIN_TONES[2] }),
+  blaze: HB('leather', { arch: 'hothead', hair: 'liberty', hairC: 0xe02a2a, hairMode: 'frosted', hairC2: 0xffd23a, aura: 0xff6a00, build: 'muscular', skin: SKIN_TONES[5] }),
+  tide: HB('skater', { arch: 'cool', hair: 'wolf', hairC: 0x16c8c8, headwear: 'cap', hat: { style: 'snapback', wear: 'backward', c1: 0x16c8c8, c2: 0xf4f4f0, pattern: 'solid', patch: 'wave' }, sex: 'f', skin: SKIN_TONES[4] }),
+  frostbite: HB('puffer', { arch: 'cool', hair: 'longstraight', hairC: 0xeeeef2, sex: 'f', build: 'slim', skin: SKIN_TONES[0], glow: 0x9fe0ff }),
+  mirror: HB('office', { arch: 'showoff', hair: 'slick', hairC: 0xc8ccd8, eyewear: 'sunglasses', skin: SKIN_TONES[1] }),
+  storm: HB('streetracer', { arch: 'hype', hair: 'anime', hairC: 0xffe14a, eyewear: 'goggles', skin: SKIN_TONES[6] }),
+  phantom: HB('trench', { arch: 'villain', hair: 'slick', hairC: 0xeeeef2, ghost: true, build: 'tall', skin: SKIN_TONES[0] }),
+  grandmaster: HB('souvenir', { arch: 'villain', hair: 'sidecut', hairC: 0x1c1616, beard: true, build: 'muscular', skin: SKIN_TONES[7], acc: ['chain', 'rings'] }),
+  sensei: HB('leather', { arch: 'cool', hair: 'longstraight', hairC: 0xb8b8c0, beard: true, eyewear: 'sunglasses', build: 'heavy', skin: SKIN_TONES[3], acc: ['chain', 'rings'], top: 'blacktee' }),
+  kaji: HB('punk', { arch: 'hothead', hair: 'mohawk', hairC: 0xff7a1a, skin: SKIN_TONES[4] }), ashkite: HB('leather', { arch: 'assassin', hair: 'emo', hairC: 0x1c1616, sex: 'f', skin: SKIN_TONES[2] }),
+  pyra: HB('fireclan', { arch: 'showoff', hair: 'ponytail', hairC: 0xe02a2a, sex: 'f', aura: 0xff6a00, skin: SKIN_TONES[5] }),
+  mizu: HB('skater', { arch: 'goofball', hair: 'bowl', hairC: 0x1a6aff, skin: SKIN_TONES[3] }), coral: HB('jersey', { arch: 'cool', hair: 'braids', hairC: 0xff3aa8, sex: 'f', ghost: true, skin: SKIN_TONES[7] }),
+  undertow: HB('hacker', { arch: 'villain', hair: 'wolf', hairC: 0x1a3a8a, glow: 0x6ac8ff, skin: SKIN_TONES[6] }),
+  yuki: HB('goth', { arch: 'underdog', hair: 'spacebuns', hairC: 0xeeeef2, sex: 'f', skin: SKIN_TONES[0] }), hail: HB('puffer', { arch: 'hype', hair: 'frosted', hairC: 0x8a8a92, hairMode: 'frosted', skin: SKIN_TONES[5] }),
+  permafrost: HB('snowclan', { arch: 'assassin', hair: 'locs', hairC: 0xeeeef2, build: 'heavy', skin: SKIN_TONES[8] }),
+  magmar: HB('firemaster', { arch: 'hothead', hair: 'mohawkfan', hairC: 0xe02a2a, beard: true, beardC: 0x3a1408, build: 'heavy', aura: 0xff5a10, skin: SKIN_TONES[6] }),
+  ryuu: HB('watermaster', { arch: 'cool', hair: 'longstraight', hairC: 0x1a3a8a, hairMode: 'dyed', hairC2: 0x4fd8ff, build: 'tall', aura: 0x4fd8ff, skin: SKIN_TONES[2] }),
+  frost: HB('snowmaster', { arch: 'villain', hair: 'curlybun', hairC: 0xeeeef2, sex: 'f', build: 'short', eyewear: 'y2k', aura: 0xdff4ff, skin: SKIN_TONES[1] }),
 };
 for (const B of [...BOSSES, SENSEI, ...ELEMENTS.flatMap(d => RIVALS[d]), ...Object.values(MASTERS)]) if (BOSS_LOOKS[B.id]) B.look = BOSS_LOOKS[B.id];
 
@@ -5102,7 +5107,7 @@ function startMatch2(kind, B, dj, stage = dj) {
   applyOpp();
   for (const p of [playerPeng, oppPeng]) { p.down = 0; p.fly = 0; p.offX = 0; p.showcase = false; p.kb = 0; p.act = null; }
   setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
-  setDojo(stage); dojoId = dj; SND.setTheme(B ? 'boss' : pick(['phonk', 'eurobeat'])); SND.setDuck(1); VOICE.newMatch();
+  setDojo(stage); dojoId = dj; SND.setTheme(B ? 'boss' : pick(['phonk', 'eurobeat'])); SND.setDuck(1); VOICE.newMatch(); playerPeng.morale = oppPeng.morale = 0;
   MS = { won: 0, lost: 0, ties: 0, best: 0, played: 0, ults: 0, powers: 0, oppHad2: false }; matchAchs = [];
   hand = []; oppHand = []; sched = []; playerHist = [];
   playerColl = []; oppColl = []; oppStreak = 0;
@@ -5137,6 +5142,7 @@ const TRICK_DESC = { shadow: 'Their card stays hidden this round', lava: 'Lava r
 function beginRound() {
   round++;
   VOICE.round(round);
+  if (round > 1 && typeof archEvent === 'function') { archEvent(playerPeng, 'deal'); archEvent(oppPeng, 'deal'); }
   if (round === 1) announce('ROUND 1', '#ff3a6a', 'FIGHT!');
   eff = effNext; effNext = newEff();
   hand.forEach(o => { o.frozen = false; o.snowed = false; o.card.soaked = false; });
@@ -5676,6 +5682,7 @@ function openSettings(fromPause) {
     <div class="setrow"><label for="setRetro">📼 Retro filter (soft blur + grain)</label><input type="checkbox" id="setRetro" ${s.retro ? 'checked' : ''}></div>
     <div class="setrow"><label for="setCrt">📺 CRT scanlines</label><input type="checkbox" id="setCrt" ${s.crt ? 'checked' : ''}></div>
     <div class="setrow"><label for="setAnn">🎙️ Announcer voice</label><input type="checkbox" id="setAnn" ${s.announcer ? 'checked' : ''}></div>
+    <div class="setrow"><label for="setVoices">💬 Fighter voice lines</label><input type="checkbox" id="setVoices" ${s.voices !== false ? 'checked' : ''}></div>
     <div class="setrow"><label for="setVoice">🗣️ Announcer volume</label><input type="range" id="setVoice" min="0" max="100" value="${Math.round(s.voice * 100)}"></div>
     <p class="hint">Graphics also step down by themselves if the game runs slowly.</p>
     <button class="btn big" data-a="${fromPause ? 'setback' : 'menu'}">Done</button>`;
@@ -5687,6 +5694,7 @@ function openSettings(fromPause) {
   $('setCrt').onchange = e => { s.crt = e.target.checked; save(); applyRetro(); };
   $('setAnn').onchange = e => { s.announcer = e.target.checked; save(); if (s.announcer) VOICE.say('READY?'); };
   $('setVoice').oninput = e => { s.voice = e.target.value / 100; save(); };
+  $('setVoices').onchange = e => { s.voices = e.target.checked; save(); };
   $('setVoice').onchange = () => VOICE.say('FIGHT!');
   if (fromPause) $('setOv').classList.remove('hide'); else showScreen('setOv');
 }
@@ -5756,6 +5764,122 @@ document.addEventListener('mouseover', e => {
   if (b && !b.disabled) SND.play('hover');
 });
 
+// ---------- personality archetypes: cosmetic only. faces, body language and voice lines for every moment ----------
+const ARCH = {
+  hothead: { name: 'Hothead', ico: '😡', pitch: .6, rate: 1.25, face: 'angry', every: 1,
+    lines: { attack: ['TAKE THAT!', 'HRAAAH!', 'EAT THIS!'], hit: ['ARGH! YOU WILL PAY!', "THAT'S IT!"], winRound: ['HA!'], loseRound: ['GRRR!'], win: ["WHO'S NEXT?!", 'RAAAAH!'], lose: ['THIS IS RIGGED!', 'REMATCH! NOW!'], taunt: ["I'm gonna smash you!", 'Get ready to lose!'] },
+    landed: 'roar', hurt: 'stomp', win: 'roar', lose: 'tableflip' },
+  cool: { name: 'Cool Guy', ico: '😎', pitch: .9, rate: .8, face: 'smug', every: .4,
+    lines: { attack: ['too easy.', 'yawn.'], hit: ['whatever.', 'not even close.'], winRound: ['easy.'], loseRound: ['meh.'], win: ['too easy.'], lose: ['eh. it happens.'], taunt: ['try to keep up.', "wake me when it's over."] },
+    landed: 'adjust', hurt: 'brush', win: 'slowclap', lose: 'shrug' },
+  showoff: { name: 'Showoff', ico: '🤳', pitch: 1.3, rate: 1.05, face: 'smug', every: .6,
+    lines: { attack: ['did you see that?', 'watch this!'], hit: ['not the face!'], winRound: ['thank you, thank you!'], loseRound: ['that was on purpose.'], win: ['did you see that? of course you did.'], lose: ["the camera wasn't even rolling."], taunt: ['smile for the camera!', 'try not to get starstruck.'] },
+    landed: 'pose', hurt: 'panic', win: 'selfie', lose: 'faint' },
+  goofball: { name: 'Goofball', ico: '🤪', pitch: 1.6, rate: 1.15, face: 'happy', every: .6,
+    lines: { attack: ['oops, my bad!', 'whoa whoa whoa!'], hit: ['ow! hehe.'], winRound: ['hehehe!'], loseRound: ['oopsie!'], win: ['i won?! i won!'], lose: ['oops... my bad!'], taunt: ["are we starting? i wasn't ready!", 'is this the line for snacks?'] },
+    landed: 'laugh', hurt: 'trip', win: 'dumbdance', lose: 'faint' },
+  assassin: { name: 'Silent Assassin', ico: '🥷', silent: true, face: 'intense', every: .5,
+    lines: { taunt: ['……'] }, landed: 'headtilt', hurt: 'headtilt', win: 'bowaway', lose: 'bow' },
+  hype: { name: 'Hype Beast', ico: '🔥', pitch: 1.4, rate: 1.3, face: 'happy', every: .7,
+    lines: { attack: ["LET'S GOOO!", 'YEAAAH!'], hit: ["OOF! THAT'S HYPE THOUGH!"], deal: ['NEW CARDS! LETS GO!', 'OHHH YEAH!'], winRound: ['YEAH YEAH YEAH!'], loseRound: ['NOOO!'], win: ["LET'S GOOOOOO!"], lose: ['NOOOOOOOO!'], taunt: ["LET'S GOOO! IT'S GAME TIME!"] },
+    landed: 'hopper', hurt: 'panic', win: 'airguitar', lose: 'noo' },
+  villain: { name: 'Villain', ico: '😈', pitch: .35, rate: .85, face: 'smug', every: .5,
+    lines: { attack: ['pathetic.', 'kneel.'], hit: ['insolent fool!'], winRound: ['predictable.'], loseRound: ['a minor setback.'], win: ['mwahahaha! pathetic.'], lose: ["this isn't over!"], taunt: ["you're nothing but a stepping stone.", 'how adorable. you think you can win.'] },
+    landed: 'rubhands', hurt: 'stomp', win: 'capeswirl', lose: 'stomp' },
+  underdog: { name: 'Underdog', ico: '😤', pitch: 1.2, rate: 1.1, face: 'shocked', every: .6,
+    lines: { attack: ['i can do this!', 'here goes!'], hit: ['eek!', "i'm okay! i'm okay!"], winRound: ['i did it!'], loseRound: ['oh no...'], win: ['i did it! i really did it!'], lose: ["i'll train harder..."], taunt: ["i-i'm not scared! i can do this!"] },
+    landed: 'fistpump', hurt: 'panic', win: 'happycry', lose: 'sit' },
+};
+const ARCH_KEYS = Object.keys(ARCH);
+// each fighter's voice: browser speech with the archetype's pitch and speed (it never talks over the announcer)
+const FVOICE = {
+  say(p, kind, force) {
+    const A = ARCH[p.arch]; if (!A || window.__fast || S.muted || S.settings.voices === false) return;
+    if (A.silent) { SND.play('grunt'); return; }
+    const list = A.lines[kind]; if (!list || !list.length) return;
+    const syn = window.speechSynthesis; if (!syn || (syn.speaking && !force)) return;
+    try { const u = new SpeechSynthesisUtterance(pick(list)); u.pitch = A.pitch; u.rate = A.rate; u.volume = clamp(S.settings.voice, 0, 1);
+      const v = syn.getVoices().filter(v => /^en/i.test(v.lang)); if (v.length) u.voice = v[(ARCH_KEYS.indexOf(p.arch) * 3) % v.length]; syn.speak(u); } catch (e) {}
+  },
+};
+// archetype body language
+Object.assign(ACT_DUR, { roar: 1.4, adjust: 1.1, brush: 1, slowclap: 3, pose: 1.1, panic: 1.2, selfie: 3, laugh: 1.4, trip: .9, dumbdance: 3, headtilt: 1.4, bowaway: 3, hopper: 1.2, airguitar: 3, rubhands: 1.6, capeswirl: 2.4, happycry: 3, tableflip: 2.2, faint: 2.4, noo: 3 });
+Object.assign(ACTIONS, {
+  roar(P, u, a) { const k = sm(0, .2, u) * (1 - sm(.85, 1, u)), sh = Math.sin(a.t * 40) * .03 * k; P.lean = .25 * k; P.aL = [.2, 0, -.5 * k, -1.4 * k]; P.aR = [.2, 0, .5 * k, -1.4 * k]; P.x = sh; P.hx = -.35 * k; P.sq = 1 + .05 * k; },
+  adjust(P, u) { const k = sm(0, .25, u) * (1 - sm(.8, 1, u)); P.aR = [-2.3 * k, 0, .35 * k, -2.2 * k]; P.hz = .1 * k; P.lean = -.06 * k; },
+  brush(P, u, a) { const k = sm(0, .2, u) * (1 - sm(.8, 1, u)), s = Math.sin(a.t * 14); P.aR = [-1.2 * k, 0, -.8 * k, -1.6 * k - .2 * s * k]; P.hy = -.3 * k; },
+  slowclap(P, u, a) { const k = sm(0, .15, u), c = Math.max(0, Math.sin(a.t * 3.2)); P.aL = [-1.3 * k, .2, .4 * k * c - .1, -.7 * k]; P.aR = [-1.3 * k, -.2, -.4 * k * c + .1, -.7 * k]; P.hz = .08 * Math.sin(a.t); P.lean = -.05; },
+  pose(P, u) { const k = sm(0, .2, u) * (1 - sm(.85, 1, u)); P.aR = [0, 0, 2.6 * k, 0]; P.aL = [-.2, 0, -.9 * k, -1.6 * k]; P.tilt = -.12 * k; P.lL = [-.3 * k, .4 * k]; P.hz = .15 * k; },
+  panic(P, u, a) { const s = Math.sin(a.t * 22), k = 1 - sm(.8, 1, u); P.aL = [-1.4 * k, 0, -1.8 * k + s * .5, -.4]; P.aR = [-1.4 * k, 0, 1.8 * k - s * .5, -.4]; P.y = Math.abs(s) * .05 * k; P.hx = -.15 * k; },
+  selfie(P, u, a, p) { const k = sm(0, .15, u) * (1 - sm(.9, 1, u)); P.aR = [-2.6 * k, -.4 * k, .6 * k, -.3 * k]; P.aL = [0, 0, -.6 * k, -1.8 * k]; P.hy = .35 * k; P.hz = -.15 * k; P.tilt = -.06 * k;
+    if (!a.prop && u > .05) { a.prop = new THREE.Mesh(new THREE.BoxGeometry(.05, .1, .02), charMat({ color: 0x3a3a4a, shininess: 90 })); a.prop.position.set(0, -.09, .04); (p.handR || p.arms[1].el).add(a.prop); }
+    if (a.prop && !a.flashed && u > .6) { a.flashed = 1; flash(.5); SND.play('chime', 96, .1); }
+    if (u >= .98 && a.prop) { a.prop.parent.remove(a.prop); a.prop = null; } },
+  laugh(P, u, a) { const s = Math.abs(Math.sin(a.t * 18)), k = 1 - sm(.8, 1, u); P.lean = .25 * k; P.sq = 1 - .04 * s * k; P.aL = [-.6 * k, 0, -.3, -1.4 * k]; P.aR = [-.6 * k, 0, .3, -1.4 * k]; P.hx = .2 * k; },
+  trip(P, u) { const k = Math.sin(Math.min(1, u) * Math.PI); P.lean = .55 * k; P.x = .25 * k; P.aL = [-1.2 * k, 0, -1.5 * k, 0]; P.aR = [-1.2 * k, 0, 1.5 * k, 0]; P.lR = [.6 * k, .3 * k]; },
+  dumbdance(P, u, a) { const t = a.t * 6; P.tilt = Math.sin(t) * .3; P.x = Math.sin(t * .5) * .4; P.aL = [Math.sin(t) * 1.4, 0, -1.6, Math.cos(t)]; P.aR = [-Math.sin(t) * 1.4, 0, 1.6, Math.cos(t)]; P.lL = [Math.max(0, Math.sin(t)) * -.8, .6]; P.lR = [Math.max(0, -Math.sin(t)) * -.8, .6]; P.hz = Math.sin(t * 2) * .3; },
+  headtilt(P, u) { const k = sm(0, .4, u) * (1 - sm(.85, 1, u)); P.hz = .45 * k; P.hx = .1 * k; },
+  bowaway(P, u, a) { if (u < .45) { const k = sm(0, .15, u) * (1 - sm(.32, .45, u)); P.lean = .7 * k; P.hx = .4 * k; P.aL = [-.3, 0, -.1, -.6 * k]; P.aR = [-.3, 0, .1, .6 * k]; }
+    else { const w = (u - .45) / .55, s = Math.sin(a.t * 9); P.rotY = Math.PI * Math.min(1, w * 3); P.z = -w * 2.4; P.lL = [s * .5, Math.max(0, -s) * .7]; P.lR = [-s * .5, Math.max(0, s) * .7]; } },
+  hopper(P, u, a) { const c = (a.t * 3.4) % 1; P.y = Math.sin(c * Math.PI) * .4; P.aL = [0, 0, -2.4, -.3]; P.aR = [0, 0, 2.4, .3]; P.sq = c < .1 || c > .9 ? .86 : 1.08; },
+  airguitar(P, u, a) { const s = Math.sin(a.t * 18), k = sm(0, .1, u); P.aL = [-1.1 * k, .5, -.3, -1.4 * k]; P.aR = [-.6 * k, -.3, .4, -1.0 * k + s * .5]; P.lean = -.2 * k + Math.sin(a.t * 3) * .1; P.lL = [-.5 * k, .6 * k]; P.hx = Math.sin(a.t * 9) * .25; P.y = Math.abs(Math.sin(a.t * 4)) * .08; },
+  rubhands(P, u, a) { const k = sm(0, .2, u) * (1 - sm(.85, 1, u)), s = Math.sin(a.t * 20) * .2; P.aL = [-1.1 * k, .4, .5 * k + s, -1.4 * k]; P.aR = [-1.1 * k, -.4, -.5 * k + s, -1.4 * k]; P.lean = .18 * k; P.hx = -.2 * k; },
+  capeswirl(P, u, a, p) { const k = sm(0, .3, u); P.rotY = sm(.1, .6, u) * Math.PI * 2; P.aR = [0, 0, 1.6 * k, -.2]; P.aL = [-.3, 0, -.4, -1.6 * k]; P.lean = -.1 * k;
+    if (!a.cape) { a.cape = new THREE.Mesh(new THREE.PlaneGeometry(.7, 1.1, 1, 3), charMat({ color: 0x5a0a1a, side: THREE.DoubleSide })); a.cape.position.set(0, (p.chestY || 1.3) - .5, -.2); a.cape.rotation.x = .2; p.body.add(a.cape); }
+    a.cape.rotation.x = .2 + Math.sin(u * Math.PI) * .9; if (u >= .98 && a.cape) { p.body.remove(a.cape); a.cape = null; } },
+  happycry(P, u, a, p) { const c = (a.t * 2.4) % 1; P.y = Math.sin(c * Math.PI) * .3; P.aL = [0, 0, -2.5, -.3]; P.aR = [0, 0, 2.5, .3]; if (Math.random() < .2) { p.head.updateWorldMatrix(true, false); emit('tear', p.head.localToWorld(_v.set(rnd(-.06, .06), 0, .13)), 1, { speed: .8 }); } },
+  tableflip(P, u, a, p) { const k = sm(.25, .4, u); P.aL = [-.8 - 1.6 * k, 0, -.3, -.6]; P.aR = [-.8 - 1.6 * k, 0, .3, -.6]; P.lean = .3 - .5 * k;
+    if (!a.table) { a.table = new THREE.Group(); const m = charMat({ color: 0x8a5a32 }); const top = new THREE.Mesh(new THREE.BoxGeometry(.9, .06, .55), m); top.position.y = .5; a.table.add(top); for (const [x, z] of [[-.38, -.2], [.38, -.2], [-.38, .2], [.38, .2]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.05, .5, .05), m); l.position.set(x, .25, z); a.table.add(l); }
+      a.table.position.set(0, 0, .6); p.g.add(a.table); }
+    if (u > .32) { const f = sm(.32, .6, u); a.table.rotation.x = -f * Math.PI * 1.3; a.table.position.y = Math.sin(f * Math.PI) * .8; a.table.position.z = .6 + f * 1.4; if (!a.boom && f > .9) { a.boom = 1; SND.play('hit', 'fire', 6); camShake(.2); } }
+    if (u >= .98 && a.table) { p.g.remove(a.table); a.table = null; } },
+  faint(P, u) { const k = sm(.1, .6, u); P.tilt = -.2 * k; P.lean = -1.35 * k; P.y = .2 * k; P.aR = [0, 0, 2.6 * sm(0, .2, u), -.2]; P.aL = [0, 0, -1.4 * k, 0]; },
+  noo(P, u, a) { const k = sm(0, .2, u); P.y = -.3 * k; P.lL = [-1.4 * k, 1.6 * k]; P.lR = [-1.4 * k, 1.6 * k]; P.aL = [0, 0, -2.7 * k + Math.sin(a.t * 6) * .2, 0]; P.aR = [0, 0, 2.7 * k - Math.sin(a.t * 6) * .2, 0]; P.hx = -.5 * k; },
+});
+// the idle stance gets a personality layer
+function archIdle(p, P, t) {
+  const A = p.arch, b = Math.sin(t * 6.2);
+  if (A === 'hothead') { const k = Math.abs(Math.sin(t * 9)); P.y += k * .05; P.aL[0] -= .1 * k; P.aR[0] -= .1 * Math.abs(Math.sin(t * 9 + 1)); P.lean += .1; }
+  else if (A === 'cool') { P.lean -= .1; P.hy += .45; P.aL = [-.1, 0, -.1, -.4]; P.aR = [-.1, 0, .1, -.4]; P.y = 0; P.tilt = .05; }
+  else if (A === 'showoff') { P.aL = [-.2, 0, -.9, -1.6]; P.hz += Math.sin(t * 1.3) * .08; P.tilt = -.06; }
+  else if (A === 'goofball') { P.tilt += Math.sin(t * 2.3) * .12; P.hz += Math.sin(t * 1.7) * .15; }
+  else if (A === 'assassin') { P.y = -.06; P.lL = [-.45, .6]; P.lR = [-.2, .3]; P.aL[0] = -.4; P.aR[0] = -.8; P.lean += .12; }
+  else if (A === 'hype') { P.y += Math.abs(Math.sin(t * 7)) * .12; P.aL[2] -= Math.abs(b) * .4; P.aR[2] += Math.abs(b) * .4; }
+  else if (A === 'villain') { const s = Math.sin(t * 9) * .12; P.aL = [-1.0, .4, .4 + s, -1.4]; P.aR = [-1.0, -.4, -.4 + s, -1.4]; P.lean += .15; P.hx -= .15; }
+  else if (A === 'underdog') { if ((p.morale || 0) < 2) { P.x += Math.sin(t * 30) * .006; P.aL = [-.9, .3, .3, -1.6]; P.aR = [-.9, -.3, -.3, -1.6]; P.lean -= .05; } else P.y += Math.abs(Math.sin(t * 7)) * .06; }
+}
+function archFace(p) { const A = ARCH[p.arch]; if (!A) return null; if (p.arch === 'underdog') return (p.morale || 0) >= 2 ? 'intense' : 'shocked'; return A.face; }
+// events: attacks, hits, rounds, deals and match ends
+function archEvent(p, kind) {
+  const A = ARCH[p.arch]; if (!A || !p.g.visible) return;
+  if (kind === 'windup') { setFace(p, p.arch === 'cool' ? 'smug' : p.arch === 'goofball' ? 'shocked' : p.arch === 'assassin' ? 'intense' : p.arch === 'underdog' ? 'focused' : 'yell', .7); if (Math.random() < A.every) FVOICE.say(p, 'attack'); }
+  else if (kind === 'landed') setTimeout(() => { if (!p.act && !p.down) { pAct(p, A.landed); setFace(p, p.arch === 'hothead' ? 'yell' : p.arch === 'goofball' || p.arch === 'hype' ? 'happy' : p.arch === 'assassin' ? 'intense' : 'smug', 1.4); } }, 700);
+  else if (kind === 'hurt') setTimeout(() => { if (!p.act && !p.down) { pAct(p, A.hurt, A.hurt === 'stomp' ? { dur: 1.4 } : {}); setFace(p, p.arch === 'cool' ? 'smug' : p.arch === 'hothead' || p.arch === 'villain' ? 'angry' : 'shocked', 1.6); if (Math.random() < .5) FVOICE.say(p, 'hit'); } }, 900);
+  else if (kind === 'winRound') { if (p.arch === 'underdog') p.morale = (p.morale || 0) + 1; if (Math.random() < .5) FVOICE.say(p, 'winRound'); }
+  else if (kind === 'loseRound') { if (Math.random() < .4) FVOICE.say(p, 'loseRound'); }
+  else if (kind === 'deal' && p.arch === 'hype') { pAct(p, 'hopper'); if (Math.random() < .5) FVOICE.say(p, 'deal'); }
+}
+const _performAttack = performAttack;
+performAttack = function (o) {
+  archEvent(o.from, 'windup');
+  return _performAttack({ ...o, onHit: (...args) => { archEvent(o.from, 'landed'); archEvent(o.to, 'hurt'); if (o.onHit) return o.onHit(...args); } });
+};
+const _roundEmote = roundEmote;
+roundEmote = function (w, l) { archEvent(w, 'winRound'); archEvent(l, 'loseRound'); if (!ARCH[w.arch]) return _roundEmote(w, l); if (w.act || w.down) return; pAct(w, ARCH[w.arch].landed); setFace(w, archFace(w) === 'shocked' ? 'happy' : 'smug', 1.6); };
+const _celebrate = celebrate, _loserReact = loserReact;
+celebrate = function (p, isPlayer, legendEl) {
+  const A = ARCH[p.arch];
+  if (!A || legendEl || (isPlayer && S.cust.celebrate && S.cust.celebrate !== 'random')) return _celebrate(p, isPlayer, legendEl);
+  pAct(p, A.win); setFace(p, p.arch === 'assassin' ? 'intense' : p.arch === 'villain' || p.arch === 'cool' ? 'smug' : p.arch === 'hothead' ? 'yell' : 'happy', 3.5);
+  setTimeout(() => FVOICE.say(p, 'win', true), 900);
+};
+loserReact = function (p) {
+  const A = ARCH[p.arch]; if (!A) return _loserReact(p);
+  pAct(p, A.lose, A.lose === 'stomp' ? { dur: 2.2 } : {}); setFace(p, p.arch === 'cool' ? 'smug' : p.arch === 'hothead' || p.arch === 'villain' ? 'angry' : 'sad', 6);
+  setTimeout(() => FVOICE.say(p, 'lose', true), 2600);
+};
+function archTaunt(p) { const A = ARCH[p.arch]; return A ? pick(A.lines.taunt || ['……']) : ''; }
+
 // ---------- character creator and the customize screen (outfits, pieces, accessories) ----------
 const LOOK_KEYS = ['sex', 'build', 'skin', 'face', 'eyes', 'brows', 'mark', 'eyeCol', 'hair', 'hairC', 'hairMode', 'hairC2', 'headwear', 'eyewear', 'top', 'jacket', 'bottom', 'shoes', 'acc'];
 const CLOTH_SLOTS = { top: ['👕 Top', TOPS], jacket: ['🧥 Jacket', JACKETS], bottom: ['👖 Bottom', BOTTOMS], shoes: ['👟 Shoes', SHOES] };
@@ -5798,7 +5922,8 @@ function renderCreator() {
   let b = '';
   if (crTab === 'body') {
     b = row('Fighter', crChip(L.sex === 'm', '♂ Male', 'cr', 'sex:m') + crChip(L.sex === 'f', '♀ Female', 'cr', 'sex:f'))
-      + row('Body type', Object.entries(BUILD_NAMES).map(([k, n]) => crChip(L.build === k, n, 'cr', 'build:' + k)).join(''))
+      + row('Body type', Object.entries(BUILD_NAMES).map(([k, n]) => crChip(L.build === k, k === 'curvy' ? (L.sex === 'f' ? 'Curvy' : 'Stocky') : n, 'cr', 'build:' + k)).join(''))
+      + row('Personality', ARCH_KEYS.map(k => crChip(L.arch === k, ARCH[k].ico + ' ' + ARCH[k].name, 'cr', 'arch:' + k)).join(''))
       + row('Skin tone', SKIN_TONES.map(c => swatch(L.skin === c, c, 'cr', 'skin:' + c)).join('') + `<label class="pick">🎨<input type="color" id="skinPick" value="${hex(L.skin)}"></label>`);
   } else if (crTab === 'face') {
     b = row('Face shape', ['Oval', 'Square', 'Long'].map((n, i) => crChip(L.face === i, n, 'cr', 'face:' + i)).join(''))
@@ -5840,7 +5965,8 @@ function creatorAction(a, v) {
     else L[k] = ['skin', 'hairC', 'hairC2', 'eyeCol', 'face', 'eyes', 'brows'].includes(k) ? +raw : raw;
     if (k === 'headwear' && (raw === 'cap' || raw === 'beanie')) { const H0 = { ...defaultHat(), ...(L.hat || {}) }; if (!HAT_STYLES[raw][H0.style]) H0.style = Object.keys(HAT_STYLES[raw])[0]; L.hat = H0; }
     refreshCreator(); renderCreator(); SND.play('hover');
-    pAct(playerPeng, k === 'build' || k === 'sex' ? 'bounce' : 'nod');
+    if (k === 'arch') { playerPeng.arch = raw; pAct(playerPeng, ARCH[raw].landed); FVOICE.say(playerPeng, 'taunt', true); }
+    else pAct(playerPeng, k === 'build' || k === 'sex' ? 'bounce' : 'nod');
     if (k === 'hair' || k === 'hairC') setFace(playerPeng, 'smug', 1.2);
     return true;
   }
@@ -6014,6 +6140,10 @@ showVS = function (done) {
   _showVS(done);
   const el = $('vsOv'), pts = [[50, 0], [62, 18], [44, 34], [60, 52], [40, 70], [56, 86], [42, 100]];
   el.insertAdjacentHTML('afterbegin', `<div class="kj l">闘</div><div class="kj r">${boss ? '鬼' : '魂'}</div>`);
+  const tp = archTaunt(playerPeng), to = archTaunt(oppPeng);
+  if (tp) el.querySelector('.side.l').insertAdjacentHTML('beforeend', `<div class="vtaunt">${ARCH[playerPeng.arch].ico} “${tp}”</div>`);
+  if (to) el.querySelector('.side.r').insertAdjacentHTML('beforeend', `<div class="vtaunt">“${to}” ${ARCH[oppPeng.arch].ico}</div>`);
+  setTimeout(() => FVOICE.say(oppPeng, 'taunt', true), 500);
   el.insertAdjacentHTML('beforeend', `<svg class="bolt" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#fff" stroke-width="2.2" vector-effect="non-scaling-stroke"/>
     <polyline points="${pts.map(([x, y]) => `${x + 3},${y}`).join(' ')}" fill="none" stroke="#7ffcff" stroke-width="1" vector-effect="non-scaling-stroke" opacity=".7"/></svg>`);
   setTimeout(() => SND.play('zap'), 260);

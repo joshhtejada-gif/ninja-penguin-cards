@@ -41,7 +41,8 @@ function renderCreator() {
   let b = '';
   if (crTab === 'body') {
     b = row('Fighter', crChip(L.sex === 'm', '♂ Male', 'cr', 'sex:m') + crChip(L.sex === 'f', '♀ Female', 'cr', 'sex:f'))
-      + row('Body type', Object.entries(BUILD_NAMES).map(([k, n]) => crChip(L.build === k, n, 'cr', 'build:' + k)).join(''))
+      + row('Body type', Object.entries(BUILD_NAMES).map(([k, n]) => crChip(L.build === k, k === 'curvy' ? (L.sex === 'f' ? 'Curvy' : 'Stocky') : n, 'cr', 'build:' + k)).join(''))
+      + row('Personality', ARCH_KEYS.map(k => crChip(L.arch === k, ARCH[k].ico + ' ' + ARCH[k].name, 'cr', 'arch:' + k)).join(''))
       + row('Skin tone', SKIN_TONES.map(c => swatch(L.skin === c, c, 'cr', 'skin:' + c)).join('') + `<label class="pick">🎨<input type="color" id="skinPick" value="${hex(L.skin)}"></label>`);
   } else if (crTab === 'face') {
     b = row('Face shape', ['Oval', 'Square', 'Long'].map((n, i) => crChip(L.face === i, n, 'cr', 'face:' + i)).join(''))
@@ -83,7 +84,8 @@ function creatorAction(a, v) {
     else L[k] = ['skin', 'hairC', 'hairC2', 'eyeCol', 'face', 'eyes', 'brows'].includes(k) ? +raw : raw;
     if (k === 'headwear' && (raw === 'cap' || raw === 'beanie')) { const H0 = { ...defaultHat(), ...(L.hat || {}) }; if (!HAT_STYLES[raw][H0.style]) H0.style = Object.keys(HAT_STYLES[raw])[0]; L.hat = H0; }
     refreshCreator(); renderCreator(); SND.play('hover');
-    pAct(playerPeng, k === 'build' || k === 'sex' ? 'bounce' : 'nod');
+    if (k === 'arch') { playerPeng.arch = raw; pAct(playerPeng, ARCH[raw].landed); FVOICE.say(playerPeng, 'taunt', true); }
+    else pAct(playerPeng, k === 'build' || k === 'sex' ? 'bounce' : 'nod');
     if (k === 'hair' || k === 'hairC') setFace(playerPeng, 'smug', 1.2);
     return true;
   }

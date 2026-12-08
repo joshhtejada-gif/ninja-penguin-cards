@@ -275,7 +275,7 @@ function startMatch2(kind, B, dj, stage = dj) {
   applyOpp();
   for (const p of [playerPeng, oppPeng]) { p.down = 0; p.fly = 0; p.offX = 0; p.showcase = false; p.kb = 0; p.act = null; }
   setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
-  setDojo(stage); dojoId = dj; SND.setTheme(B ? 'boss' : pick(['phonk', 'eurobeat'])); SND.setDuck(1); VOICE.newMatch();
+  setDojo(stage); dojoId = dj; SND.setTheme(B ? 'boss' : pick(['phonk', 'eurobeat'])); SND.setDuck(1); VOICE.newMatch(); playerPeng.morale = oppPeng.morale = 0;
   MS = { won: 0, lost: 0, ties: 0, best: 0, played: 0, ults: 0, powers: 0, oppHad2: false }; matchAchs = [];
   hand = []; oppHand = []; sched = []; playerHist = [];
   playerColl = []; oppColl = []; oppStreak = 0;
@@ -310,6 +310,7 @@ const TRICK_DESC = { shadow: 'Their card stays hidden this round', lava: 'Lava r
 function beginRound() {
   round++;
   VOICE.round(round);
+  if (round > 1 && typeof archEvent === 'function') { archEvent(playerPeng, 'deal'); archEvent(oppPeng, 'deal'); }
   if (round === 1) announce('ROUND 1', '#ff3a6a', 'FIGHT!');
   eff = effNext; effNext = newEff();
   hand.forEach(o => { o.frozen = false; o.snowed = false; o.card.soaked = false; });
