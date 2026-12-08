@@ -237,7 +237,7 @@ function buildFire() {
   const G = new THREE.Group(), upd = [];
   const D = { group: G, name: 'fire',
     sky: { top: 0x0a0202, horizon: 0x5a1406, bottom: 0x2a0602, sunDir: [0, 1, -.2], sunColor: 0xff5a1a, sunSize: 4, glow: .8, stars: 0, aurora: 0 },
-    fog: [0x2a0804, 16, 48], hemi: [0xffa070, 0x3a0804, .5], sun: [0xffa66a, .8, [2, 9, 6]], rim: 0xff7a2a, rimPower: .55,
+    fog: [0x2a0804, 16, 48], hemi: [0xffa070, 0x3a0804, .45], sun: [0xffb07a, .75, [2, 9, 6]], rim: 0xff7a2a, rimPower: .45,
     grade: { tint: [1.08, .95, .88], sat: 1.15, contrast: 1.08, vignette: .55, shimmer: 1 }, bloom: .85 };
   // the lava sea far below the stone island, glowing and flowing
   const sea = put(G, new THREE.PlaneGeometry(90, 90), lavaShader(1), 0, -1.6, 0, { rx: -Math.PI / 2 });
@@ -274,7 +274,7 @@ function buildFire() {
     place(); b.place = place; bubbles.push(b);
   }
   // lights from the lava below
-  const l1 = new THREE.PointLight(0xff5a10, 1.6, 22), l2 = new THREE.PointLight(0xff7a20, 1.2, 18);
+  const l1 = new THREE.PointLight(0xff5a10, 1.0, 20), l2 = new THREE.PointLight(0xff7a20, .8, 16);
   l1.position.set(-6, -.4, 2); l2.position.set(6, -.4, -2); G.add(l1, l2);
   const embers = new Field(G, { n: 140, tile: 0, colors: [0xff8a2a, 0xffc14a, 0xff5a1a], size: .09, box: [-12, 12, -1.5, 9, -10, 4], vel: [.1, .9, 0], sway: .35, blend: 'add', alpha: .9, twinkle: 3 });
   const embersNear = new Field(G, { n: 14, tile: 0, colors: [0xffa040], size: .22, box: [-5, 5, 0, 5, 3.5, 6], vel: [0, .8, 0], sway: .4, blend: 'add', alpha: .6, twinkle: 4 });
@@ -282,7 +282,7 @@ function buildFire() {
     upd.forEach(f => f(t));
     embers.update(dt, t); embersNear.update(dt, t);
     topMat.emissiveIntensity = 2.2 + Math.sin(t * 1.7) * .6 + Math.sin(t * 4.3) * .15;
-    l1.intensity = 1.5 + Math.sin(t * 7) * .15 + Math.sin(t * 13) * .1; l2.intensity = 1.1 + Math.sin(t * 6 + 1) * .15;
+    l1.intensity = .95 + Math.sin(t * 7) * .12 + Math.sin(t * 13) * .08; l2.intensity = .75 + Math.sin(t * 6 + 1) * .12;
     for (const b of bubbles) {
       b.t += dt;
       if (b.t < 0) { b.m.visible = false; continue; }

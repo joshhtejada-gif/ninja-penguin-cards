@@ -113,6 +113,29 @@ function overlayTex(kind) {
 }
 
 // ---------- 3D cards ----------
+// hover shine, holographic foil for epic and legendary cards, and the deck piles cards are dealt from
+const cardMaskTex = canvasTex(128, 180, (g, w, h) => { rr(g, 2, 2, w - 4, h - 4, 12); g.fillStyle = '#fff'; g.fill(); });
+const shineTex = canvasTex(256, 256, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(.3, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.85)'); gr.addColorStop(.7, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
+shineTex.wrapS = THREE.RepeatWrapping;
+const holoMat = () => new THREE.ShaderMaterial({
+  uniforms: { time: TIME, tilt: { value: new THREE.Vector2() }, op: { value: 0 }, mask: { value: cardMaskTex } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform float time, op; uniform vec2 tilt; uniform sampler2D mask; varying vec2 vUv;
+    void main(){ float h = fract(vUv.x * .8 + vUv.y * .6 + tilt.x * .8 + tilt.y * .5 + time * .07);
+      vec3 rb = .5 + .5 * cos(6.2831 * (h + vec3(0.0, .33, .67)));
+      float band = .25 + .75 * pow(abs(sin((vUv.x - vUv.y) * 6.0 + time * .7 + tilt.x * 4.0)), 5.0);
+      float a = texture2D(mask, vUv).r * op * band * .42; gl_FragColor = vec4(rb * a, a); }`,
+  transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+});
+const deckPiles = {};
+for (const side of ['p', 'o']) {
+  const g = new THREE.Group();
+  for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.4), new THREE.MeshBasicMaterial({ map: backTex, transparent: true, depthTest: false })); m.position.set(i * .025, i * .03, i * .001); m.renderOrder = 3 + i; g.add(m); }
+  g.visible = false; uiCam.add(g); deckPiles[side] = g;
+}
 const cardGeo = new THREE.PlaneGeometry(1, 1.4);
 const glowGeo = new THREE.PlaneGeometry(1.6, 2.0);
 const badgeGeo = new THREE.PlaneGeometry(.42, .42);
@@ -131,9 +154,14 @@ function makeCard(card, faceUp) {
   const glowMesh = new THREE.Mesh(glowGeo, gm);
   glowMesh.position.z = -.005;
   const ov = new THREE.Mesh(cardGeo, om); ov.position.z = .003; ov.visible = false;
+  const sm = new THREE.MeshBasicMaterial({ map: shineTex, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, alphaMap: cardMaskTex });
+  const shine = new THREE.Mesh(cardGeo, sm); shine.position.z = .004;
+  const holo = card.r >= 3 ? new THREE.Mesh(cardGeo, holoMat()) : null;
+  if (holo) holo.position.z = .0035;
   const badge = new THREE.Mesh(badgeGeo, bdm); badge.position.set(.4, -.08, .006); badge.visible = false;
-  grp.add(glowMesh, front, back, ov, badge);
-  const o = { card, grp, front, back, glow: glowMesh, ov, badge, mats: [fm, bm, om, bdm], gm, pos: new THREE.Vector3(), rotY: faceUp ? 0 : Math.PI,
+  grp.add(glowMesh, front, back, ov, badge, shine);
+  if (holo) grp.add(holo);
+  const o = { card, grp, front, back, glow: glowMesh, ov, badge, shine, holo, tiltX: 0, tiltY: 0, mats: [fm, bm, om, bdm], gm, pos: new THREE.Vector3(), rotY: faceUp ? 0 : Math.PI,
     rotZ: 0, scale: 1, opacity: 1, curOp: 1, lit: false, faceUp, phase: rnd(0, 6), frozen: false, ovKind: null, badgeKind: null };
   grp.rotation.y = o.rotY;
   setOrder(o, 10);
@@ -152,10 +180,10 @@ function setBadge(o, kind) {
   o.badgeKind = kind; o.badge.visible = !!kind;
   if (kind) { o.mats[3].map = overlayTex(kind); o.mats[3].needsUpdate = true; }
 }
-function setOrder(o, n) { o.glow.renderOrder = n; o.front.renderOrder = o.back.renderOrder = n + 1; o.ov.renderOrder = n + 2; o.badge.renderOrder = n + 3; }
+function setOrder(o, n) { o.glow.renderOrder = n; o.front.renderOrder = o.back.renderOrder = n + 1; o.ov.renderOrder = n + 2; o.badge.renderOrder = n + 3; o.shine.renderOrder = n + 4; if (o.holo) o.holo.renderOrder = n + 2; }
 function removeCard(o) {
   uiCam.remove(o.grp);
   o.mats[0].map.dispose();
-  o.mats.forEach(m => m.dispose()); o.gm.dispose();
+  o.mats.forEach(m => m.dispose()); o.gm.dispose(); o.shine.material.dispose(); if (o.holo) o.holo.material.dispose();
   allCards.delete(o);
 }

@@ -24,8 +24,7 @@ function updateHUD() {
   const bossTxt = boss ? ' · ' + (boss.trick === 'all' ? (trick ? `🎲 ${TRICK_NAMES[trick]}` : '🎲 Every trick') : BOSS_SHORT[boss.trick]) : '';
   document.querySelector('#oPanel .sub').innerHTML = `Streak<span class="dots">${[0, 1, 2].map(i => `<span class="${i < oppStreak ? 'on' : ''}"></span>`).join('')}</span>` +
     (opp.hasFlip ? ` · 🔄 ${opp.flipUsed ? 'used' : 'ready'}` : '') + bossTxt;
-  document.getElementById('sp').textContent = playerColl.length;
-  document.getElementById('so').textContent = oppColl.length;
+  for (const [id, v] of [['sp', playerColl.length], ['so', oppColl.length]]) { const el = document.getElementById(id); if (el.textContent !== String(v)) { el.textContent = v; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
   updateTime();
   if (Math.abs(hudEl.getBoundingClientRect().bottom + 6 - lastHud) > 1) layout();
 }
@@ -66,8 +65,8 @@ const openScreen = () => SCREENS.find(id => !$(id).classList.contains('hide'));
 const muteLabel = () => S.muted ? '🔇 Sound: Off' : '🔊 Sound: On';
 
 function goMenu() {
-  state = 'menu'; paused = false; sched = []; camAnim = null;
-  camera.position.copy(CAM_POS); camLook.copy(CAM_LOOK); camera.lookAt(camLook);
+  state = 'menu'; paused = false; sched = []; fightTok++; attacking = false;
+  camReset(0); DIM.target = 0; grade.frost.value = 0; bars(false); $('skipBtn').classList.add('hide'); TS.slowT = 0; TS.stopT = 0;
   [...allCards].forEach(removeCard); hand = []; oppHand = [];
   hideEv(); lava.visible = false;
   hudEl.style.visibility = bottomEl.style.visibility = 'hidden';
@@ -359,10 +358,14 @@ function handIndexAt(e) {
   return hit ? hand.findIndex(o => o.front === hit.object) : -1;
 }
 addEventListener('pointerdown', () => SND.init(), true);
+const hover = { o: null, u: .5, v: .5 };
 renderer.domElement.addEventListener('pointermove', e => {
+  hover.o = null;
   if (state !== 'pick' || paused || e.pointerType !== 'mouse') return;
-  const i = handIndexAt(e);
-  if (i >= 0 && i !== selIdx) { selIdx = i; layoutHand(); }
+  pointer.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(pointer, uiCam);
+  const hit = raycaster.intersectObjects(hand.map(o => o.front))[0];
+  if (hit) { const i = hand.findIndex(o => o.front === hit.object); hover.o = hand[i]; hover.u = hit.uv.x; hover.v = hit.uv.y; if (i !== selIdx) { selIdx = i; layoutHand(); SND.play('hover'); } }
 });
 renderer.domElement.addEventListener('pointerdown', e => {
   if (state !== 'pick' || paused) return;
@@ -372,6 +375,7 @@ renderer.domElement.addEventListener('pointerdown', e => {
 evOv.addEventListener('pointerdown', e => { if (ev && ev.tap && !paused && !e.target.closest('[data-k]')) { e.preventDefault(); ev.tap(); } });
 flipEl.addEventListener('pointerdown', e => { e.stopPropagation(); if (!paused) toggleFlip(); });
 $('pauseBtn').addEventListener('pointerdown', e => { e.stopPropagation(); togglePause(); });
+$('skipBtn').addEventListener('pointerdown', e => { e.stopPropagation(); CUT.skip = true; if (CUT.res) CUT.res(); $('skipBtn').classList.add('hide'); });
 addEventListener('keydown', e => {
   SND.init();
   const k = e.key;
@@ -408,12 +412,14 @@ function tick() {
   const realDt = clock.getDelta(), dt = Math.min(realDt, .05);
   perfMonitor(realDt);
   if (!paused) {
-    now += dt;
+    updateReal(dt);
+    const gdt = gameDt(dt);
+    now += gdt;
     const due = sched.filter(s => s.t <= now).sort((a, b) => a.t - b.t);
     sched = sched.filter(s => s.t > now);
     due.forEach(s => s.fn());
 
-    if (state === 'pick' || state === 'reveal') {
+    if (state === 'pick' || (state === 'reveal' && !attacking)) {
       timeLeft = Math.max(0, timeLeft - dt);
       updateTime();
       if (timeLeft <= 0 && state === 'pick') checkEnd();
@@ -428,14 +434,19 @@ function tick() {
         SND.play('swoosh', .12);
       }
     }
-    for (let i = fx.length - 1; i >= 0; i--) if (!fx[i].update(dt)) fx.splice(i, 1);
-    updateParticles(dt, now);
+    for (let i = fx.length - 1; i >= 0; i--) if (!fx[i].update(gdt)) fx.splice(i, 1);
+    updateParticles(gdt, now);
 
     const k = 1 - Math.exp(-dt * 12);
     for (const o of allCards) {
       o.grp.position.lerp(o.pos, k);
-      o.grp.rotation.y += (o.rotY - o.grp.rotation.y) * k;
+      const hv = hover.o === o && o.lit;
+      o.tiltX += ((hv ? (hover.v - .5) * -.55 : 0) - o.tiltX) * k; o.tiltY += ((hv ? (hover.u - .5) * .6 : 0) - o.tiltY) * k;
+      o.grp.rotation.x = o.tiltX;
+      o.grp.rotation.y += (o.rotY + o.tiltY - o.grp.rotation.y) * k;
       o.grp.rotation.z += (o.rotZ - o.grp.rotation.z) * k;
+      o.shine.material.opacity += ((hv ? .5 : 0) - o.shine.material.opacity) * k; shineTex.offset.x = hv ? -(hover.u - .5) * 1.2 : shineTex.offset.x;
+      if (o.holo) { o.holo.material.uniforms.op.value = o.faceUp ? o.curOp : 0; o.holo.material.uniforms.tilt.value.set(o.tiltY, o.tiltX); }
       if (o.shake > 0) { o.shake -= dt; o.grp.rotation.z = Math.sin(now * 70) * .09; }
       o.grp.scale.setScalar(o.grp.scale.x + (o.scale - o.grp.scale.x) * k);
       o.curOp += (o.opacity - o.curOp) * k;
@@ -446,9 +457,9 @@ function tick() {
       o.gm.color.set(o.lit ? '#ffe066' : o.card.p ? '#7ffcff' : R.hex);
       o.gm.opacity += (target * o.curOp - o.gm.opacity) * k;
     }
-    animPenguin(playerPeng, dt);
-    animPenguin(oppPeng, dt);
-    updateDojo(dt, now);
+    animPenguin(playerPeng, gdt);
+    animPenguin(oppPeng, gdt);
+    updateDojo(gdt, now);
     updateCam(dt);
   }
   composer.render();

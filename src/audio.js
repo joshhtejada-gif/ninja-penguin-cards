@@ -114,6 +114,14 @@ const SND = (() => {
     buzz() { tone({ f: 110, type: 'square', dur: .3, vol: .12, lp: 900 }); tone({ f: 116, type: 'square', dur: .3, vol: .1, lp: 900 }); },
     burn() { noise({ dur: .6, vol: .35, a: .02, f: 1500, f2: 400, q: .8 }); },
     pack() { const t = T(); noise({ t, dur: .3, vol: .3, a: .01, type: 'highpass', f: 1500 }); fxs.sparkle(); },
+    ultimate() { const t = T(); tone({ t, f: 55, f2: 30, dur: 1.6, vol: .6 }); noise({ t, dur: 1.2, vol: .3, type: 'lowpass', f: 400, f2: 80 }); [48, 55, 60, 64].forEach(m => tone({ t: t + .05, f: mf(m), type: 'sawtooth', dur: 1.4, vol: .05, lp: 1200, vib: 4 })); },
+    cutin() { const t = T(); noise({ t, dur: .35, vol: .35, a: .02, f: 800, f2: 6000, q: 1.5 }); tone({ t: t + .25, f: 2400, f2: 3200, dur: .5, vol: .06, echoAmt: .4 }); },
+    slam() { const t = T(); tone({ t, f: 90, f2: 40, dur: .5, vol: .7 }); noise({ t, dur: .4, vol: .45, type: 'lowpass', f: 2200, f2: 200 }); noise({ t: t + .02, dur: 1.2, vol: .12, a: .01, type: 'highpass', f: 5000 }); },
+    announce() { const t = T(); [72, 76, 79].forEach((m, i) => tone({ t: t + i * .04, f: mf(m), type: 'square', dur: .25, vol: .06, lp: 2600 })); tone({ t: t + .12, f: mf(84), type: 'triangle', dur: .4, vol: .12 }); },
+    roar() { const t = T(); tone({ t, f: 900, f2: 300, slide: .8, type: 'sawtooth', dur: .9, vol: .12, lp: 2500, vib: 30 }); noise({ t, dur: .9, vol: .2, f: 1200, f2: 500, q: 2 }); },
+    freezeAll() { const t = T(); for (let i = 0; i < 14; i++) tone({ t: t + i * .04, f: mf(90 + (i * 5) % 14), dur: .6, vol: .05, echoAmt: .5 }); noise({ t, dur: 1.2, vol: .15, a: .3, type: 'highpass', f: 4000 }); },
+    whoosh() { noise({ dur: .22, vol: .25, a: .05, f: 400, f2: 2400, q: 1.2 }); },
+    hover() { tone({ f: 1400, f2: 1700, dur: .03, vol: .035, type: 'sine' }); },
   };
   // ----- music: a small step sequencer, one theme per dojo -----
   const M = (t, m, dur, vol, type = 'triangle', extra = {}) => tone({ t, f: mf(m), dur, vol, type, dest: mus, ...extra });

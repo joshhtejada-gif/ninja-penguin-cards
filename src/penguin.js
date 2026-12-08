@@ -134,7 +134,10 @@ function makePenguin() {
 }
 function setBelt(p, b) { p.mats.belt.color.setHex(BELTS[b][1]); p.stripe.visible = b === 8; }
 function setFace(p, name, dur = 1.2) { p.faceTmp = name; p.faceTmpT = dur; }
-function pAct(p, name, o = {}) { p.act = { name, t: 0, dur: o.dur ?? ACT_DUR[name] ?? 1, ...o }; p.idleT = rnd(5, 9); }
+function pAct(p, name, o = {}) {
+  if (p.act && p.act.done) { const d = p.act.done; p.act.done = null; d(); }
+  p.act = { name, t: 0, dur: o.dur ?? ACT_DUR[name] ?? 1, ...o }; p.idleT = rnd(5, 9);
+}
 const ACT_DUR = { hop: .7, cheer: 2, strike: .55, knockback: .9, launch: 1.6, tap: 1.8, stretch: 1.7, bow: 1.4, look: 2.2, bounce: 1.2,
   fistpump: 1.1, spin: 1.1, slide: 1, sit: 99, fall: 1.2, stomp: 1.6, nod: .5 };
 const sm = (a, b, u) => { const k = clamp((u - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };

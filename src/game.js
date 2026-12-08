@@ -27,7 +27,12 @@ let flipUsed = false, flipArmed = false, now = 0, sched = [], restartAt = 0, pau
 let opp = makeOpp(), nextOpp = opp;
 let matchKind = 'normal', boss = null, round = 0, pile = [], usedPile = [];
 const newEff = () => ({ low: false, pMod: 0, oMod: 0, blockP: null, blockO: null, change: null });
-let eff = newEff(), effNext = newEff(), trick = null, lastPlayed = null, stormMod = 0, ev = null, phantomT = 3;
+let eff = newEff(), effNext = newEff(), trick = null, lastPlayed = null, stormMod = 0, ev = null, phantomT = 3, pStreak = 0, lostRounds = 0;
+function roundEmote(w, l) {
+  if (w.act || w.down) return;
+  pAct(w, pick(['fistpump', 'hop', 'bow', 'nod'])); setFace(w, 'smug', 1.6);
+  if (l === playerPeng && oppStreak >= 2) setFace(l, 'angry', 2);
+}
 applyOpp();
 const schedule = (delay, fn) => sched.push({ t: now + delay, fn });
 
@@ -129,6 +134,9 @@ function layout() {
   const battleY = handTop + 60 / ppu + .7 * bs;
   const oppY = visH / 2 - hudPx / ppu - .7 * os - .05;
   L = { visH, visW, s, os, bs, handY, battleY, oppY, bx: .7 * bs };
+  const pp = deckPiles.p, po = deckPiles.o, room = visW / 2 - 3.3 * s;
+  pp.visible = room > .1; pp.position.set(visW / 2 - .75 * s, handY - .05 * s, -D); pp.scale.setScalar(s * .85); pp.rotation.z = .12;
+  po.visible = true; po.position.set(-visW / 2 + .6 * os + .15, oppY, -D); po.scale.setScalar(os * .9); po.rotation.z = -.1;
   bottomEl.style.bottom = ((handTop + visH / 2) * ppu) + 'px';
   msgEl.style.bottom = ((battleY + .7 * bs + visH / 2) * ppu + 4) + 'px';
   const visW8 = 2 * 8.3 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
@@ -170,15 +178,18 @@ function drawPlayerCard() {
   if (i < 0 && pile.length) i = 0;
   return i >= 0 ? pile.splice(i, 1)[0] : genCard({ el: pick(ELEMENTS.filter(e => cnt[e] < 3)), r: 0 });
 }
+function fromDeck(o, side, s) {
+  const pile = deckPiles[side];
+  if (pile.visible) { o.grp.position.copy(pile.position); o.grp.rotation.y = Math.PI; o.grp.rotation.z = side === 'p' ? .4 : -.4; o.grp.scale.setScalar(pile.scale.x); SND.play('swoosh', .12); }
+  else { o.grp.position.set(0, side === 'p' ? -L.visH / 2 - 1 : L.visH / 2 + 1, -D); o.grp.scale.setScalar(s); }
+}
 function deal() {
   const o = makeCard(drawPlayerCard(), true);
-  o.grp.position.set(0, -L.visH / 2 - 1, -D);
-  o.grp.scale.setScalar(L.s);
+  fromDeck(o, 'p', L.s);
   hand.push(o);
   const cnt = elCount(oppHand);
   const t = makeCard(genCard({ el: pick(ELEMENTS.filter(e => cnt[e] < 3)), w: opp.w, power: opp.power }), false); // opponent cards stay face down
-  t.grp.position.set(0, L.visH / 2 + 1, -D);
-  t.grp.scale.setScalar(L.os);
+  fromDeck(t, 'o', L.os);
   oppHand.push(t);
 }
 
@@ -200,7 +211,8 @@ function startMatch(kind = 'normal', B = null) {
   playerColl = []; oppColl = []; oppStreak = 0;
   timeLeft = MATCH_TIME; flipUsed = false; flipArmed = false; opp.flipUsed = false;
   pile = shuffle(S.deck.map(cardFromId)); usedPile = [];
-  round = 0; eff = newEff(); effNext = newEff(); trick = null; lastPlayed = null; stormMod = 0; ev = null; phantomT = 3;
+  round = 0; eff = newEff(); effNext = newEff(); trick = null; lastPlayed = null; stormMod = 0; ev = null; phantomT = 3; pStreak = 0; lostRounds = 0;
+  fightTok++; attacking = false; DIM.target = 0; camReset(0);
   hideEv();
   for (let i = 0; i < 5; i++) deal();
   selIdx = 2;
@@ -281,6 +293,7 @@ function play(i) {
   mine.pos.set(-L.bx, L.battleY, -D); mine.scale = L.bs; mine.lit = false;
   theirs.pos.set(L.bx, L.battleY, -D); theirs.scale = L.bs;
   setOrder(mine, 20); setOrder(theirs, 20);
+  camTo(V(0, 2.05, 7.05), V(0, .95, 0), .6);
   selIdx = Math.min(selIdx, hand.length - 1);
   layoutHand(); layoutOpp();
   // flip the opponent's card face up, let both sit side by side, then attack
@@ -328,7 +341,7 @@ function resolve(mine, theirs, flip, hidden) {
   const a = mine.card, b = theirs.card;
   const res = duel(a, b, flip);
   if (res === 0) {
-    oppStreak = 0;
+    oppStreak = 0; pStreak = 0;
     usedPile.push(a);
     showMsg('Tie!', '#f3ead6', hidden ? 'Both cards are discarded' : 'Same element and number · both cards discarded');
     SND.play('hit', 'snow', 2);
@@ -345,7 +358,8 @@ function resolve(mine, theirs, flip, hidden) {
   else why = `${EMOJI[we.el]} beats ${EMOJI[le.el]}${flip ? ' (flipped!)' : ''}`;
   const wp = won ? playerPeng : oppPeng, lp = won ? oppPeng : playerPeng;
   (won ? mine : theirs).scale = L.bs * 1.12;
-  attack(hidden && !won ? 'shadow' : we.el, wp, lp, () => {
+  const oppStreakBefore = oppStreak;
+  performAttack({ card: wc, el: hidden && !won ? 'shadow' : we.el, num: we.num, from: wp, to: lp, hidden: hidden && !won, onHit: () => {
     if (state !== 'reveal') return; // the match ended (quit) while the attack was flying
     if (won) {
       playerColl.push(a); oppStreak = 0;
@@ -358,14 +372,21 @@ function resolve(mine, theirs, flip, hidden) {
     const pw = wc.p ? triggerPower(wc, won ? 'p' : 'o') : '';
     if (won) showMsg('You win the round!', '#7dff8a', why + (pw || ' · you keep your card'));
     else showMsg(`${opp.name} wins the round`, '#ff7b6b', why + pw);
-    schedule(.25, () => { wp.hop = .7; });
+    schedule(1.0, () => roundEmote(wp, lp));
+    if (won) {
+      pStreak++;
+      if (pStreak >= 2) announce(`COMBO x${pStreak}!`, '#ffd76a', `${pStreak} rounds in a row`);
+      else if (we.el !== le.el && le.num > we.num) announce('SUPER EFFECTIVE!', hex(ELHEX[we.el]), `${EMOJI[we.el]} beats a higher ${EMOJI[le.el]}`);
+      else if ((we.el === le.el && we.num - le.num === 1) || oppStreakBefore === 2) announce('CLOSE CALL!', '#ff9a6a', oppStreakBefore === 2 ? 'Streak broken!' : 'Won by a single point');
+    } else { pStreak = 0; lostRounds++; }
     updateHUD();
     schedule(pw ? 2 : 1.3, () => finish(mine, theirs));
-  }, we.num);
+  } });
 }
 
 function finish(mine, theirs) {
   removeCard(mine); removeCard(theirs);
+  camReset(.6);
   msgEl.classList.remove('show');
   if (checkEnd()) return;
   const all = boss && boss.trick === 'all', steps = [];
@@ -525,7 +546,9 @@ function phantomEvent(done) {
 function end(outcome, reason) {
   state = 'ending';
   sched = []; // drop anything still pending from the round that was in progress
-  hideEv(); paused = false;
+  fightTok++; attacking = false; DIM.target = 0; bars(false); $('skipBtn').classList.add('hide');
+  if (outcome === 'win' && lostRounds === 0) setTimeout(() => announce('FLAWLESS!', '#7dff8a', 'You never lost a round'), 200);
+  if (outcome === 'win') setFace(playerPeng, 'happy', 4); else if (outcome === 'lose') { setFace(playerPeng, 'sad', 5); setFace(oppPeng, 'happy', 4); }  hideEv(); paused = false;
   document.getElementById('pauseOv').classList.add('hide');
   [...allCards].forEach(removeCard); hand = []; oppHand = [];
   lava.visible = false; oppPeng.offX = 0;
@@ -553,19 +576,6 @@ function end(outcome, reason) {
   return true;
 }
 
-// camera moves for the boss-defeated cinematic
-let camAnim = null;
-const camLook = CAM_LOOK.clone();
-function camTo(pos, look, dur) { camAnim = { t: 0, dur, p0: camera.position.clone(), p1: pos.clone(), l0: camLook.clone(), l1: look.clone() }; }
-function updateCam(dt) {
-  if (!camAnim) return;
-  camAnim.t += dt;
-  const u = Math.min(1, camAnim.t / camAnim.dur), e = u * u * (3 - 2 * u);
-  camera.position.lerpVectors(camAnim.p0, camAnim.p1, e);
-  camLook.lerpVectors(camAnim.l0, camAnim.l1, e);
-  camera.lookAt(camLook);
-  if (u >= 1) camAnim = null;
-}
 function cinematic(done) {
   state = 'cine';
   msgEl.classList.remove('show');
