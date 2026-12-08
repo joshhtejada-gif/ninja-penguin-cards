@@ -43,7 +43,7 @@ const JP = {
   'your collection': 'コレクション', 'your cards': '手持ちカード', "storm's meter": 'ストームメーター', fighter: 'ファイター', 'body type': '体型', 'skin tone': '肌の色',
   'face shape': '顔の形', eyes: '目', eyebrows: '眉', 'eye colour': '瞳の色', marks: '特徴', haircut: '髪型', colour: '髪色', style: 'スタイル', 'second colour': 'サブカラー',
   headwear: '帽子', eyewear: 'メガネ', 'music volume': 'BGM音量', 'sound effects': '効果音', graphics: '画質', 'skip legendary cutscenes': '必殺演出スキップ',
-  'retro filter (pixels + dither)': 'レトロフィルター', 'crt scanlines': 'ブラウン管', 'announcer voice': '実況ボイス', 'announcer volume': '実況音量',
+  'retro filter (soft blur + grain)': 'レトロフィルター', 'crt scanlines': 'ブラウン管', 'announcer voice': '実況ボイス', 'announcer volume': '実況音量',
   wins: '勝利', losses: '敗北', 'win rate': '勝率', 'best win streak': '最多連勝', 'favorite element': '得意属性', 'packs opened': '開封パック', 'rarest card owned': '最高レア',
   'matches played in each dojo': '道場別試合数', 'bosses beaten': '撃破ボス', 'rounds won': '勝ちラウンド', 'rounds lost': '負けラウンド', 'best combo': '最大コンボ',
   'cards played': '使用カード', ultimates: '必殺技', 'powers used': 'パワー使用', 'special rule': '特別ルール', 'classic dojo': 'クラシック道場', 'fire dojo': '炎の道場',

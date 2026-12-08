@@ -557,7 +557,7 @@ function tick() {
   requestAnimationFrame(tick);
   const realDt = clock.getDelta(), dt = Math.min(realDt, .05);
   perfMonitor(realDt);
-  rainUpdate(Math.min(realDt, .05)); crtPass.uniforms.time.value += realDt;
+  rainUpdate(Math.min(realDt, .05)); crtPass.uniforms.time.value += realDt; retroPass.uniforms.time.value += realDt;
   if (HUB.on) hubUpdate(Math.min(realDt, .05));
   if (!paused) {
     updateReal(dt);

@@ -83,7 +83,7 @@ function openSettings(fromPause) {
     <div class="setrow"><label for="setSfx">🔊 Sound effects</label><input type="range" id="setSfx" min="0" max="100" value="${Math.round(s.sfx * 100)}"></div>
     <div class="setrow"><label>🖥️ Graphics</label><div class="seg">${['auto', 'low', 'medium', 'high'].map(q => `<button class="btn ${s.quality === q ? 'sel' : ''}" data-a="quality" data-v="${q}">${cap(q)}</button>`).join('')}</div></div>
     <div class="setrow"><label for="setSkip">🎬 Skip legendary cutscenes</label><input type="checkbox" id="setSkip" ${s.skipCutscenes ? 'checked' : ''}></div>
-    <div class="setrow"><label for="setRetro">📼 Retro filter (pixels + dither)</label><input type="checkbox" id="setRetro" ${s.retro ? 'checked' : ''}></div>
+    <div class="setrow"><label for="setRetro">📼 Retro filter (soft blur + grain)</label><input type="checkbox" id="setRetro" ${s.retro ? 'checked' : ''}></div>
     <div class="setrow"><label for="setCrt">📺 CRT scanlines</label><input type="checkbox" id="setCrt" ${s.crt ? 'checked' : ''}></div>
     <div class="setrow"><label for="setAnn">🎙️ Announcer voice</label><input type="checkbox" id="setAnn" ${s.announcer ? 'checked' : ''}></div>
     <div class="setrow"><label for="setVoice">🗣️ Announcer volume</label><input type="range" id="setVoice" min="0" max="100" value="${Math.round(s.voice * 100)}"></div>

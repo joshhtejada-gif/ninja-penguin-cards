@@ -16,7 +16,7 @@ function randomLook() {
   const L = randomFighter(pick(['fire', 'water', 'snow', 'classic']));
   const own = OUTFITS.filter(outfitUnlocked);
   wearOutfit(L, pick(own));
-  L.headwear = pick(['headband', 'headband', 'none', 'beanie', 'capb', 'capf', 'bandana']);
+  L.headwear = pick(['headband', 'headband', 'none', 'beanie', 'cap', 'cap', 'bandana']); L.hat = randomHat(L.headwear === 'cap' ? 'cap' : 'beanie');
   delete L.band; delete L.glow; delete L.aura; delete L.ghost; delete L.beard;
   return L;
 }
@@ -48,14 +48,22 @@ function renderCreator() {
       + row('Eyes', ['Classic', 'Round', 'Narrow'].map((n, i) => crChip(L.eyes === i, n, 'cr', 'eyes:' + i)).join(''))
       + row('Eyebrows', ['Straight', 'Arched', 'Thick'].map((n, i) => crChip(L.brows === i, n, 'cr', 'brows:' + i)).join(''))
       + row('Eye colour', EYE_COLORS.map(c => swatch(L.eyeCol === c, c, 'cr', 'eyeCol:' + c)).join(''))
-      + row('Marks', [['none', 'None'], ['freckles', 'Freckles'], ['beauty', 'Beauty mark'], ['scar', 'Scar']].map(([k, n]) => crChip(L.mark === k, n, 'cr', 'mark:' + k)).join(''));
+      + row('Marks', [['none', 'None'], ['freckles', 'Freckles'], ['beauty', 'Beauty mark'], ['scar', 'Scar']].map(([k, n]) => crChip(L.mark === k, n, 'cr', 'mark:' + k)).join(''))
+      + row('Eyeliner', crChip((L.liner ?? L.sex === 'f') === true, 'On', 'cr', 'liner:on') + crChip((L.liner ?? L.sex === 'f') === false, 'Off', 'cr', 'liner:off'));
   } else if (crTab === 'hair') {
     b = row('Haircut', `<div class="hgrid">${Object.entries(HAIRCUTS).map(([k, n]) => crChip(L.hair === k, n, 'cr', 'hair:' + k)).join('')}</div>`)
       + row('Colour', HAIR_COLORS.map(([n, c]) => swatch(L.hairC === c, c, 'cr', 'hairC:' + c, `title="${n}"`)).join('') + `<label class="pick">🎨<input type="color" id="hairPick" value="${hex(L.hairC)}"></label>`)
       + row('Style', Object.entries(HAIR_MODES).map(([k, n]) => crChip(L.hairMode === k, n, 'cr', 'hairMode:' + k)).join(''))
       + (L.hairMode !== 'solid' ? row('Second colour', HAIR_COLORS.map(([n, c]) => swatch(L.hairC2 === c, c, 'cr', 'hairC2:' + c, `title="${n}"`)).join('')) : '');
   } else {
-    b = row('Headwear', Object.entries(HEADWEAR).map(([k, n]) => crChip(L.headwear === k, n, 'cr', 'headwear:' + k)).join(''))
+    const hw = L.headwear === 'capf' || L.headwear === 'capb' ? 'cap' : L.headwear, Hh = { ...defaultHat(), ...(L.hat || {}) }, hat = hw === 'cap' || hw === 'beanie';
+    b = row('Headwear', Object.entries(HEADWEAR).map(([k, n]) => crChip(hw === k, n, 'cr', 'headwear:' + k)).join(''))
+      + (hat ? row('Style', Object.entries(HAT_STYLES[hw]).map(([k, n]) => crChip(Hh.style === k, n, 'cr', 'hat.style:' + k)).join(''))
+        + (hw === 'cap' && Hh.style !== 'bucket' ? row('Worn', Object.entries(HAT_WEAR).map(([k, n]) => crChip(Hh.wear === k, n, 'cr', 'hat.wear:' + k)).join('')) : '')
+        + row('Main colour', HAT_COLORS.map(cc => swatch(Hh.c1 === cc, cc, 'cr', 'hat.c1:' + cc)).join(''))
+        + row('Second colour', HAT_COLORS.map(cc => swatch(Hh.c2 === cc, cc, 'cr', 'hat.c2:' + cc)).join(''))
+        + row('Pattern', Object.entries(HAT_PATTERNS).map(([k, n]) => crChip(Hh.pattern === k, n, 'cr', 'hat.pattern:' + k)).join(''))
+        + row('Patch', Object.entries(HAT_PATCHES).map(([k, n]) => crChip(Hh.patch === k, n, 'cr', 'hat.patch:' + k)).join('')) : '')
       + row('Eyewear', Object.entries(EYEWEAR).map(([k, n]) => crChip(L.eyewear === k, n, 'cr', 'eyewear:' + k)).join(''));
   }
   $('custBox').innerHTML = `<h2>Create Your Fighter</h2>
@@ -70,7 +78,10 @@ function creatorAction(a, v) {
   if (a === 'crtab') { crTab = v; renderCreator(); creatorCam(); return true; }
   if (a === 'cr') {
     const i = v.indexOf(':'), k = v.slice(0, i), raw = v.slice(i + 1);
-    L[k] = ['skin', 'hairC', 'hairC2', 'eyeCol', 'face', 'eyes', 'brows'].includes(k) ? +raw : raw;
+    if (k.startsWith('hat.')) { const sub = k.slice(4); L.hat = { ...defaultHat(), ...(L.hat || {}), [sub]: sub === 'c1' || sub === 'c2' ? +raw : raw }; }
+    else if (k === 'liner') L.liner = raw === 'on';
+    else L[k] = ['skin', 'hairC', 'hairC2', 'eyeCol', 'face', 'eyes', 'brows'].includes(k) ? +raw : raw;
+    if (k === 'headwear' && (raw === 'cap' || raw === 'beanie')) { const H0 = { ...defaultHat(), ...(L.hat || {}) }; if (!HAT_STYLES[raw][H0.style]) H0.style = Object.keys(HAT_STYLES[raw])[0]; L.hat = H0; }
     refreshCreator(); renderCreator(); SND.play('hover');
     pAct(playerPeng, k === 'build' || k === 'sex' ? 'bounce' : 'nod');
     if (k === 'hair' || k === 'hairC') setFace(playerPeng, 'smug', 1.2);

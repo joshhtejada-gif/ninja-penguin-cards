@@ -71,16 +71,15 @@ uiPass.clear = false; uiPass.clearDepth = true;
 const gradePass = new THREE.ShaderPass(GradeShader);
 const fxaaPass = new THREE.ShaderPass(THREE.FXAAShader);
 // retro filter (before the cards are drawn, so cards stay sharp): chunky pixels, 15-bit colour with ordered dither
-const RetroShader = { uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2(1, 1) }, px: { value: 2 } },
+const RetroShader = { uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2(1, 1) }, px: { value: 2 }, time: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 res; uniform float px; varying vec2 vUv;
-    float bayer(vec2 p){ p = mod(floor(p), 4.0); int i = int(p.x + p.y * 4.0);
-      float m[16]; m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
-      for (int k = 0; k < 16; k++) if (k == i) return m[k] / 16.0; return 0.0; }
-    void main(){ vec2 cell = res / px; vec2 uv = (floor(vUv * cell) + .5) / cell;
-      vec4 c = texture2D(tDiffuse, uv); vec2 pp = floor(vUv * cell);
-      float d = (bayer(pp) - .5) * .55; vec3 q = floor(clamp(c.rgb, 0.0, 64.0) * 47.0 + .5 + d) / 47.0;
-      gl_FragColor = vec4(mix(c.rgb, max(q, 0.0), step(c.r + c.g + c.b, 3.0) * .85), c.a); }` };
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 res; uniform float px, time; varying vec2 vUv;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    void main(){ vec2 o = px * .45 / res; // an old console screenshot: a slight soft blur, muted colours, faint grain
+      vec4 c = texture2D(tDiffuse, vUv) * .4 + (texture2D(tDiffuse, vUv + vec2(o.x, o.y)) + texture2D(tDiffuse, vUv - vec2(o.x, o.y)) + texture2D(tDiffuse, vUv + vec2(o.x, -o.y)) + texture2D(tDiffuse, vUv + vec2(-o.x, o.y))) * .15;
+      float l = dot(c.rgb, vec3(.299, .587, .114)); vec3 col = mix(vec3(l), c.rgb, .86);
+      col = col * .94 + .028; col += (h(vUv * res + fract(time) * 91.0) - .5) * .035;
+      gl_FragColor = vec4(col, c.a); }` };
 const retroPass = new THREE.ShaderPass(RetroShader);
 // optional CRT: scanlines, an aperture grille, a little colour fringing and a soft glow
 const CRTShader = { uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2(1, 1) }, time: { value: 0 } },
@@ -125,7 +124,7 @@ function resizeRender() {
   composer.setSize(w, h);
   bloomPass.resolution.set(w, h);
   fxaaPass.uniforms.resolution.value.set(1 / (w * perf.pr), 1 / (h * perf.pr));
-  retroPass.uniforms.res.value.set(w * perf.pr, h * perf.pr); retroPass.uniforms.px.value = Math.max(2, Math.round(perf.pr * 2.4));
+  retroPass.uniforms.res.value.set(w * perf.pr, h * perf.pr); retroPass.uniforms.px.value = Math.max(1, perf.pr * 1.6);
   crtPass.uniforms.res.value.set(w * perf.pr, h * perf.pr);
   for (const c of [camera, uiCam]) { c.aspect = w / h; c.updateProjectionMatrix(); }
   PART.scale.value = h * perf.pr / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
