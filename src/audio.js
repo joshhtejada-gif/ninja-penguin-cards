@@ -124,6 +124,8 @@ const SND = (() => {
     hover() { tone({ f: 1400, f2: 1700, dur: .03, vol: .035, type: 'sine' }); },
     voiceFx(h = 1) { const t = T(); tone({ t, f: 70, f2: 34, dur: .8, vol: .35 * h }); noise({ t, dur: .5, vol: .12 * h, a: .02, type: 'lowpass', f: 900, f2: 200, echoAmt: .9 });
       noise({ t: t + .05, dur: 1.4, vol: .05 * h, a: .3, type: 'bandpass', f: 700, q: .6, echoAmt: .8 }); }, // arena boom and a hall tail
+    screech() { const t = T(); noise({ t, dur: .9, vol: .22, a: .05, type: 'bandpass', f: 2600, f2: 1900, q: 9 }); noise({ t: t + .1, dur: .7, vol: .12, a: .05, type: 'bandpass', f: 3400, f2: 2400, q: 12 });
+      tone({ t, f: 90, f2: 260, slide: .5, type: 'sawtooth', dur: .9, vol: .1, lp: 900 }); tone({ t: t + .45, f: 240, f2: 130, type: 'sawtooth', dur: .5, vol: .06, lp: 700 }); },
     crack() { const t = T(); noise({ t, dur: .06, vol: .45, a: .002, type: 'highpass', f: 2500 }); tone({ t, f: 1800, f2: 200, dur: .08, vol: .12, type: 'square', lp: 4000 }); },
   };
   // ----- music: a small step sequencer, one theme per dojo -----

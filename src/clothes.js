@@ -109,7 +109,7 @@ function buildJacket(p, J, L, d) {
   sh(lathe(pts, .74, d), p.body, 0, 1);
   if (J.long) sh(lathe([[.215 * d.hw * big, d.waistY], [.235 * d.hw * big, d.hipY], [.31 * d.hw * big, d.hipY - .5 * d.H]], .8), p.body, 0, 1);
   const col = new THREE.Mesh(new THREE.TorusGeometry(.085, .03, 5, 12), new THREE.MeshLambertMaterial({ color: J.color })); col.position.y = 1.6 * d.H; col.rotation.x = Math.PI / 2; p.body.add(col);
-  if (J.hood) { const h = new THREE.Mesh(new THREE.SphereGeometry(.17, 10, 8, 0, Math.PI * 2, 0, Math.PI * .6), new THREE.MeshLambertMaterial({ color: J.color, side: THREE.DoubleSide })); h.position.set(0, 1.6 * d.H, -.1); h.rotation.x = -1.9; h.scale.set(1.1, 1, .8); p.body.add(h); }
+  if (J.hood) { const h = new THREE.Mesh(new THREE.SphereGeometry(.17, 10, 8, 0, Math.PI * 2, 0, Math.PI * .6), new THREE.MeshLambertMaterial({ color: J.color, side: THREE.DoubleSide })); h.position.set(0, 1.55 * d.H, -.17); h.rotation.x = -2.5; h.scale.set(1.05, .55, .85); p.body.add(h); }
   if (!J.noSleeves) for (const a of p.arms) {
     const w = J.wide ? 1.35 : 1, sm = new THREE.MeshLambertMaterial({ color: J.color });
     if (d.op < 1) { sm.transparent = true; sm.opacity = d.op; }

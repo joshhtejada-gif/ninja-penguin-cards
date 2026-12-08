@@ -64,7 +64,7 @@ function flash(v = .85) {
 }
 
 // ---------- screens ----------
-const SCREENS = ['clanOv', 'mapOv', 'loadoutOv', 'titleOv', 'menuOv', 'rulesOv', 'introOv', 'endOv', 'pauseOv', 'packOv', 'cardsOv', 'custOv', 'statsOv', 'setOv', 'achOv'];
+const SCREENS = ['selOv', 'clanOv', 'mapOv', 'loadoutOv', 'titleOv', 'menuOv', 'rulesOv', 'introOv', 'endOv', 'pauseOv', 'packOv', 'cardsOv', 'custOv', 'statsOv', 'setOv', 'achOv'];
 const $ = id => document.getElementById(id);
 function hideScreens() { SCREENS.forEach(id => $(id).classList.add('hide')); playerPeng.showcase = false; $('custOv').classList.remove('creator'); oppPeng.g.visible = oppPeng.blob.visible = true; }
 function showScreen(id) { hideScreens(); $(id).classList.remove('hide'); }
@@ -88,7 +88,7 @@ function goMenu() {
 }
 function renderMenu() {
   const prob = deckProblem();
-  $('menuBox').innerHTML = `<h1>🐧 Ninja Penguin Card Battle</h1>
+  $('menuBox').innerHTML = `<h1>Ninja Penguin Card Battle</h1><span class="kata">東京ストリート・カードバトル</span>
     ${S.grand ? '<div class="master">🌟 GRANDMASTER OF ALL DOJOS 🌟</div>' : S.master ? '<div class="master">🏆 MASTER 🏆</div>' : ''}
     ${S.clan ? `<p class="clanline">${CLANS[S.clan].emblem} <b>${CLANS[S.clan].clan}</b>${S.belt >= 8 ? ` · 👑 Master of the ${CLANS[S.clan].name}` : ''}</p>` : ''}
     ${welcomeBack ? `<p style="color:#7dff8a;font-weight:700">Welcome back! Here are ${welcomeBack} free card packs for the belts you already earned.</p>` : ''}
@@ -424,13 +424,15 @@ function loAuto() {
 
 // ---------- actions ----------
 function action(a, v) {
-  if (a === 'play') return startMatch('normal');
+  if (a === 'play') return openSelect();
+  if (a === 'selpick') return selPick(+v);
+  if (a === 'selgo') return selGo();
   if (a === 'test') return testReady() && startMatch('boss', BOSSES[S.belt]);
   if (a === 'sensei') return (allMastered() || S.master) && startMatch('sensei', SENSEI);
   if (a === 'fight') { if (state !== 'intro') return; if (BF) { state = 'loadout'; return openLoadout(LOADOUT, false); } return begin(); }
   if (a === 'menu') {
     if (paused) { $('rulesOv').classList.add('hide'); return; } // "Back" from how-to-play inside the pause menu
-    return goMenu();
+    return state === 'over' ? drift(goMenu) : goMenu();
   }
   if (a === 'packs') return openPacks();
   if (a === 'cards') return openCards('cards');
@@ -545,6 +547,7 @@ function tick() {
   requestAnimationFrame(tick);
   const realDt = clock.getDelta(), dt = Math.min(realDt, .05);
   perfMonitor(realDt);
+  rainUpdate(Math.min(realDt, .05)); crtPass.uniforms.time.value += realDt;
   if (!paused) {
     updateReal(dt);
     const gdt = gameDt(dt);

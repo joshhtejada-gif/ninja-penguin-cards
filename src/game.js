@@ -270,7 +270,7 @@ function startMatch2(kind, B, dj) {
   if (B) opp = bossOpp(B);
   else if (matchCtx.rival) opp = makeOpp(5 + S.rivals[matchCtx.rival].belt);
   else { opp = nextOpp; nextOpp = makeOpp(); }
-  if (!B && DOJO_STYLE[dj] && opp.dojoStyle !== dj) { opp.look = randomFighter(dj); opp.name = pick(DOJO_STYLE[dj].names); opp.dojoStyle = dj; } // dress for the dojo
+  if (!B && !opp.chosen && DOJO_STYLE[dj] && opp.dojoStyle !== dj) { opp.look = randomFighter(dj); opp.name = pick(DOJO_STYLE[dj].names); opp.dojoStyle = dj; } // dress for the dojo
   applyOpp();
   for (const p of [playerPeng, oppPeng]) { p.down = 0; p.fly = 0; p.offX = 0; p.showcase = false; p.kb = 0; p.act = null; }
   setLook(playerPeng, playerLook()); setBelt(playerPeng, S.belt);
