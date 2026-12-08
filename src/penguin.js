@@ -184,7 +184,7 @@ function baseFace(p) {
   if (p.down) return 'dizzy';
   if (typeof state === 'undefined') return 'neutral';
   if (p.showcase) return 'happy';
-  if (state === 'pick' || state === 'reveal') return p === playerPeng && oppStreak >= 2 ? 'angry' : 'focused';
+  if (state === 'pick' || state === 'reveal') return p === playerPeng && oppNear() ? 'angry' : 'focused';
   return 'neutral';
 }
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();

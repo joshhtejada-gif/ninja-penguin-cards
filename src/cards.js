@@ -1,30 +1,34 @@
 
 // ---------- card faces ----------
+// rarity is the frame (plain, silver, gold, glowing, rainbow); the set colour is the gem and the band
+const FRAME = [['#efe6cf', '#b9a982'], ['#f7f9fb', '#8e98a6'], ['#fff1a8', '#c98a00'], ['#efd4ff', '#7a2ad8'], null];
+const FRAME_GLOW = [null, '#dfe6ee', '#ffc93a', '#b070ff', '#ffffff'];
 function cardCanvas(card) {
-  const R = RARITY[card.r];
+  const R = RARITY[card.r], col = COLORS[card.c] || COLORS[0];
   const c = document.createElement('canvas');
   c.width = CW; c.height = CH;
   const g = c.getContext('2d');
   rr(g, 0, 0, CW, CH, 26);
-  if (card.r === 4) {
-    const gr = g.createLinearGradient(0, 0, CW, CH);
-    gr.addColorStop(0, '#fff1a8'); gr.addColorStop(.5, '#ffc93a'); gr.addColorStop(1, '#c98a00');
-    g.fillStyle = gr;
-  } else g.fillStyle = R.hex;
-  g.fill();
+  let gr;
+  if (card.r === 4) { gr = g.createLinearGradient(0, 0, CW, CH); ['#ff5b5b', '#ffd23a', '#4ade80', '#3abaff', '#a24bff', '#ff5bd8'].forEach((h, i) => gr.addColorStop(i / 5, h)); }
+  else { gr = g.createLinearGradient(0, 0, CW, CH); gr.addColorStop(0, FRAME[card.r][0]); gr.addColorStop(.5, FRAME[card.r][1]); gr.addColorStop(1, FRAME[card.r][0]); }
+  g.fillStyle = gr; g.fill();
+  if (card.r >= 1) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; rr(g, 6, 6, CW - 12, CH - 12, 22); g.stroke(); }
   g.save();
   rr(g, 12, 12, CW - 24, CH - 24, 18); g.clip();
   g.drawImage(art(card.el, card.m, card.r), 0, 0);
-  if (card.r >= 1) {
-    g.lineWidth = 10 + card.r * 4; g.strokeStyle = R.hex; g.shadowColor = R.hex; g.shadowBlur = 20 + card.r * 6;
-    g.globalAlpha = .55; rr(g, 12, 12, CW - 24, CH - 24, 18); g.stroke();
-    g.globalAlpha = 1; g.shadowBlur = 0;
+  if (card.r >= 3) {
+    g.lineWidth = 16 + card.r * 4; g.strokeStyle = FRAME_GLOW[card.r]; g.shadowColor = FRAME_GLOW[card.r]; g.shadowBlur = 30;
+    g.globalAlpha = .5; rr(g, 12, 12, CW - 24, CH - 24, 18); g.stroke(); g.globalAlpha = 1; g.shadowBlur = 0;
   }
+  // the set colour: a band across the card above the name
+  g.fillStyle = col.hex; g.fillRect(12, CH - 100, CW - 24, 18);
+  g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(12, CH - 100, CW - 24, 5);
   g.restore();
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const emo = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
   g.fillStyle = 'rgba(255,255,255,.92)'; ell(g, 52, 52, 32, 32);
-  g.lineWidth = 4; g.strokeStyle = card.r === 0 ? '#9a9a9a' : R.hex;
+  g.lineWidth = 4; g.strokeStyle = '#3a2616';
   g.beginPath(); g.arc(52, 52, 32, 0, Math.PI * 2); g.stroke();
   g.font = '38px ' + emo;
   g.fillText(EMOJI[card.el], 52, 55);
@@ -36,16 +40,22 @@ function cardCanvas(card) {
     g.strokeStyle = '#063a52'; g.fillStyle = '#e9ffff';
   }
   g.strokeText(card.num, 52, 118); g.fillText(card.num, 52, 118);
+  // colour gem (top right)
+  const gx = CW - 48, gy = 48;
+  g.fillStyle = '#2b1b10'; ell(g, gx, gy, 30, 30);
+  const gg = g.createRadialGradient(gx - 8, gy - 10, 3, gx, gy, 26); gg.addColorStop(0, '#ffffff'); gg.addColorStop(.25, col.hex); gg.addColorStop(1, col.hex);
+  g.fillStyle = gg; ell(g, gx, gy, 25, 25);
+  g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(gx, gy, 25, 0, Math.PI * 2); g.stroke();
   if (card.p) {
-    g.fillStyle = 'rgba(30,14,60,.88)'; ell(g, CW - 50, 50, 30, 30);
-    g.lineWidth = 4; g.strokeStyle = '#7ffcff'; g.beginPath(); g.arc(CW - 50, 50, 30, 0, Math.PI * 2); g.stroke();
-    g.font = '30px ' + emo; g.fillStyle = '#fff'; g.fillText(POWERS[card.p].ico, CW - 50, 53);
+    g.fillStyle = 'rgba(30,14,60,.9)'; ell(g, 52, 178, 26, 26);
+    g.lineWidth = 3; g.strokeStyle = '#7ffcff'; g.beginPath(); g.arc(52, 178, 26, 0, Math.PI * 2); g.stroke();
+    g.font = '26px ' + emo; g.fillStyle = '#fff'; g.fillText(POWERS[card.p].ico, 52, 181);
   }
-  g.fillStyle = 'rgba(20,12,6,.75)'; rr(g, 24, CH - 80, CW - 48, 54, 14); g.fill();
+  g.fillStyle = 'rgba(20,12,6,.8)'; rr(g, 24, CH - 80, CW - 48, 54, 14); g.fill();
   g.fillStyle = '#fff'; g.font = '800 25px system-ui,sans-serif';
   g.fillText(MOVES[card.el][card.m][0], CW / 2, CH - 60);
-  const sub = card.p ? `${R.name.toUpperCase()} · ${POWERS[card.p].short(card.pa)}` : R.name.toUpperCase();
-  g.fillStyle = card.p ? '#7ffcff' : card.r === 0 ? '#ddd' : R.hex;
+  const sub = card.p ? `${R.name.toUpperCase()} · ${POWERS[card.p].short(card.pa)}` : `${R.name.toUpperCase()} · ${col.name.toUpperCase()}`;
+  g.fillStyle = card.p ? '#7ffcff' : card.r === 0 ? '#ddd' : FRAME_GLOW[card.r] === '#ffffff' ? '#ffd76a' : FRAME_GLOW[card.r];
   let fs = 15;
   do { g.font = `700 ${fs}px system-ui,sans-serif`; fs--; } while (g.measureText(sub).width > CW - 60 && fs > 9);
   g.fillText(sub, CW / 2, CH - 37);

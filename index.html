@@ -27,7 +27,7 @@
   .belt{display:inline-block;padding:1px 6px;border-radius:4px;font-size:.8em;font-weight:800;margin-left:4px;
     box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)}
   .belt.black{box-shadow:inset 0 0 0 2px #ffd76a}
-  .sub{font-size:clamp(10px,1.3vw,12px);opacity:.85;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sub{font-size:clamp(10px,1.3vw,12px);opacity:.9;margin-top:3px;white-space:normal;overflow:hidden}
   .dots span{display:inline-block;width:9px;height:9px;border-radius:50%;background:#555;margin-left:3px}
   .dots span.on{background:#ff5b4b}
   .center{text-align:center;min-width:90px;position:relative}
@@ -141,6 +141,18 @@
   .it .ic{font-size:26px;line-height:1.1}
   .it.sel{border-color:#7ffcff;box-shadow:0 0 0 2px #7ffcff}
   .tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+  .bossinfo{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:rgba(0,0,0,.28);border-radius:12px;padding:10px 12px;text-align:left;margin:8px 0}
+  .bossinfo .bi{flex:1 1 260px;min-width:0}
+  .tend{flex:0 1 220px;display:flex;flex-direction:column;gap:3px}
+  .tend div{display:flex;align-items:center;gap:6px}
+  .tend i{flex:1;height:9px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden;display:block}
+  .tend i b{display:block;height:100%;background:linear-gradient(90deg,#ffd76a,#ff7a3a)}
+  .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)}
+  .panel.hot{border-color:#ff5b4b;animation:pulse 1s ease-in-out infinite}
+  .near{color:#ffb4a8;font-weight:800}
+  .used{display:flex;flex-wrap:wrap;gap:2px;justify-content:flex-end;margin-top:4px}
+  .used .tile{width:18px;height:20px;font-size:9px;flex-direction:column;line-height:1}
+  .used .tile i{font-style:normal;font-weight:900;font-size:8px;color:#fff;text-shadow:0 1px 0 #000}
   .tabs .btn{min-height:32px;padding:3px 9px;font-size:12px}
   .ogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
   .ogrid .it{width:auto;border-color:var(--rc)}
@@ -312,19 +324,16 @@
   <div class="box">
     <h1>📜 How to Play</h1>
     <ul>
-      <li>Pick one of your 5 cards. 🔥 beats ❄️, ❄️ beats 💧, 💧 beats 🔥.</li>
-      <li>Same element? The higher number wins. Same number too: tie, both cards are discarded.</li>
-      <li>Win the round to keep your card.</li>
-      <li>Rarity: <span class="rar" style="background:#f2f2f2">Common 2–4</span> <span class="rar" style="background:#3fbf5a">Uncommon 5–6</span>
-        <span class="rar" style="background:#3a86ff">Rare 7–8</span> <span class="rar" style="background:#a24bff">Epic 9–10</span>
-        <span class="rar" style="background:#ffc93a">Legendary 11–12</span></li>
-      <li>Win by collecting a full set: one element in 3 different colors.</li>
-      <li>You lose if your opponent gets a full set first, or wins 3 rounds in a row.</li>
+      <li>Pick one of your 5 cards. 🔥 beats ❄️, ❄️ beats 💧, 💧 beats 🔥. You have <b>20 seconds</b> per pick, or a random card is played for you.</li>
+      <li>Same element? The higher number wins. Same number too: a tie, and nobody wins the round.</li>
+      <li>Win the round to keep your card. Your hand refills after every play.</li>
+      <li>Every card has a <b>color</b> (the gem and band): <span class="dot" style="background:#e53935"></span>red <span class="dot" style="background:#1e88e5"></span>blue <span class="dot" style="background:#43a047"></span>green <span class="dot" style="background:#fdd835"></span>yellow <span class="dot" style="background:#fb8c00"></span>orange <span class="dot" style="background:#8e24aa"></span>purple.</li>
+      <li><b>Win by completing a set:</b> 3 cards of the same element in 3 different colors, <b>or</b> one 🔥, one 💧 and one ❄️ in 3 different colors.</li>
+      <li>Rarity is the card's frame: plain (common 2–4), silver (uncommon 5–6), gold (rare 7–8), glowing (epic 9–10), rainbow (legendary 11–12).</li>
       <li>Your one Flip card reverses which element wins for one round. Then it's gone.</li>
       <li>⚡ <b>Power cards</b> have a glowing number. Win a round with one to set off its power: lower number wins next round, opponent −2 next round, block an element, change an element, or discard one of the opponent's won cards.</li>
-      <li>60 seconds. When time runs out, whoever won more cards wins.</li>
-      <li>Matches deal from your 20-card deck. Every win gives you a card pack. Build your deck in the Deck Builder.</li>
-      <li>Win 3 matches at a belt to unlock the <b>Belt Test</b>. Beat the belt boss to earn your next belt.</li>
+      <li>Matches deal from your 20-card deck. Every win gives you a card pack.</li>
+      <li>Win 3 matches at a belt to unlock the <b>Belt Test</b>. <b>Boss fights</b> are first to 5 round wins: pick a 7-card loadout, cards don't refill, and when both of you run out you restock with 4, then 3, then 2 cards.</li>
       <li>Reach black belt to challenge <b>Sensei</b>.</li>
     </ul>
     <p class="hint">Click or tap a card · or use ← → to choose, ↑ to play, ↓ to flip · Esc to pause</p>
@@ -338,6 +347,7 @@
 <div class="overlay hide" id="cardsOv"><div class="box wide" id="cardsBox"></div></div>
 <div class="overlay hide" id="custOv"><div class="box" id="custBox"></div></div>
 <div class="overlay hide" id="statsOv"><div class="box" id="statsBox"></div></div>
+<div class="overlay hide" id="loadoutOv"><div class="box wide" id="loadoutBox"></div></div>
 <div class="overlay hide" id="setOv"><div class="box" id="setBox"></div></div>
 <div class="overlay hide" id="achOv"><div class="box wide" id="achBox"></div></div>
 <div id="vsOv" class="hide"></div>
@@ -372,7 +382,10 @@ const RARITY = [
 ];
 const BELTS = [['White', 0xf4f4f4], ['Yellow', 0xffd93b], ['Orange', 0xff9330], ['Green', 0x3fbf5a], ['Blue', 0x3a7bff],
   ['Red', 0xe23b3b], ['Purple', 0x9b4bff], ['Brown', 0x8a5a2b], ['Black', 0x151515]];
-const MATCH_TIME = 60, DECK_SIZE = 20, MAX_EL = 8;
+// set colours are separate from rarity: a set needs different colours
+const COLORS = [{ id: 'red', name: 'Red', hex: '#e53935' }, { id: 'blue', name: 'Blue', hex: '#1e88e5' }, { id: 'green', name: 'Green', hex: '#43a047' },
+  { id: 'yellow', name: 'Yellow', hex: '#fdd835' }, { id: 'orange', name: 'Orange', hex: '#fb8c00' }, { id: 'purple', name: 'Purple', hex: '#8e24aa' }];
+const PICK_TIME = 20, BOSS_WINS = 5, LOADOUT = 7, DECK_SIZE = 20, MAX_EL = 8;
 const D = 6; // distance of the card layer in front of the camera
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
@@ -389,15 +402,18 @@ const POWERS = {
   block: { ico: '🚫', name: 'Block', short: a => `BLOCK ${EMOJI[a]}`, text: a => `Next round, the opponent can't play ${EMOJI[a]}` },
   change: { ico: '🔀', name: 'Change', short: a => `${EMOJI[a.split('>')[0]]} → ${EMOJI[a.split('>')[1]]}`,
     text: a => `Next round, ${EMOJI[a.split('>')[0]]} cards count as ${EMOJI[a.split('>')[1]]}` },
-  discard: { ico: '💥', name: 'Discard', short: a => `DISCARD ${/^\d$/.test(a) ? RARITY[+a].color.toUpperCase() : EMOJI[a]}`,
-    text: a => `Discard one of the opponent's won ${/^\d$/.test(a) ? RARITY[+a].color.toLowerCase() : EMOJI[a]} cards` },
+  discard: { ico: '💥', name: 'Discard', short: a => `DISCARD ${/^\d$/.test(a) ? COLORS[+a].name.toUpperCase() : EMOJI[a]}`,
+    text: a => `Discard one of the opponent's won ${/^\d$/.test(a) ? COLORS[+a].name.toLowerCase() : EMOJI[a]} cards` },
 };
-const cardId = c => `${c.el}.${c.num}.${c.m}` + (c.p ? `.${c.p}.${c.pa || ''}` : '');
+const cardId = c => `${c.el}.${c.num}.${c.m}.${c.c}` + (c.p ? `.${c.p}.${c.pa || ''}` : '');
+const strHash = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
 function cardFromId(id) {
-  const [el, num, m, p, pa] = id.split('.');
-  const c = { el, num: +num, m: +m, r: rarityOfNum(+num) };
+  const parts = id.split('.');
+  if (parts.length === 3 || parts.length === 5) parts.splice(3, 0, String(strHash(id) % 6)); // older cards had no colour: give each a fixed one
+  const [el, num, m, col, p, pa] = parts;
+  const c = { el, num: +num, m: +m, c: +col % 6, r: rarityOfNum(+num) };
   if (p) { c.p = p; c.pa = pa; }
-  c.id = id;
+  c.id = cardId(c);
   return c;
 }
 function addPower(c) {
@@ -405,7 +421,7 @@ function addPower(c) {
   c.p = p; c.pa = '';
   if (p === 'block') c.pa = pick(ELEMENTS);
   if (p === 'change') { const a = pick(ELEMENTS); c.pa = a + '>' + pick(ELEMENTS.filter(e => e !== a)); }
-  if (p === 'discard') c.pa = Math.random() < .5 ? pick(ELEMENTS) : String(Math.floor(Math.random() * 5));
+  if (p === 'discard') c.pa = Math.random() < .5 ? pick(ELEMENTS) : String(Math.floor(Math.random() * 6));
 }
 function rollRarity(w) {
   let x = Math.random() * w.reduce((s, v) => s + v, 0), r = 0;
@@ -413,16 +429,16 @@ function rollRarity(w) {
   return r;
 }
 const BASE_W = RARITY.map(R => R.w);
-function genCard({ el, w = BASE_W, power = 0, minR = 0, r } = {}) {
+function genCard({ el, w = BASE_W, power = 0, minR = 0, r, col } = {}) {
   el = el || pick(ELEMENTS);
   r = r ?? Math.max(minR, rollRarity(w));
   const R = RARITY[r];
-  const c = { el, r, num: R.lo + Math.floor(Math.random() * (R.hi - R.lo + 1)), m: Math.floor(Math.random() * 5) };
+  const c = { el, r, num: R.lo + Math.floor(Math.random() * (R.hi - R.lo + 1)), m: Math.floor(Math.random() * 5), c: col ?? Math.floor(Math.random() * 6) };
   if (Math.random() < power) addPower(c);
   c.id = cardId(c);
   return c;
 }
-const cardName = c => `${RARITY[c.r].name} ${EMOJI[c.el]} ${c.num}` + (c.p ? ` ⚡${POWERS[c.p].name}` : '');
+const cardName = c => `${RARITY[c.r].name} ${COLORS[c.c].name} ${EMOJI[c.el]} ${c.num}` + (c.p ? ` ⚡${POWERS[c.p].name}` : '');
 
 // ---------- customization ----------
 const BAND_COLORS = [
@@ -450,32 +466,32 @@ const ITEMS = [
 
 // ---------- bosses ----------
 const BOSSES = [
-  { id: 'shadow', name: 'Shadow', belt: 0, dojo: 'classic', trick: 'shadow', title: 'Master of Secrets', color: '#b57bff',
+  { id: 'shadow', tend: { fire: .34, water: .33, snow: .33 }, name: 'Shadow', belt: 0, dojo: 'classic', trick: 'shadow', title: 'Master of Secrets', color: '#b57bff',
     taunt: "You'll never see my cards coming.", rule: 'Their cards stay face down, even after they play them. You only see who won each round.',
     look: { body: 0x0d0d14, band: 0x5b2a86, head: 'mask', headColor: 0x221133, eye: 0xc08bff, aura: 0x6a3fa0 } },
-  { id: 'blaze', name: 'Blaze', belt: 1, dojo: 'fire', trick: 'lava', title: 'The Living Flame', color: '#ff8a3a',
+  { id: 'blaze', tend: { fire: .6, water: .2, snow: .2 }, name: 'Blaze', belt: 1, dojo: 'fire', trick: 'lava', title: 'The Living Flame', color: '#ff8a3a',
     taunt: 'Hope you can jump. The floor is lava!', rule: 'Every 3 rounds lava rises. Tap fast (or mash Space) to jump out, or lose one of your won cards.',
     look: { body: 0x7a1a08, band: 0xff6a00, head: 'flames', aura: 0xff6a00 } },
-  { id: 'tide', name: 'Tide', belt: 2, dojo: 'water', trick: 'tide', title: 'Ruler of the Waves', color: '#4fd8ff',
+  { id: 'tide', tend: { fire: .2, water: .6, snow: .2 }, name: 'Tide', belt: 2, dojo: 'water', trick: 'tide', title: 'Ruler of the Waves', color: '#4fd8ff',
     taunt: "Let's see you find your cards after this!", rule: 'Every 2 rounds a wave washes across the mat and shuffles your hand around.',
     look: { body: 0x0c3a6b, band: 0x3fe0d0, back: 'cape', backColor: 0x1a8fd8 } },
-  { id: 'frostbite', name: 'Frostbite', belt: 3, dojo: 'snow', trick: 'freeze', title: 'The Ice Queen', color: '#bfeaff',
+  { id: 'frostbite', tend: { fire: .2, water: .2, snow: .6 }, name: 'Frostbite', belt: 3, dojo: 'snow', trick: 'freeze', title: 'The Ice Queen', color: '#bfeaff',
     taunt: 'Your cards are about to get very... cold.', rule: "Every round, one random card in your hand freezes and can't be played that round.",
     look: { body: 0x5a9fd0, band: 0xffffff, head: 'icecrown' } },
-  { id: 'mirror', name: 'Mirror', belt: 4, dojo: 'classic', trick: 'mirror', title: 'The Copycat', color: '#d9e2ec',
+  { id: 'mirror', tend: { fire: .34, water: .33, snow: .33 }, name: 'Mirror', belt: 4, dojo: 'classic', trick: 'mirror', title: 'The Copycat', color: '#d9e2ec',
     taunt: 'Anything you can do, I can do too.', rule: 'Half the time, Mirror copies the last card you played. Stay unpredictable!',
     look: { body: 0xc8d2de, band: 0x6d7480, metal: true, head: 'visor' } },
-  { id: 'storm', name: 'Storm', belt: 5, dojo: 'water', trick: 'storm', title: 'Bringer of Thunder', color: '#ffe14a',
+  { id: 'storm', tend: { fire: .2, water: .45, snow: .35 }, name: 'Storm', belt: 5, dojo: 'water', trick: 'storm', title: 'Bringer of Thunder', color: '#ffe14a',
     taunt: 'Feel the lightning!', rule: 'Before each round a meter swings. Hit Space (or tap) at the right moment. Perfect: your next card +2. Miss: −2.',
     look: { body: 0x3a4250, band: 0xffe14a, head: 'cloud' } },
-  { id: 'phantom', name: 'Phantom', belt: 6, dojo: 'snow', trick: 'phantom', title: 'The Vanishing Blade', color: '#7ff0e0',
+  { id: 'phantom', tend: { fire: .2, water: .3, snow: .5 }, name: 'Phantom', belt: 6, dojo: 'snow', trick: 'phantom', title: 'The Vanishing Blade', color: '#7ff0e0',
     taunt: "Now you see me... now you don't.", rule: 'Every 4 rounds Phantom tries to swap one of your won cards with theirs. Press the arrow shown on screen in time to dodge!',
     look: { body: 0xd8dce8, band: 0x16a3a3, ghost: true, back: 'katana' } },
-  { id: 'grandmaster', name: 'Grandmaster', belt: 7, dojo: 'fire', trick: 'all', title: 'Keeper of the Black Belt', color: '#ffd76a',
+  { id: 'grandmaster', tend: { fire: .4, water: .3, snow: .3 }, name: 'Grandmaster', belt: 7, dojo: 'fire', trick: 'all', title: 'Keeper of the Black Belt', color: '#ffd76a',
     taunt: 'I have mastered every trick. Have you?', rule: "Uses a different boss's trick every round: shadow, lava, tide, freeze, mirror, storm or phantom.",
     look: { body: 0x111111, band: 0xffc93a, head: 'helmet', back: 'cape', backColor: 0xb3121f } },
 ];
-const SENSEI = { id: 'sensei', name: 'Sensei', dojo: 'sensei', trick: 'none', title: 'The Final Master', color: '#e6d4ff',
+const SENSEI = { id: 'sensei', tend: { fire: .34, water: .33, snow: .33 }, name: 'Sensei', dojo: 'sensei', trick: 'none', title: 'The Final Master', color: '#e6d4ff',
   taunt: 'Show me everything you have learned, young one.', rule: 'Sensei reads your every move, blocks your sets and uses power cards perfectly. Beat him to become a Master.',
   look: { body: 0x55576a, band: 0xf4f4f4, head: 'senseihat', beard: true, brow: 0xf0f0f0 } };
 const TRICK_NAMES = { shadow: "Shadow's hidden cards", lava: "Blaze's lava", tide: "Tide's wave", freeze: "Frostbite's freeze",
@@ -510,15 +526,16 @@ const DOJO_LIST = ['classic', 'fire', 'water', 'snow'];
 const SAVE_KEY = 'ninjaPenguinSave';
 function starterDeck() {
   const cards = [];
+  let col = 0;
   for (const [el, c] of [['fire', 4], ['water', 4], ['snow', 3]]) {
-    for (let i = 0; i < c; i++) cards.push(genCard({ el, r: 0 }));
-    for (let i = 0; i < 2; i++) cards.push(genCard({ el, r: 1 }));
-    cards.push(genCard({ el, r: 2 }));
+    for (let i = 0; i < c; i++) cards.push(genCard({ el, r: 0, col: col++ % 6 }));
+    for (let i = 0; i < 2; i++) cards.push(genCard({ el, r: 1, col: col++ % 6 }));
+    cards.push(genCard({ el, r: 2, col: col++ % 6 }));
   }
   return cards;
 }
 function freshSave() {
-  const s = { v: 1, belt: 0, beltWins: 0, coll: {}, deck: [], packs: [], cust: { band: 'red', head: null, back: 'scarf' },
+  const s = { v: 1, colors: 1, belt: 0, beltWins: 0, coll: {}, deck: [], packs: [], cust: { band: 'red', head: null, back: 'scarf' },
     master: false, bosses: [], muted: false,
     stats: { wins: 0, losses: 0, draws: 0, streak: 0, best: 0, played: { fire: 0, snow: 0, water: 0 },
       dojo: { classic: 0, fire: 0, water: 0, snow: 0, sensei: 0 }, packs: 0 } };
@@ -540,6 +557,12 @@ if (!S || S.v !== 1) {
     for (let i = 0; i < S.belt; i++) S.packs.push('silver');
     welcomeBack = S.belt;
   }
+}
+// collections saved before colours existed are converted once (each old card keeps a fixed colour)
+if (!S.colors) {
+  const coll = {};
+  for (const id in S.coll) { const nid = cardFromId(id).id; coll[nid] = (coll[nid] || 0) + S.coll[id]; }
+  S.coll = coll; S.deck = S.deck.map(id => cardFromId(id).id); S.colors = 1;
 }
 const fresh = freshSave();
 S.stats = Object.assign(fresh.stats, S.stats || {});
@@ -2018,7 +2041,7 @@ function baseFace(p) {
   if (p.down) return 'dizzy';
   if (typeof state === 'undefined') return 'neutral';
   if (p.showcase) return 'happy';
-  if (state === 'pick' || state === 'reveal') return p === playerPeng && oppStreak >= 2 ? 'angry' : 'focused';
+  if (state === 'pick' || state === 'reveal') return p === playerPeng && oppNear() ? 'angry' : 'focused';
   return 'neutral';
 }
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -3550,31 +3573,35 @@ function art(el, m, r) {
 }
 
 // ---------- card faces ----------
+// rarity is the frame (plain, silver, gold, glowing, rainbow); the set colour is the gem and the band
+const FRAME = [['#efe6cf', '#b9a982'], ['#f7f9fb', '#8e98a6'], ['#fff1a8', '#c98a00'], ['#efd4ff', '#7a2ad8'], null];
+const FRAME_GLOW = [null, '#dfe6ee', '#ffc93a', '#b070ff', '#ffffff'];
 function cardCanvas(card) {
-  const R = RARITY[card.r];
+  const R = RARITY[card.r], col = COLORS[card.c] || COLORS[0];
   const c = document.createElement('canvas');
   c.width = CW; c.height = CH;
   const g = c.getContext('2d');
   rr(g, 0, 0, CW, CH, 26);
-  if (card.r === 4) {
-    const gr = g.createLinearGradient(0, 0, CW, CH);
-    gr.addColorStop(0, '#fff1a8'); gr.addColorStop(.5, '#ffc93a'); gr.addColorStop(1, '#c98a00');
-    g.fillStyle = gr;
-  } else g.fillStyle = R.hex;
-  g.fill();
+  let gr;
+  if (card.r === 4) { gr = g.createLinearGradient(0, 0, CW, CH); ['#ff5b5b', '#ffd23a', '#4ade80', '#3abaff', '#a24bff', '#ff5bd8'].forEach((h, i) => gr.addColorStop(i / 5, h)); }
+  else { gr = g.createLinearGradient(0, 0, CW, CH); gr.addColorStop(0, FRAME[card.r][0]); gr.addColorStop(.5, FRAME[card.r][1]); gr.addColorStop(1, FRAME[card.r][0]); }
+  g.fillStyle = gr; g.fill();
+  if (card.r >= 1) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; rr(g, 6, 6, CW - 12, CH - 12, 22); g.stroke(); }
   g.save();
   rr(g, 12, 12, CW - 24, CH - 24, 18); g.clip();
   g.drawImage(art(card.el, card.m, card.r), 0, 0);
-  if (card.r >= 1) {
-    g.lineWidth = 10 + card.r * 4; g.strokeStyle = R.hex; g.shadowColor = R.hex; g.shadowBlur = 20 + card.r * 6;
-    g.globalAlpha = .55; rr(g, 12, 12, CW - 24, CH - 24, 18); g.stroke();
-    g.globalAlpha = 1; g.shadowBlur = 0;
+  if (card.r >= 3) {
+    g.lineWidth = 16 + card.r * 4; g.strokeStyle = FRAME_GLOW[card.r]; g.shadowColor = FRAME_GLOW[card.r]; g.shadowBlur = 30;
+    g.globalAlpha = .5; rr(g, 12, 12, CW - 24, CH - 24, 18); g.stroke(); g.globalAlpha = 1; g.shadowBlur = 0;
   }
+  // the set colour: a band across the card above the name
+  g.fillStyle = col.hex; g.fillRect(12, CH - 100, CW - 24, 18);
+  g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(12, CH - 100, CW - 24, 5);
   g.restore();
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const emo = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
   g.fillStyle = 'rgba(255,255,255,.92)'; ell(g, 52, 52, 32, 32);
-  g.lineWidth = 4; g.strokeStyle = card.r === 0 ? '#9a9a9a' : R.hex;
+  g.lineWidth = 4; g.strokeStyle = '#3a2616';
   g.beginPath(); g.arc(52, 52, 32, 0, Math.PI * 2); g.stroke();
   g.font = '38px ' + emo;
   g.fillText(EMOJI[card.el], 52, 55);
@@ -3586,16 +3613,22 @@ function cardCanvas(card) {
     g.strokeStyle = '#063a52'; g.fillStyle = '#e9ffff';
   }
   g.strokeText(card.num, 52, 118); g.fillText(card.num, 52, 118);
+  // colour gem (top right)
+  const gx = CW - 48, gy = 48;
+  g.fillStyle = '#2b1b10'; ell(g, gx, gy, 30, 30);
+  const gg = g.createRadialGradient(gx - 8, gy - 10, 3, gx, gy, 26); gg.addColorStop(0, '#ffffff'); gg.addColorStop(.25, col.hex); gg.addColorStop(1, col.hex);
+  g.fillStyle = gg; ell(g, gx, gy, 25, 25);
+  g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(gx, gy, 25, 0, Math.PI * 2); g.stroke();
   if (card.p) {
-    g.fillStyle = 'rgba(30,14,60,.88)'; ell(g, CW - 50, 50, 30, 30);
-    g.lineWidth = 4; g.strokeStyle = '#7ffcff'; g.beginPath(); g.arc(CW - 50, 50, 30, 0, Math.PI * 2); g.stroke();
-    g.font = '30px ' + emo; g.fillStyle = '#fff'; g.fillText(POWERS[card.p].ico, CW - 50, 53);
+    g.fillStyle = 'rgba(30,14,60,.9)'; ell(g, 52, 178, 26, 26);
+    g.lineWidth = 3; g.strokeStyle = '#7ffcff'; g.beginPath(); g.arc(52, 178, 26, 0, Math.PI * 2); g.stroke();
+    g.font = '26px ' + emo; g.fillStyle = '#fff'; g.fillText(POWERS[card.p].ico, 52, 181);
   }
-  g.fillStyle = 'rgba(20,12,6,.75)'; rr(g, 24, CH - 80, CW - 48, 54, 14); g.fill();
+  g.fillStyle = 'rgba(20,12,6,.8)'; rr(g, 24, CH - 80, CW - 48, 54, 14); g.fill();
   g.fillStyle = '#fff'; g.font = '800 25px system-ui,sans-serif';
   g.fillText(MOVES[card.el][card.m][0], CW / 2, CH - 60);
-  const sub = card.p ? `${R.name.toUpperCase()} · ${POWERS[card.p].short(card.pa)}` : R.name.toUpperCase();
-  g.fillStyle = card.p ? '#7ffcff' : card.r === 0 ? '#ddd' : R.hex;
+  const sub = card.p ? `${R.name.toUpperCase()} · ${POWERS[card.p].short(card.pa)}` : `${R.name.toUpperCase()} · ${col.name.toUpperCase()}`;
+  g.fillStyle = card.p ? '#7ffcff' : card.r === 0 ? '#ddd' : FRAME_GLOW[card.r] === '#ffffff' ? '#ffd76a' : FRAME_GLOW[card.r];
   let fs = 15;
   do { g.font = `700 ${fs}px system-ui,sans-serif`; fs--; } while (g.measureText(sub).width > CW - 60 && fs > 9);
   g.fillText(sub, CW / 2, CH - 37);
@@ -3761,7 +3794,7 @@ function applyOpp() { setLook(oppPeng, opp.look); setBelt(oppPeng, opp.belt); }
 
 // ---------- game state ----------
 let state = 'menu', hand = [], oppHand = [], selIdx = 2, playerHist = [];
-let playerColl = [], oppColl = [], oppStreak = 0, timeLeft = MATCH_TIME;
+let playerColl = [], oppColl = [], oppStreak = 0, pickLeft = PICK_TIME, BF = null;
 let flipUsed = false, flipArmed = false, now = 0, sched = [], restartAt = 0, paused = false;
 let opp = makeOpp(), nextOpp = opp;
 let matchKind = 'normal', boss = null, round = 0, pile = [], usedPile = [];
@@ -3770,16 +3803,25 @@ let eff = newEff(), effNext = newEff(), trick = null, lastPlayed = null, stormMo
 function roundEmote(w, l) {
   if (w.act || w.down) return;
   pAct(w, pick(['fistpump', 'hop', 'bow', 'nod'])); setFace(w, 'smug', 1.6);
-  if (l === playerPeng && oppStreak >= 2) setFace(l, 'angry', 2);
+  if (l === playerPeng && oppNear()) setFace(l, 'angry', 2);
 }
 applyOpp();
 const schedule = (delay, fn) => sched.push({ t: now + delay, fn });
 
-const distinctR = (coll, el) => new Set(coll.filter(k => k.el === el).map(k => k.r)).size;
-const hasSet = coll => ELEMENTS.some(el => distinctR(coll, el) >= 3);
-const isClose = () => timeLeft < 20 ||
-  (Math.abs(playerColl.length - oppColl.length) <= 1 && playerColl.length + oppColl.length >= 3) ||
-  ELEMENTS.some(e => distinctR(playerColl, e) >= 2 || distinctR(oppColl, e) >= 2);
+// a set is 3 cards of one element in 3 different colours, or one fire, one water and one snow card in 3 different colours
+const distinctR = (coll, el) => new Set(coll.filter(k => k.el === el).map(k => k.c)).size;
+function setProgress(coll) { // 0-3: how much of the best possible set is already there
+  let best = 0;
+  for (const el of ELEMENTS) best = Math.max(best, Math.min(3, distinctR(coll, el)));
+  const by = ELEMENTS.map(el => [...new Set(coll.filter(k => k.el === el).map(k => k.c))]);
+  const mix = (used, i) => { if (i === 3) return 0; let b = mix(used, i + 1); for (const c of by[i]) if (!used.includes(c)) b = Math.max(b, 1 + mix([...used, c], i + 1)); return b; };
+  return Math.max(best, mix([], 0));
+}
+const hasSet = coll => setProgress(coll) >= 3;
+const isBossFight = () => matchKind !== 'normal';
+const oppNear = () => isBossFight() ? oppColl.length >= BOSS_WINS - 1 : setProgress(oppColl) >= 2;
+const meNear = () => isBossFight() ? playerColl.length >= BOSS_WINS - 1 : setProgress(playerColl) >= 2;
+const isClose = () => oppNear() || meNear() || (isBossFight() ? playerColl.length + oppColl.length >= 5 : playerColl.length + oppColl.length >= 6);
 
 // effective element and number of a card this round, after power effects
 function effCard(c, side) {
@@ -3806,7 +3848,7 @@ function aiPick(playerCard) {
   const hist = { fire: 1, snow: 1, water: 1 };
   playerHist.forEach(e => hist[e] += 1);
   playerHist.slice(-2).forEach(e => hist[e] += 1);
-  const needs = c => { const have = new Set(playerColl.filter(k => k.el === c.el).map(k => k.r)); return have.size >= 2 && !have.has(c.r) ? 3 : have.size === 1 && !have.has(c.r) ? .6 : 0; };
+  const needs = c => { if (isBossFight()) return playerColl.length >= BOSS_WINS - 1 ? 3 : .3; const before = setProgress(playerColl), after = setProgress([...playerColl, c]); return after >= 3 ? 3 : after > before ? .6 : 0; };
   let scen;
   if (opp.sensei && playerCard && Math.random() < .25) scen = [{ c: playerCard, w: 1 }];
   else if (opp.tier >= 2) {
@@ -3820,8 +3862,8 @@ function aiPick(playerCard) {
   const powerValue = c => {
     if (!c.p) return 0;
     if (c.p === 'discard') {
-      const byR = /^\d$/.test(c.pa), m = playerColl.filter(k => byR ? k.r === +c.pa : k.el === c.pa);
-      return m.length ? (m.some(k => distinctR(playerColl, k.el) >= 2) ? 1.2 : .6) : .05;
+      const byC = /^\d$/.test(c.pa), m = playerColl.filter(k => byC ? k.c === +c.pa : k.el === c.pa);
+      return m.length ? (meNear() ? 1.2 : .6) : .05;
     }
     if (c.p === 'block') return hand.filter(o => o.card.el === c.pa).length * .2;
     return c.p === 'low' ? .3 : c.p === 'minus' ? .4 : .3;
@@ -3838,8 +3880,9 @@ function aiPick(playerCard) {
       if (r < 0) win += s.w;
       else if (r > 0) lose += s.w * (1 + (opp.tier >= 2 ? needs(s.c) : 0)); // stopping the player's set matters a lot
     }
-    const have = new Set(oppColl.filter(k => k.el === c.el).map(k => k.r));
-    const setBonus = have.has(c.r) ? 0 : have.size === 2 ? 2 : have.size === 1 ? .6 : .25;
+    let setBonus;
+    if (isBossFight()) setBonus = oppColl.length >= BOSS_WINS - 1 ? 2 : .3;
+    else { const before = setProgress(oppColl), after = setProgress([...oppColl, c]); setBonus = after >= 3 ? 2 : after > before ? .6 : .1; }
     let s = win * (1 + setBonus + (opp.tier >= 1 ? powerValue(c) : 0)) - .6 * lose;
     if (opp.tier >= 2) s += close ? .05 * c.r : -.1 * c.r; // save rare cards for close rounds
     if (opp.tier >= 3 && c.p && win < .55) s -= .25; // Sensei doesn't waste power cards
@@ -3889,8 +3932,9 @@ function resize() { resizeRender(); layout(); }
 function layoutHand() {
   hand.forEach((o, i) => {
     const sel = i === selIdx && state === 'pick';
-    o.pos.set((i - (hand.length - 1) / 2) * 1.12 * L.s, L.handY + (sel ? .22 * L.s : 0), -D);
-    o.scale = L.s * (sel ? 1.08 : 1);
+    const n = hand.length, fit = n > 5 ? Math.min(1, (L.visW * .95 / L.s) / (n * 1.12)) : 1, sp = 1.12 * L.s * fit;
+    o.pos.set((i - (n - 1) / 2) * sp, L.handY - (1 - fit) * .3 * L.s + (sel ? .22 * L.s : 0), -D);
+    o.scale = L.s * fit * (sel ? 1.08 : 1);
     o.lit = sel && canPlay(o);
   });
 }
@@ -3916,6 +3960,42 @@ function drawPlayerCard() {
   if (i < 0 && usedPile.length) { pile.push(...shuffle(usedPile)); usedPile = []; i = pile.findIndex(c => cnt[c.el] < 3); }
   if (i < 0 && pile.length) i = 0;
   return i >= 0 ? pile.splice(i, 1)[0] : genCard({ el: pick(ELEMENTS.filter(e => cnt[e] < 3)), r: 0 });
+}
+// ---------- boss fights: 7-card loadouts, no refills, restocks of 4, 3, then 2 ----------
+function bossPool(B) {
+  const o = bossOpp(B), pool = [];
+  for (let i = 0; i < 26; i++) { let x = Math.random(), el = 'fire'; for (const e of ELEMENTS) { x -= B.tend[e]; if (x <= 0) { el = e; break; } } pool.push(genCard({ el, w: o.w, power: o.power })); }
+  return pool;
+}
+function bossPick(n) {
+  // the boss leans on its favourite element and its strongest cards, with a little variety
+  const pool = BF.pool.sort((a, b) => (b.num + (b.p ? 2 : 0) + rnd(0, 3)) - (a.num + (a.p ? 2 : 0) + rnd(0, 3)));
+  const out = pool.splice(0, n);
+  while (out.length < n) out.push(genCard({ el: pick(ELEMENTS), r: 0 }));
+  return out;
+}
+const restockSize = k => k === 0 ? LOADOUT : k === 1 ? 4 : k === 2 ? 3 : 2;
+function available(id) { const inHand = hand.filter(o => o.card.id === id).length; return (S.coll[id] || 0) - (BF.played[id] || 0) - inHand; }
+function applyLoadout(ids, flip) {
+  for (const id of ids) { const o = makeCard(cardFromId(id), true); fromDeck(o, 'p', L.s); hand.push(o); }
+  if (flip) { BF.hasFlip = true; flipUsed = false; flipEl.classList.remove('hide'); }
+  for (const c of bossPick(restockSize(BF.restock))) { const t = makeCard(c, false); fromDeck(t, 'o', L.os); oppHand.push(t); }
+  selIdx = Math.floor(hand.length / 2);
+  updateFlipUI(); updateHUD(); layoutHand(); layoutOpp();
+  if (BF.restock === 0) begin();
+  else { state = 'event'; schedule(.6, beginRound); }
+}
+function restock() {
+  BF.restock++;
+  announce(`RESTOCK #${BF.restock}`, '#7ffcff', `Pick ${restockSize(BF.restock)} new cards`);
+  state = 'loadout';
+  setTimeout(() => openLoadout(restockSize(BF.restock), true), 900);
+}
+function autoPlay() { // the pick timer ran out: a random card is played for you
+  const ok = hand.map((o, i) => i).filter(i => canPlay(hand[i]));
+  if (!ok.length) return;
+  showMsg("⏰ Time's up!", '#ff9a6a', 'A random card was played');
+  const i = pick(ok); selIdx = i; play(i);
 }
 function fromDeck(o, side, s) {
   const pile = deckPiles[side];
@@ -3958,13 +4038,15 @@ function startMatch2(kind, B, dj) {
   MS = { won: 0, lost: 0, ties: 0, best: 0, played: 0, ults: 0, powers: 0, oppHad2: false }; matchAchs = [];
   hand = []; oppHand = []; sched = []; playerHist = [];
   playerColl = []; oppColl = []; oppStreak = 0;
-  timeLeft = MATCH_TIME; flipUsed = false; flipArmed = false; opp.flipUsed = false;
+  pickLeft = PICK_TIME; flipUsed = false; flipArmed = false; opp.flipUsed = false;
+  BF = B ? { restock: 0, played: {}, oppUsed: [], pool: bossPool(B), hasFlip: false, flipSpent: false } : null;
   pile = shuffle(S.deck.map(cardFromId)); usedPile = [];
   round = 0; eff = newEff(); effNext = newEff(); trick = null; lastPlayed = null; stormMod = 0; ev = null; phantomT = 3; pStreak = 0; lostRounds = 0;
   fightTok++; attacking = false; DIM.target = 0; camReset(0);
   hideEv();
-  for (let i = 0; i < 5; i++) deal();
+  if (!B) for (let i = 0; i < 5; i++) deal();
   selIdx = 2;
+  flipEl.classList.toggle('hide', !!B);
   hudEl.style.visibility = bottomEl.style.visibility = 'visible';
   msgEl.classList.remove('show');
   updateHUD(); updateFlipUI();
@@ -3997,6 +4079,7 @@ function beginRound() {
   runSteps(steps, enterPick);
 }
 function enterPick() {
+  pickLeft = PICK_TIME;
   eff.pMod += stormMod; stormMod = 0;
   if (!hand.some(canPlay)) { eff.blockP = null; hand.forEach(o => o.frozen = false); }
   state = 'pick';
@@ -4031,8 +4114,9 @@ function play(i) {
   lastPlayed = mine.card;
   playerHist.push(mine.card.el);
   S.stats.played[mine.card.el]++; MS.played++;
+  if (BF) { BF.played[mine.card.id] = (BF.played[mine.card.id] || 0) + 1; BF.oppUsed.push(hidden ? { ...theirs.card, hidden: true } : theirs.card); }
   const pFlip = flipArmed;
-  if (pFlip) { flipArmed = false; flipUsed = true; }
+  if (pFlip) { flipArmed = false; flipUsed = true; if (BF) { BF.flipSpent = true; flipEl.classList.add('hide'); } }
   const oFlip = ai.flip;
   if (oFlip) opp.flipUsed = true;
   hand.forEach(h => { setOverlay(h, null); setBadge(h, null); });
@@ -4071,11 +4155,11 @@ function triggerPower(c, owner) {
   else if (c.p === 'block') { if (mine) effNext.blockO = c.pa; else effNext.blockP = c.pa; }
   else if (c.p === 'change') effNext.change = c.pa.split('>');
   else if (c.p === 'discard') {
-    const coll = mine ? oppColl : playerColl, byR = /^\d$/.test(c.pa);
-    const ms = coll.map((k, i) => ({ k, i })).filter(x => byR ? x.k.r === +c.pa : x.k.el === c.pa);
+    const coll = mine ? oppColl : playerColl, byC = /^\d$/.test(c.pa);
+    const ms = coll.map((k, i) => ({ k, i })).filter(x => byC ? x.k.c === +c.pa : x.k.el === c.pa);
     if (!ms.length) return ` · ⚡ ${P.name}: nothing to discard`;
     // throw away the card that hurts the most: one that is part of a set in progress
-    ms.sort((a, b) => distinctR(coll, b.k.el) - distinctR(coll, a.k.el) || b.k.r - a.k.r);
+    ms.sort((a, b) => setProgress(coll.filter((x, i) => i !== a.i)) - setProgress(coll.filter((x, i) => i !== b.i)) || b.k.r - a.k.r);
     const k = coll.splice(ms[0].i, 1)[0];
     const p = mine ? oppPeng : playerPeng;
     burst(new THREE.Vector3(p.baseX + p.offX, 1.6, 0), 30, [0xffffff, 0xff5b4b, 0x222222], { speed: 2.5, size: .08, life: .7 });
@@ -4108,7 +4192,7 @@ function resolve(mine, theirs, flip, hidden) {
   else why = `${EMOJI[we.el]} beats ${EMOJI[le.el]}${flip ? ' (flipped!)' : ''}`;
   const wp = won ? playerPeng : oppPeng, lp = won ? oppPeng : playerPeng;
   (won ? mine : theirs).scale = L.bs * 1.12;
-  const oppStreakBefore = oppStreak;
+  const oppNearBefore = oppNear();
   performAttack({ card: wc, el: hidden && !won ? 'shadow' : we.el, num: we.num, from: wp, to: lp, hidden: hidden && !won, onHit: () => {
     if (state !== 'reveal') return; // the match ended (quit) while the attack was flying
     if (won) {
@@ -4129,8 +4213,8 @@ function resolve(mine, theirs, flip, hidden) {
       if (wc.r >= 4) { MS.ults++; unlockAch('first_legend'); }
       if (pStreak >= 2) announce(`COMBO x${pStreak}!`, '#ffd76a', `${pStreak} rounds in a row`);
       else if (we.el !== le.el && le.num > we.num) announce('SUPER EFFECTIVE!', hex(ELHEX[we.el]), `${EMOJI[we.el]} beats a higher ${EMOJI[le.el]}`);
-      else if ((we.el === le.el && we.num - le.num === 1) || oppStreakBefore === 2) announce('CLOSE CALL!', '#ff9a6a', oppStreakBefore === 2 ? 'Streak broken!' : 'Won by a single point');
-    } else { pStreak = 0; lostRounds++; MS.lost++; if (oppStreak >= 2) MS.oppHad2 = true; }
+      else if ((we.el === le.el && we.num - le.num === 1) || oppNearBefore) announce('CLOSE CALL!', '#ff9a6a', oppNearBefore ? 'They were one card from winning!' : 'Won by a single point');
+    } else { pStreak = 0; lostRounds++; MS.lost++; if (oppNear()) MS.oppHad2 = true; }
     updateHUD();
     schedule(pw ? 2 : 1.3, () => finish(mine, theirs));
   } });
@@ -4147,7 +4231,8 @@ function finish(mine, theirs) {
   if (steps.length) state = 'event';
   runSteps(steps, () => {
     if (checkEnd()) return;
-    deal();
+    if (!BF) deal();
+    else if (!hand.length || !oppHand.length) return restock();
     layoutHand(); layoutOpp();
     beginRound();
   });
@@ -4155,15 +4240,13 @@ function finish(mine, theirs) {
 
 function checkEnd() {
   if (state === 'ending' || state === 'over' || state === 'cine') return true;
-  if (hasSet(playerColl)) return end('win', 'You collected a full set!');
-  if (hasSet(oppColl)) return end('lose', `${opp.name} collected a full set first.`);
-  if (oppStreak >= 3) return end('lose', `${opp.name} won 3 rounds in a row.`);
-  if (timeLeft <= 0) {
-    const p = playerColl.length, o = oppColl.length;
-    if (p > o) return end('win', "Time's up! You won more cards.");
-    if (o > p) return end('lose', `Time's up! ${opp.name} won more cards.`);
-    return end('draw', "Time's up! You both won the same number of cards.");
+  if (isBossFight()) {
+    if (playerColl.length >= BOSS_WINS) return end('win', `You won ${BOSS_WINS} rounds!`);
+    if (oppColl.length >= BOSS_WINS) return end('lose', `${opp.name} won ${BOSS_WINS} rounds.`);
+    return false;
   }
+  if (hasSet(playerColl)) return end('win', 'You completed a set!');
+  if (hasSet(oppColl)) return end('lose', `${opp.name} completed a set first.`);
   return false;
 }
 
@@ -4389,13 +4472,15 @@ function masterMoment(done) {
 const TIPS = [
   '<b>Fire</b> melts snow, <b>snow</b> freezes water, <b>water</b> puts out fire.',
   'Win a round with a <b>power card</b> ⚡ to set off its power.',
-  'A full set is one element in <b>3 different colors</b>.',
+  'A set is 3 of one element in <b>3 different colors</b>, or one of each element in 3 different colors.',
+  'You have <b>20 seconds</b> to pick a card. Run out and a random card is played.',
+  'Boss fights are <b>first to 5</b>. Pick your 7-card loadout wisely: cards do not refill!',
   'Save your <b>Flip card</b> for a round you would otherwise lose.',
   '<b>Legendary</b> cards unleash a cinematic ultimate move.',
   'Win 3 matches at a belt to unlock the <b>Belt Test</b>.',
   'In the <b>Deck Builder</b> you can have up to 8 cards of one element.',
   'Rarer cards hit harder and have bigger attacks.',
-  'Watch the <b>streak dots</b>: lose 3 rounds in a row and the match is over.',
+  'A glowing red panel means that player is <b>one card from winning</b>.',
   'Every win earns a <b>card pack</b>. Tougher opponents give bigger packs.',
   'New headbands and gear unlock as you earn belts.',
   'Press <b>Esc</b> to pause at any time.',
@@ -4549,8 +4634,8 @@ function showMsg(text, color, sub) {
 function renderTiles(id, coll) {
   const hid = coll.filter(k => k.hidden);
   document.querySelector(`#${id} .tiles`).innerHTML = ELEMENTS.map(e => {
-    const cs = coll.filter(k => k.el === e && !k.hidden).sort((x, y) => x.r - y.r);
-    const tiles = cs.length ? cs.map(k => `<span class="tile" style="background:${RARITY[k.r].hex}">${EMOJI[e]}</span>`).join('')
+    const cs = coll.filter(k => k.el === e && !k.hidden).sort((x, y) => x.c - y.c);
+    const tiles = cs.length ? cs.map(k => `<span class="tile" style="background:${COLORS[k.c].hex}" title="${COLORS[k.c].name} ${EMOJI[e]} ${k.num}">${EMOJI[e]}</span>`).join('')
       : `<span class="tile empty">${EMOJI[e]}</span>`;
     return `<div class="grp">${tiles}</div>`;
   }).join('') + (hid.length ? `<div class="grp">${hid.map(() => '<span class="tile hid">?</span>').join('')}</div>` : '');
@@ -4561,20 +4646,26 @@ function updateHUD() {
   renderTiles('pPanel', playerColl);
   renderTiles('oPanel', oppColl);
   document.querySelector('#pPanel .name').innerHTML = `You ${chip(S.belt)}`;
-  document.querySelector('#pPanel .sub').textContent = matchKind === 'normal' ? progressText() : boss === SENSEI ? 'Final challenge' : 'Belt Test';
+  const near = s => `<span class="near">⚠️ One card from ${s}</span>`;
+  const pSub = BF ? `🃏 ${hand.length}${BF.hasFlip && !flipUsed ? ' +🔄' : ''} left${BF.restock ? ` · Restock #${BF.restock}` : ''}` : progressText();
+  document.querySelector('#pPanel .sub').innerHTML = (meNear() && !BF ? near('a set!') + ' · ' : '') + pSub;
+  document.querySelector('#pPanel').classList.toggle('hot', meNear());
   document.querySelector('#oPanel .name').innerHTML = `${opp.name} ${chip(opp.belt)}`;
   const bossTxt = boss ? ' · ' + (boss.trick === 'all' ? (trick ? `🎲 ${TRICK_NAMES[trick]}` : '🎲 Every trick') : BOSS_SHORT[boss.trick]) : '';
-  document.querySelector('#oPanel .sub').innerHTML = `Streak<span class="dots">${[0, 1, 2].map(i => `<span class="${i < oppStreak ? 'on' : ''}"></span>`).join('')}</span>` +
-    (opp.hasFlip ? ` · 🔄 ${opp.flipUsed ? 'used' : 'ready'}` : '') + bossTxt;
+  const used = BF && BF.oppUsed.length ? `<div class="used" title="Cards ${opp.name} has played">${BF.oppUsed.map(k => k.hidden ? '<span class="tile hid">?</span>' : `<span class="tile" style="background:${COLORS[k.c].hex}">${EMOJI[k.el]}<i>${k.num}</i></span>`).join('')}</div>` : '';
+  document.querySelector('#oPanel .sub').innerHTML = (oppNear() ? near(BF ? 'winning!' : 'a set!') : BF ? `🃏 ${oppHand.length} left` : 'Collecting a set') +
+    (opp.hasFlip ? ` · 🔄 ${opp.flipUsed ? 'used' : 'ready'}` : '') + bossTxt + used;
+  document.querySelector('#oPanel').classList.toggle('hot', oppNear());
+  document.getElementById('score').innerHTML = BF ? `YOU <b id="sp">${playerColl.length}</b>/${BOSS_WINS} – <b id="so">${oppColl.length}</b>/${BOSS_WINS} ${boss === SENSEI ? 'SENSEI' : 'BOSS'}` : `YOU <b id="sp">${playerColl.length}</b> – <b id="so">${oppColl.length}</b> OPP`;
   for (const [id, v] of [['sp', playerColl.length], ['so', oppColl.length]]) { const el = document.getElementById(id); if (el.textContent !== String(v)) { el.textContent = v; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
   updateTime();
   if (Math.abs(hudEl.getBoundingClientRect().bottom + 6 - lastHud) > 1) layout();
 }
 const timeEl = document.getElementById('time');
-function updateTime() {
-  const t = Math.ceil(timeLeft);
-  timeEl.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
-  timeEl.classList.toggle('low', t <= 10);
+function updateTime() { // the pick timer
+  const t = Math.ceil(pickLeft);
+  timeEl.textContent = state === 'pick' ? `⏱ ${t}` : '⏱ —';
+  timeEl.classList.toggle('low', state === 'pick' && t <= 5);
 }
 const flipEl = document.getElementById('flip'), ruleEl = document.getElementById('rule');
 function updateFlipUI() {
@@ -4599,7 +4690,7 @@ function flash(v = .85) {
 }
 
 // ---------- screens ----------
-const SCREENS = ['titleOv', 'menuOv', 'rulesOv', 'introOv', 'endOv', 'pauseOv', 'packOv', 'cardsOv', 'custOv', 'statsOv', 'setOv', 'achOv'];
+const SCREENS = ['loadoutOv', 'titleOv', 'menuOv', 'rulesOv', 'introOv', 'endOv', 'pauseOv', 'packOv', 'cardsOv', 'custOv', 'statsOv', 'setOv', 'achOv'];
 const $ = id => document.getElementById(id);
 function hideScreens() { SCREENS.forEach(id => $(id).classList.add('hide')); playerPeng.showcase = false; }
 function showScreen(id) { hideScreens(); $(id).classList.remove('hide'); }
@@ -4746,10 +4837,10 @@ function packDone() {
 $('packOv').addEventListener('click', e => { if (packState && !packState.done && !e.target.closest('[data-a]')) packDone(); });
 
 // ---------- my cards & deck builder ----------
-let cardsMode = 'cards', fEl = 'all', fR = 'all', deckNote = '';
+let cardsMode = 'cards', fEl = 'all', fR = 'all', fC = 'all', deckNote = '';
 function openCards(mode, note = '') { cardsMode = mode; deckNote = note; renderCards(); showScreen('cardsOv'); }
 const countIds = ids => ids.reduce((m, id) => (m[id] = (m[id] || 0) + 1, m), {});
-const cardSort = (a, b) => ELEMENTS.indexOf(a.el) - ELEMENTS.indexOf(b.el) || b.r - a.r || b.num - a.num || !!b.p - !!a.p;
+const cardSort = (a, b) => ELEMENTS.indexOf(a.el) - ELEMENTS.indexOf(b.el) || b.r - a.r || b.num - a.num || a.c - b.c || !!b.p - !!a.p;
 function canAdd(id) {
   const inDeck = countIds(S.deck), el = id.split('.')[0];
   return S.deck.length < DECK_SIZE && (inDeck[id] || 0) < (S.coll[id] || 0) && S.deck.filter(d => d.startsWith(el + '.')).length < MAX_EL;
@@ -4757,7 +4848,7 @@ function canAdd(id) {
 function renderCards() {
   const owned = Object.keys(S.coll).filter(id => S.coll[id] > 0).map(cardFromId).sort(cardSort);
   const total = Object.values(S.coll).reduce((s, v) => s + v, 0);
-  const list = owned.filter(c => (fEl === 'all' || c.el === fEl) && (fR === 'all' || (fR === 'p' ? !!c.p : c.r === +fR)));
+  const list = owned.filter(c => (fEl === 'all' || c.el === fEl) && (fR === 'all' || (fR === 'p' ? !!c.p : c.r === +fR)) && (fC === 'all' || c.c === +fC));
   const inDeck = countIds(S.deck), deck = cardsMode === 'deck';
   const fb = (a, v, label, cur) => `<button class="btn ${cur === v ? 'sel' : ''}" data-a="${a}" data-v="${v}">${label}</button>`;
   const elc = ELEMENTS.map(e => `${EMOJI[e]} ${S.deck.filter(d => d.startsWith(e + '.')).length}`).join(' · ');
@@ -4774,6 +4865,7 @@ function renderCards() {
       <h3>Your collection</h3>` : ''}
     <div class="filters">${fb('fel', 'all', 'All', fEl)}${ELEMENTS.map(e => fb('fel', e, EMOJI[e], fEl)).join('')}</div>
     <div class="filters">${fb('frar', 'all', 'All', fR)}${RARITY.map((R, i) => fb('frar', String(i), `<span class="rar" style="background:${R.hex}">${R.name}</span>`, fR)).join('')}${fb('frar', 'p', '⚡ Power', fR)}</div>
+    <div class="filters">${fb('fcol', 'all', 'Any color', fC)}${COLORS.map((C, i) => fb('fcol', String(i), `<span class="dot" style="background:${C.hex}"></span>${C.name}`, fC)).join('')}</div>
     <div class="cgrid">${list.length ? list.map(c => {
       const id = c.id, have = S.coll[id], used = inDeck[id] || 0;
       return `<div class="ci ${deck && !canAdd(id) ? 'out' : ''}" ${deck ? `data-a="add" data-v="${id}"` : ''} title="${cardName(c)}">
@@ -4872,12 +4964,62 @@ function openStats() {
   showScreen('statsOv');
 }
 
+// ---------- boss loadout: pick 7 cards (and restocks of 4, 3, 2) ----------
+let LO = null, flipImgUrl = '';
+function flipCardImg() {
+  if (flipImgUrl) return flipImgUrl;
+  const c = document.createElement('canvas'); c.width = 200; c.height = 280; const g = c.getContext('2d');
+  rr(g, 0, 0, 200, 280, 16); g.fillStyle = '#ffd76a'; g.fill(); rr(g, 8, 8, 184, 264, 12);
+  const gr = g.createLinearGradient(0, 0, 0, 280); gr.addColorStop(0, '#4a3a8b'); gr.addColorStop(1, '#24184a'); g.fillStyle = gr; g.fill();
+  g.textAlign = 'center'; g.font = '80px "Apple Color Emoji","Segoe UI Emoji",sans-serif'; g.fillText('🔄', 100, 150);
+  g.fillStyle = '#ffd76a'; g.font = '900 34px system-ui,sans-serif'; g.fillText('FLIP', 100, 225);
+  return flipImgUrl = c.toDataURL();
+}
+function openLoadout(n, isRestock) {
+  LO = { n, isRestock, picks: [], flip: false, fEl: 'all' };
+  renderLoadout();
+  $('loadoutOv').classList.remove('hide');
+}
+const loLeft = id => available(id) - LO.picks.filter(x => x === id).length;
+function loMax() {
+  const flipOK = !BF.hasFlip && !BF.flipSpent;
+  const total = Object.keys(S.coll).reduce((s, id) => s + Math.max(0, available(id)), 0);
+  return Math.min(LO.n, total + (flipOK ? 1 : 0));
+}
+function renderLoadout() {
+  const B = boss, t = B.tend, n = LO.n, flipOK = !BF.hasFlip && !BF.flipSpent;
+  const owned = Object.keys(S.coll).filter(id => available(id) > 0).map(cardFromId).sort(cardSort);
+  const list = owned.filter(c => LO.fEl === 'all' || c.el === LO.fEl);
+  const count = LO.picks.length + (LO.flip ? 1 : 0), max = loMax();
+  const fb = (v, label) => `<button class="btn ${LO.fEl === v ? 'sel' : ''}" data-a="lofel" data-v="${v}">${label}</button>`;
+  $('loadoutBox').innerHTML = `<h2>${LO.isRestock ? `🔄 Restock #${BF.restock}` : '🎴 Boss Loadout'}</h2>
+    <p>${LO.isRestock ? `Pick <b>${n}</b> new cards. Cards you already played are gone for this fight.` : `Pick <b>${n}</b> cards to fight <b>${B.name}</b>. Cards don't refill: every card you play is gone until the fight ends. First to ${BOSS_WINS} round wins.`}</p>
+    <div class="bossinfo"><div class="bi"><b style="color:${B.color}">${B.name}</b> <small>${B.title}</small><br><small>${B.rule}</small></div>
+      <div class="tend"><small>Plays mostly</small>${ELEMENTS.map(e => `<div><span>${EMOJI[e]}</span><i><b style="width:${Math.round(t[e] * 100)}%"></b></i><small>${Math.round(t[e] * 100)}%</small></div>`).join('')}</div></div>
+    ${BF.restock ? `<p>Score: You <b>${playerColl.length}</b>/${BOSS_WINS} – <b>${oppColl.length}</b>/${BOSS_WINS} ${B.name}${hand.length ? ` · you still hold ${hand.length} card${hand.length > 1 ? 's' : ''}` : ''}</p>` : ''}
+    <div class="deckbar"><b>${count}/${n}</b><span>chosen</span><button class="btn" data-a="loauto">✨ Auto-pick</button><button class="btn" data-a="loclear">🗑️ Clear</button></div>
+    <div class="cgrid dgrid">${LO.picks.map((id, i) => `<div class="ci" data-a="lorm" data-v="${i}" title="${cardName(cardFromId(id))}"><img src="${cardImg(cardFromId(id))}" alt=""></div>`).join('')}${LO.flip ? `<div class="ci" data-a="loflip" title="Flip card"><img src="${flipCardImg()}" alt=""></div>` : ''}${count ? '' : '<div class="empty">Tap cards below to add them.</div>'}</div>
+    <h3>Your cards</h3>
+    <div class="filters">${fb('all', 'All')}${ELEMENTS.map(e => fb(e, EMOJI[e])).join('')}</div>
+    <div class="cgrid">${flipOK && !LO.flip ? `<div class="ci ${count >= n ? 'out' : ''}" data-a="loflip" title="The Flip card counts as one of your cards"><img src="${flipCardImg()}" alt=""><span class="ind">Flip card</span></div>` : ''}${list.map(c => { const left = loLeft(c.id);
+      return `<div class="ci ${left <= 0 || count >= n ? 'out' : ''}" data-a="loadd" data-v="${c.id}" title="${cardName(c)}"><img src="${cardImg(c)}" alt=""><span class="cnt">×${Math.max(0, left)}</span></div>`; }).join('')}</div>
+    <button class="btn big boss" data-a="lofight" ${count === max && max > 0 ? '' : 'disabled'}>${LO.isRestock ? '⚔️ Continue the fight' : '⚔️ Fight!'}</button>`;
+}
+function loAuto() {
+  LO.picks = []; LO.flip = false;
+  const by = {};
+  for (const e of ELEMENTS) { by[e] = []; for (const id in S.coll) { const c = cardFromId(id); if (c.el !== e) continue; for (let k = 0; k < available(id); k++) by[e].push(c); } by[e].sort((a, b) => b.num - a.num || !!b.p - !!a.p); }
+  const max = loMax(), counter = ELEMENTS.slice().sort((a, b) => boss.tend[b] - boss.tend[a]).map(e => ELEMENTS.find(x => BEATS[x] === e));
+  let i = 0;
+  while (LO.picks.length < max && ELEMENTS.some(e => by[e].length)) { const e = counter[i++ % 3]; if (by[e].length) LO.picks.push(by[e].shift().id); }
+}
+
 // ---------- actions ----------
 function action(a, v) {
   if (a === 'play') return startMatch('normal');
   if (a === 'test') return testReady() && startMatch('boss', BOSSES[S.belt]);
   if (a === 'sensei') return S.belt >= 8 && startMatch('sensei', SENSEI);
-  if (a === 'fight') return state === 'intro' && begin();
+  if (a === 'fight') { if (state !== 'intro') return; if (BF) { state = 'loadout'; return openLoadout(LOADOUT, false); } return begin(); }
   if (a === 'menu') {
     if (paused) { $('rulesOv').classList.add('hide'); return; } // "Back" from how-to-play inside the pause menu
     return goMenu();
@@ -4890,6 +5032,15 @@ function action(a, v) {
   if (a === 'rules') return paused ? $('rulesOv').classList.remove('hide') : showScreen('rulesOv');
   if (a === 'mute') { SND.setMuted(!S.muted); document.querySelectorAll('[data-a="mute"]').forEach(b => b.textContent = muteLabel()); return; }
   if (a === 'resume') return togglePause();
+  if (a === 'loadd') { if (LO.picks.length + LO.flip < LO.n && loLeft(v) > 0) LO.picks.push(v); else SND.play('buzz'); return renderLoadout(); }
+  if (a === 'lorm') { LO.picks.splice(+v, 1); return renderLoadout(); }
+  if (a === 'loflip') { if (LO.flip) LO.flip = false; else if (LO.picks.length < LO.n) LO.flip = true; return renderLoadout(); }
+  if (a === 'loauto') { loAuto(); return renderLoadout(); }
+  if (a === 'loclear') { LO.picks = []; LO.flip = false; return renderLoadout(); }
+  if (a === 'lofel') { LO.fEl = v; return renderLoadout(); }
+  if (a === 'lofight') { $('loadoutOv').classList.add('hide'); let ids = LO.picks;
+    if (!ids.length && !LO.flip) { ids = [genCard({ r: 0 }), genCard({ r: 0 })].map(c => { S.coll[c.id] = (S.coll[c.id] || 0) + 1; return c.id; }); }
+    return applyLoadout(ids, LO.flip); }
   if (a === 'settings') return openSettings(paused);
   if (a === 'setback') { $('setOv').classList.add('hide'); return; }
   if (a === 'quality') { S.settings.quality = v; save(); applyQuality(); return openSettings(paused); }
@@ -4897,6 +5048,7 @@ function action(a, v) {
   if (a === 'quit') { paused = false; SND.setDuck(1); $('pauseOv').classList.add('hide'); return end('lose', 'You quit the match.'); }
   if (a === 'fel') { fEl = v; return renderCards(); }
   if (a === 'frar') { fR = v; return renderCards(); }
+  if (a === 'fcol') { fC = v; return renderCards(); }
   if (a === 'add') { if (canAdd(v)) { S.deck.push(v); save(); } else SND.play('buzz'); return renderCards(); }
   if (a === 'rm') { const i = S.deck.indexOf(v); if (i >= 0) { S.deck.splice(i, 1); save(); } return renderCards(); }
   if (a === 'autodeck') { autoDeck(); return renderCards(); }
@@ -4965,7 +5117,7 @@ addEventListener('keydown', e => {
   }
   const go = k === 'ArrowUp' || k === 'Enter';
   if (state === 'menu') { if (go && openScreen() === 'menuOv') { e.preventDefault(); action('play'); } return; }
-  if (state === 'intro') { if (go) { e.preventDefault(); begin(); } return; }
+  if (state === 'intro') { if (go) { e.preventDefault(); action('fight'); } return; }
   if (state === 'over') { if (go && now >= restartAt && openScreen() === 'endOv') { e.preventDefault(); action('play'); } return; }
   if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) return;
   e.preventDefault();
@@ -4993,10 +5145,11 @@ function tick() {
     sched = sched.filter(s => s.t > now);
     due.forEach(s => s.fn());
 
-    if (state === 'pick' || (state === 'reveal' && !attacking)) {
-      timeLeft = Math.max(0, timeLeft - dt);
-      updateTime();
-      if (timeLeft <= 0 && state === 'pick') checkEnd();
+    if (state === 'pick') {
+      const before = Math.ceil(pickLeft);
+      pickLeft = Math.max(0, pickLeft - dt);
+      if (Math.ceil(pickLeft) !== before) { updateTime(); if (pickLeft <= 5 && pickLeft > 0) SND.play('click'); }
+      if (pickLeft <= 0) autoPlay();
     }
     if (ev && ev.update) ev.update(dt);
     // Phantom keeps teleporting around the dojo
@@ -5012,7 +5165,7 @@ function tick() {
     updateParticles(gdt, now);
 
     const inM = hand.length > 0 && ['pick', 'reveal', 'event', 'vs', 'intro'].includes(state);
-    deckPiles.o.visible = inM; deckPiles.p.visible = inM && L.pileRoom;
+    deckPiles.o.visible = inM && !BF; deckPiles.p.visible = inM && L.pileRoom && !BF;
     const k = 1 - Math.exp(-dt * 12);
     for (const o of allCards) {
       o.grp.position.lerp(o.pos, k);
@@ -5030,7 +5183,8 @@ function tick() {
       // selection glow is yellow; face-up rare and power cards pulse in their color
       const R = RARITY[o.card.r], base = o.card.p ? Math.max(.55, R.glow) : R.glow;
       const target = o.lit ? .95 : o.faceUp ? base * (.7 + .3 * Math.sin(now * 3 + o.phase)) : 0;
-      o.gm.color.set(o.lit ? '#ffe066' : o.card.p ? '#7ffcff' : R.hex);
+      if (o.lit) o.gm.color.set('#ffe066'); else if (o.card.p) o.gm.color.set('#7ffcff');
+      else if (o.card.r === 4) o.gm.color.setHSL((now * .15 + o.phase) % 1, .9, .6); else o.gm.color.set(FRAME_GLOW[o.card.r] || '#ffffff');
       o.gm.opacity += (target * o.curOp - o.gm.opacity) * k;
     }
     animPenguin(playerPeng, gdt);

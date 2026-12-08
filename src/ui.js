@@ -7,8 +7,8 @@ function showMsg(text, color, sub) {
 function renderTiles(id, coll) {
   const hid = coll.filter(k => k.hidden);
   document.querySelector(`#${id} .tiles`).innerHTML = ELEMENTS.map(e => {
-    const cs = coll.filter(k => k.el === e && !k.hidden).sort((x, y) => x.r - y.r);
-    const tiles = cs.length ? cs.map(k => `<span class="tile" style="background:${RARITY[k.r].hex}">${EMOJI[e]}</span>`).join('')
+    const cs = coll.filter(k => k.el === e && !k.hidden).sort((x, y) => x.c - y.c);
+    const tiles = cs.length ? cs.map(k => `<span class="tile" style="background:${COLORS[k.c].hex}" title="${COLORS[k.c].name} ${EMOJI[e]} ${k.num}">${EMOJI[e]}</span>`).join('')
       : `<span class="tile empty">${EMOJI[e]}</span>`;
     return `<div class="grp">${tiles}</div>`;
   }).join('') + (hid.length ? `<div class="grp">${hid.map(() => '<span class="tile hid">?</span>').join('')}</div>` : '');
@@ -19,20 +19,26 @@ function updateHUD() {
   renderTiles('pPanel', playerColl);
   renderTiles('oPanel', oppColl);
   document.querySelector('#pPanel .name').innerHTML = `You ${chip(S.belt)}`;
-  document.querySelector('#pPanel .sub').textContent = matchKind === 'normal' ? progressText() : boss === SENSEI ? 'Final challenge' : 'Belt Test';
+  const near = s => `<span class="near">⚠️ One card from ${s}</span>`;
+  const pSub = BF ? `🃏 ${hand.length}${BF.hasFlip && !flipUsed ? ' +🔄' : ''} left${BF.restock ? ` · Restock #${BF.restock}` : ''}` : progressText();
+  document.querySelector('#pPanel .sub').innerHTML = (meNear() && !BF ? near('a set!') + ' · ' : '') + pSub;
+  document.querySelector('#pPanel').classList.toggle('hot', meNear());
   document.querySelector('#oPanel .name').innerHTML = `${opp.name} ${chip(opp.belt)}`;
   const bossTxt = boss ? ' · ' + (boss.trick === 'all' ? (trick ? `🎲 ${TRICK_NAMES[trick]}` : '🎲 Every trick') : BOSS_SHORT[boss.trick]) : '';
-  document.querySelector('#oPanel .sub').innerHTML = `Streak<span class="dots">${[0, 1, 2].map(i => `<span class="${i < oppStreak ? 'on' : ''}"></span>`).join('')}</span>` +
-    (opp.hasFlip ? ` · 🔄 ${opp.flipUsed ? 'used' : 'ready'}` : '') + bossTxt;
+  const used = BF && BF.oppUsed.length ? `<div class="used" title="Cards ${opp.name} has played">${BF.oppUsed.map(k => k.hidden ? '<span class="tile hid">?</span>' : `<span class="tile" style="background:${COLORS[k.c].hex}">${EMOJI[k.el]}<i>${k.num}</i></span>`).join('')}</div>` : '';
+  document.querySelector('#oPanel .sub').innerHTML = (oppNear() ? near(BF ? 'winning!' : 'a set!') : BF ? `🃏 ${oppHand.length} left` : 'Collecting a set') +
+    (opp.hasFlip ? ` · 🔄 ${opp.flipUsed ? 'used' : 'ready'}` : '') + bossTxt + used;
+  document.querySelector('#oPanel').classList.toggle('hot', oppNear());
+  document.getElementById('score').innerHTML = BF ? `YOU <b id="sp">${playerColl.length}</b>/${BOSS_WINS} – <b id="so">${oppColl.length}</b>/${BOSS_WINS} ${boss === SENSEI ? 'SENSEI' : 'BOSS'}` : `YOU <b id="sp">${playerColl.length}</b> – <b id="so">${oppColl.length}</b> OPP`;
   for (const [id, v] of [['sp', playerColl.length], ['so', oppColl.length]]) { const el = document.getElementById(id); if (el.textContent !== String(v)) { el.textContent = v; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
   updateTime();
   if (Math.abs(hudEl.getBoundingClientRect().bottom + 6 - lastHud) > 1) layout();
 }
 const timeEl = document.getElementById('time');
-function updateTime() {
-  const t = Math.ceil(timeLeft);
-  timeEl.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
-  timeEl.classList.toggle('low', t <= 10);
+function updateTime() { // the pick timer
+  const t = Math.ceil(pickLeft);
+  timeEl.textContent = state === 'pick' ? `⏱ ${t}` : '⏱ —';
+  timeEl.classList.toggle('low', state === 'pick' && t <= 5);
 }
 const flipEl = document.getElementById('flip'), ruleEl = document.getElementById('rule');
 function updateFlipUI() {
@@ -57,7 +63,7 @@ function flash(v = .85) {
 }
 
 // ---------- screens ----------
-const SCREENS = ['titleOv', 'menuOv', 'rulesOv', 'introOv', 'endOv', 'pauseOv', 'packOv', 'cardsOv', 'custOv', 'statsOv', 'setOv', 'achOv'];
+const SCREENS = ['loadoutOv', 'titleOv', 'menuOv', 'rulesOv', 'introOv', 'endOv', 'pauseOv', 'packOv', 'cardsOv', 'custOv', 'statsOv', 'setOv', 'achOv'];
 const $ = id => document.getElementById(id);
 function hideScreens() { SCREENS.forEach(id => $(id).classList.add('hide')); playerPeng.showcase = false; }
 function showScreen(id) { hideScreens(); $(id).classList.remove('hide'); }
@@ -204,10 +210,10 @@ function packDone() {
 $('packOv').addEventListener('click', e => { if (packState && !packState.done && !e.target.closest('[data-a]')) packDone(); });
 
 // ---------- my cards & deck builder ----------
-let cardsMode = 'cards', fEl = 'all', fR = 'all', deckNote = '';
+let cardsMode = 'cards', fEl = 'all', fR = 'all', fC = 'all', deckNote = '';
 function openCards(mode, note = '') { cardsMode = mode; deckNote = note; renderCards(); showScreen('cardsOv'); }
 const countIds = ids => ids.reduce((m, id) => (m[id] = (m[id] || 0) + 1, m), {});
-const cardSort = (a, b) => ELEMENTS.indexOf(a.el) - ELEMENTS.indexOf(b.el) || b.r - a.r || b.num - a.num || !!b.p - !!a.p;
+const cardSort = (a, b) => ELEMENTS.indexOf(a.el) - ELEMENTS.indexOf(b.el) || b.r - a.r || b.num - a.num || a.c - b.c || !!b.p - !!a.p;
 function canAdd(id) {
   const inDeck = countIds(S.deck), el = id.split('.')[0];
   return S.deck.length < DECK_SIZE && (inDeck[id] || 0) < (S.coll[id] || 0) && S.deck.filter(d => d.startsWith(el + '.')).length < MAX_EL;
@@ -215,7 +221,7 @@ function canAdd(id) {
 function renderCards() {
   const owned = Object.keys(S.coll).filter(id => S.coll[id] > 0).map(cardFromId).sort(cardSort);
   const total = Object.values(S.coll).reduce((s, v) => s + v, 0);
-  const list = owned.filter(c => (fEl === 'all' || c.el === fEl) && (fR === 'all' || (fR === 'p' ? !!c.p : c.r === +fR)));
+  const list = owned.filter(c => (fEl === 'all' || c.el === fEl) && (fR === 'all' || (fR === 'p' ? !!c.p : c.r === +fR)) && (fC === 'all' || c.c === +fC));
   const inDeck = countIds(S.deck), deck = cardsMode === 'deck';
   const fb = (a, v, label, cur) => `<button class="btn ${cur === v ? 'sel' : ''}" data-a="${a}" data-v="${v}">${label}</button>`;
   const elc = ELEMENTS.map(e => `${EMOJI[e]} ${S.deck.filter(d => d.startsWith(e + '.')).length}`).join(' · ');
@@ -232,6 +238,7 @@ function renderCards() {
       <h3>Your collection</h3>` : ''}
     <div class="filters">${fb('fel', 'all', 'All', fEl)}${ELEMENTS.map(e => fb('fel', e, EMOJI[e], fEl)).join('')}</div>
     <div class="filters">${fb('frar', 'all', 'All', fR)}${RARITY.map((R, i) => fb('frar', String(i), `<span class="rar" style="background:${R.hex}">${R.name}</span>`, fR)).join('')}${fb('frar', 'p', '⚡ Power', fR)}</div>
+    <div class="filters">${fb('fcol', 'all', 'Any color', fC)}${COLORS.map((C, i) => fb('fcol', String(i), `<span class="dot" style="background:${C.hex}"></span>${C.name}`, fC)).join('')}</div>
     <div class="cgrid">${list.length ? list.map(c => {
       const id = c.id, have = S.coll[id], used = inDeck[id] || 0;
       return `<div class="ci ${deck && !canAdd(id) ? 'out' : ''}" ${deck ? `data-a="add" data-v="${id}"` : ''} title="${cardName(c)}">
@@ -330,12 +337,62 @@ function openStats() {
   showScreen('statsOv');
 }
 
+// ---------- boss loadout: pick 7 cards (and restocks of 4, 3, 2) ----------
+let LO = null, flipImgUrl = '';
+function flipCardImg() {
+  if (flipImgUrl) return flipImgUrl;
+  const c = document.createElement('canvas'); c.width = 200; c.height = 280; const g = c.getContext('2d');
+  rr(g, 0, 0, 200, 280, 16); g.fillStyle = '#ffd76a'; g.fill(); rr(g, 8, 8, 184, 264, 12);
+  const gr = g.createLinearGradient(0, 0, 0, 280); gr.addColorStop(0, '#4a3a8b'); gr.addColorStop(1, '#24184a'); g.fillStyle = gr; g.fill();
+  g.textAlign = 'center'; g.font = '80px "Apple Color Emoji","Segoe UI Emoji",sans-serif'; g.fillText('🔄', 100, 150);
+  g.fillStyle = '#ffd76a'; g.font = '900 34px system-ui,sans-serif'; g.fillText('FLIP', 100, 225);
+  return flipImgUrl = c.toDataURL();
+}
+function openLoadout(n, isRestock) {
+  LO = { n, isRestock, picks: [], flip: false, fEl: 'all' };
+  renderLoadout();
+  $('loadoutOv').classList.remove('hide');
+}
+const loLeft = id => available(id) - LO.picks.filter(x => x === id).length;
+function loMax() {
+  const flipOK = !BF.hasFlip && !BF.flipSpent;
+  const total = Object.keys(S.coll).reduce((s, id) => s + Math.max(0, available(id)), 0);
+  return Math.min(LO.n, total + (flipOK ? 1 : 0));
+}
+function renderLoadout() {
+  const B = boss, t = B.tend, n = LO.n, flipOK = !BF.hasFlip && !BF.flipSpent;
+  const owned = Object.keys(S.coll).filter(id => available(id) > 0).map(cardFromId).sort(cardSort);
+  const list = owned.filter(c => LO.fEl === 'all' || c.el === LO.fEl);
+  const count = LO.picks.length + (LO.flip ? 1 : 0), max = loMax();
+  const fb = (v, label) => `<button class="btn ${LO.fEl === v ? 'sel' : ''}" data-a="lofel" data-v="${v}">${label}</button>`;
+  $('loadoutBox').innerHTML = `<h2>${LO.isRestock ? `🔄 Restock #${BF.restock}` : '🎴 Boss Loadout'}</h2>
+    <p>${LO.isRestock ? `Pick <b>${n}</b> new cards. Cards you already played are gone for this fight.` : `Pick <b>${n}</b> cards to fight <b>${B.name}</b>. Cards don't refill: every card you play is gone until the fight ends. First to ${BOSS_WINS} round wins.`}</p>
+    <div class="bossinfo"><div class="bi"><b style="color:${B.color}">${B.name}</b> <small>${B.title}</small><br><small>${B.rule}</small></div>
+      <div class="tend"><small>Plays mostly</small>${ELEMENTS.map(e => `<div><span>${EMOJI[e]}</span><i><b style="width:${Math.round(t[e] * 100)}%"></b></i><small>${Math.round(t[e] * 100)}%</small></div>`).join('')}</div></div>
+    ${BF.restock ? `<p>Score: You <b>${playerColl.length}</b>/${BOSS_WINS} – <b>${oppColl.length}</b>/${BOSS_WINS} ${B.name}${hand.length ? ` · you still hold ${hand.length} card${hand.length > 1 ? 's' : ''}` : ''}</p>` : ''}
+    <div class="deckbar"><b>${count}/${n}</b><span>chosen</span><button class="btn" data-a="loauto">✨ Auto-pick</button><button class="btn" data-a="loclear">🗑️ Clear</button></div>
+    <div class="cgrid dgrid">${LO.picks.map((id, i) => `<div class="ci" data-a="lorm" data-v="${i}" title="${cardName(cardFromId(id))}"><img src="${cardImg(cardFromId(id))}" alt=""></div>`).join('')}${LO.flip ? `<div class="ci" data-a="loflip" title="Flip card"><img src="${flipCardImg()}" alt=""></div>` : ''}${count ? '' : '<div class="empty">Tap cards below to add them.</div>'}</div>
+    <h3>Your cards</h3>
+    <div class="filters">${fb('all', 'All')}${ELEMENTS.map(e => fb(e, EMOJI[e])).join('')}</div>
+    <div class="cgrid">${flipOK && !LO.flip ? `<div class="ci ${count >= n ? 'out' : ''}" data-a="loflip" title="The Flip card counts as one of your cards"><img src="${flipCardImg()}" alt=""><span class="ind">Flip card</span></div>` : ''}${list.map(c => { const left = loLeft(c.id);
+      return `<div class="ci ${left <= 0 || count >= n ? 'out' : ''}" data-a="loadd" data-v="${c.id}" title="${cardName(c)}"><img src="${cardImg(c)}" alt=""><span class="cnt">×${Math.max(0, left)}</span></div>`; }).join('')}</div>
+    <button class="btn big boss" data-a="lofight" ${count === max && max > 0 ? '' : 'disabled'}>${LO.isRestock ? '⚔️ Continue the fight' : '⚔️ Fight!'}</button>`;
+}
+function loAuto() {
+  LO.picks = []; LO.flip = false;
+  const by = {};
+  for (const e of ELEMENTS) { by[e] = []; for (const id in S.coll) { const c = cardFromId(id); if (c.el !== e) continue; for (let k = 0; k < available(id); k++) by[e].push(c); } by[e].sort((a, b) => b.num - a.num || !!b.p - !!a.p); }
+  const max = loMax(), counter = ELEMENTS.slice().sort((a, b) => boss.tend[b] - boss.tend[a]).map(e => ELEMENTS.find(x => BEATS[x] === e));
+  let i = 0;
+  while (LO.picks.length < max && ELEMENTS.some(e => by[e].length)) { const e = counter[i++ % 3]; if (by[e].length) LO.picks.push(by[e].shift().id); }
+}
+
 // ---------- actions ----------
 function action(a, v) {
   if (a === 'play') return startMatch('normal');
   if (a === 'test') return testReady() && startMatch('boss', BOSSES[S.belt]);
   if (a === 'sensei') return S.belt >= 8 && startMatch('sensei', SENSEI);
-  if (a === 'fight') return state === 'intro' && begin();
+  if (a === 'fight') { if (state !== 'intro') return; if (BF) { state = 'loadout'; return openLoadout(LOADOUT, false); } return begin(); }
   if (a === 'menu') {
     if (paused) { $('rulesOv').classList.add('hide'); return; } // "Back" from how-to-play inside the pause menu
     return goMenu();
@@ -348,6 +405,15 @@ function action(a, v) {
   if (a === 'rules') return paused ? $('rulesOv').classList.remove('hide') : showScreen('rulesOv');
   if (a === 'mute') { SND.setMuted(!S.muted); document.querySelectorAll('[data-a="mute"]').forEach(b => b.textContent = muteLabel()); return; }
   if (a === 'resume') return togglePause();
+  if (a === 'loadd') { if (LO.picks.length + LO.flip < LO.n && loLeft(v) > 0) LO.picks.push(v); else SND.play('buzz'); return renderLoadout(); }
+  if (a === 'lorm') { LO.picks.splice(+v, 1); return renderLoadout(); }
+  if (a === 'loflip') { if (LO.flip) LO.flip = false; else if (LO.picks.length < LO.n) LO.flip = true; return renderLoadout(); }
+  if (a === 'loauto') { loAuto(); return renderLoadout(); }
+  if (a === 'loclear') { LO.picks = []; LO.flip = false; return renderLoadout(); }
+  if (a === 'lofel') { LO.fEl = v; return renderLoadout(); }
+  if (a === 'lofight') { $('loadoutOv').classList.add('hide'); let ids = LO.picks;
+    if (!ids.length && !LO.flip) { ids = [genCard({ r: 0 }), genCard({ r: 0 })].map(c => { S.coll[c.id] = (S.coll[c.id] || 0) + 1; return c.id; }); }
+    return applyLoadout(ids, LO.flip); }
   if (a === 'settings') return openSettings(paused);
   if (a === 'setback') { $('setOv').classList.add('hide'); return; }
   if (a === 'quality') { S.settings.quality = v; save(); applyQuality(); return openSettings(paused); }
@@ -355,6 +421,7 @@ function action(a, v) {
   if (a === 'quit') { paused = false; SND.setDuck(1); $('pauseOv').classList.add('hide'); return end('lose', 'You quit the match.'); }
   if (a === 'fel') { fEl = v; return renderCards(); }
   if (a === 'frar') { fR = v; return renderCards(); }
+  if (a === 'fcol') { fC = v; return renderCards(); }
   if (a === 'add') { if (canAdd(v)) { S.deck.push(v); save(); } else SND.play('buzz'); return renderCards(); }
   if (a === 'rm') { const i = S.deck.indexOf(v); if (i >= 0) { S.deck.splice(i, 1); save(); } return renderCards(); }
   if (a === 'autodeck') { autoDeck(); return renderCards(); }
@@ -423,7 +490,7 @@ addEventListener('keydown', e => {
   }
   const go = k === 'ArrowUp' || k === 'Enter';
   if (state === 'menu') { if (go && openScreen() === 'menuOv') { e.preventDefault(); action('play'); } return; }
-  if (state === 'intro') { if (go) { e.preventDefault(); begin(); } return; }
+  if (state === 'intro') { if (go) { e.preventDefault(); action('fight'); } return; }
   if (state === 'over') { if (go && now >= restartAt && openScreen() === 'endOv') { e.preventDefault(); action('play'); } return; }
   if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) return;
   e.preventDefault();
@@ -451,10 +518,11 @@ function tick() {
     sched = sched.filter(s => s.t > now);
     due.forEach(s => s.fn());
 
-    if (state === 'pick' || (state === 'reveal' && !attacking)) {
-      timeLeft = Math.max(0, timeLeft - dt);
-      updateTime();
-      if (timeLeft <= 0 && state === 'pick') checkEnd();
+    if (state === 'pick') {
+      const before = Math.ceil(pickLeft);
+      pickLeft = Math.max(0, pickLeft - dt);
+      if (Math.ceil(pickLeft) !== before) { updateTime(); if (pickLeft <= 5 && pickLeft > 0) SND.play('click'); }
+      if (pickLeft <= 0) autoPlay();
     }
     if (ev && ev.update) ev.update(dt);
     // Phantom keeps teleporting around the dojo
@@ -470,7 +538,7 @@ function tick() {
     updateParticles(gdt, now);
 
     const inM = hand.length > 0 && ['pick', 'reveal', 'event', 'vs', 'intro'].includes(state);
-    deckPiles.o.visible = inM; deckPiles.p.visible = inM && L.pileRoom;
+    deckPiles.o.visible = inM && !BF; deckPiles.p.visible = inM && L.pileRoom && !BF;
     const k = 1 - Math.exp(-dt * 12);
     for (const o of allCards) {
       o.grp.position.lerp(o.pos, k);
@@ -488,7 +556,8 @@ function tick() {
       // selection glow is yellow; face-up rare and power cards pulse in their color
       const R = RARITY[o.card.r], base = o.card.p ? Math.max(.55, R.glow) : R.glow;
       const target = o.lit ? .95 : o.faceUp ? base * (.7 + .3 * Math.sin(now * 3 + o.phase)) : 0;
-      o.gm.color.set(o.lit ? '#ffe066' : o.card.p ? '#7ffcff' : R.hex);
+      if (o.lit) o.gm.color.set('#ffe066'); else if (o.card.p) o.gm.color.set('#7ffcff');
+      else if (o.card.r === 4) o.gm.color.setHSL((now * .15 + o.phase) % 1, .9, .6); else o.gm.color.set(FRAME_GLOW[o.card.r] || '#ffffff');
       o.gm.opacity += (target * o.curOp - o.gm.opacity) * k;
     }
     animPenguin(playerPeng, gdt);

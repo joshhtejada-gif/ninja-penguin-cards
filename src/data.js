@@ -10,7 +10,10 @@ const RARITY = [
 ];
 const BELTS = [['White', 0xf4f4f4], ['Yellow', 0xffd93b], ['Orange', 0xff9330], ['Green', 0x3fbf5a], ['Blue', 0x3a7bff],
   ['Red', 0xe23b3b], ['Purple', 0x9b4bff], ['Brown', 0x8a5a2b], ['Black', 0x151515]];
-const MATCH_TIME = 60, DECK_SIZE = 20, MAX_EL = 8;
+// set colours are separate from rarity: a set needs different colours
+const COLORS = [{ id: 'red', name: 'Red', hex: '#e53935' }, { id: 'blue', name: 'Blue', hex: '#1e88e5' }, { id: 'green', name: 'Green', hex: '#43a047' },
+  { id: 'yellow', name: 'Yellow', hex: '#fdd835' }, { id: 'orange', name: 'Orange', hex: '#fb8c00' }, { id: 'purple', name: 'Purple', hex: '#8e24aa' }];
+const PICK_TIME = 20, BOSS_WINS = 5, LOADOUT = 7, DECK_SIZE = 20, MAX_EL = 8;
 const D = 6; // distance of the card layer in front of the camera
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
@@ -27,15 +30,18 @@ const POWERS = {
   block: { ico: '🚫', name: 'Block', short: a => `BLOCK ${EMOJI[a]}`, text: a => `Next round, the opponent can't play ${EMOJI[a]}` },
   change: { ico: '🔀', name: 'Change', short: a => `${EMOJI[a.split('>')[0]]} → ${EMOJI[a.split('>')[1]]}`,
     text: a => `Next round, ${EMOJI[a.split('>')[0]]} cards count as ${EMOJI[a.split('>')[1]]}` },
-  discard: { ico: '💥', name: 'Discard', short: a => `DISCARD ${/^\d$/.test(a) ? RARITY[+a].color.toUpperCase() : EMOJI[a]}`,
-    text: a => `Discard one of the opponent's won ${/^\d$/.test(a) ? RARITY[+a].color.toLowerCase() : EMOJI[a]} cards` },
+  discard: { ico: '💥', name: 'Discard', short: a => `DISCARD ${/^\d$/.test(a) ? COLORS[+a].name.toUpperCase() : EMOJI[a]}`,
+    text: a => `Discard one of the opponent's won ${/^\d$/.test(a) ? COLORS[+a].name.toLowerCase() : EMOJI[a]} cards` },
 };
-const cardId = c => `${c.el}.${c.num}.${c.m}` + (c.p ? `.${c.p}.${c.pa || ''}` : '');
+const cardId = c => `${c.el}.${c.num}.${c.m}.${c.c}` + (c.p ? `.${c.p}.${c.pa || ''}` : '');
+const strHash = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
 function cardFromId(id) {
-  const [el, num, m, p, pa] = id.split('.');
-  const c = { el, num: +num, m: +m, r: rarityOfNum(+num) };
+  const parts = id.split('.');
+  if (parts.length === 3 || parts.length === 5) parts.splice(3, 0, String(strHash(id) % 6)); // older cards had no colour: give each a fixed one
+  const [el, num, m, col, p, pa] = parts;
+  const c = { el, num: +num, m: +m, c: +col % 6, r: rarityOfNum(+num) };
   if (p) { c.p = p; c.pa = pa; }
-  c.id = id;
+  c.id = cardId(c);
   return c;
 }
 function addPower(c) {
@@ -43,7 +49,7 @@ function addPower(c) {
   c.p = p; c.pa = '';
   if (p === 'block') c.pa = pick(ELEMENTS);
   if (p === 'change') { const a = pick(ELEMENTS); c.pa = a + '>' + pick(ELEMENTS.filter(e => e !== a)); }
-  if (p === 'discard') c.pa = Math.random() < .5 ? pick(ELEMENTS) : String(Math.floor(Math.random() * 5));
+  if (p === 'discard') c.pa = Math.random() < .5 ? pick(ELEMENTS) : String(Math.floor(Math.random() * 6));
 }
 function rollRarity(w) {
   let x = Math.random() * w.reduce((s, v) => s + v, 0), r = 0;
@@ -51,16 +57,16 @@ function rollRarity(w) {
   return r;
 }
 const BASE_W = RARITY.map(R => R.w);
-function genCard({ el, w = BASE_W, power = 0, minR = 0, r } = {}) {
+function genCard({ el, w = BASE_W, power = 0, minR = 0, r, col } = {}) {
   el = el || pick(ELEMENTS);
   r = r ?? Math.max(minR, rollRarity(w));
   const R = RARITY[r];
-  const c = { el, r, num: R.lo + Math.floor(Math.random() * (R.hi - R.lo + 1)), m: Math.floor(Math.random() * 5) };
+  const c = { el, r, num: R.lo + Math.floor(Math.random() * (R.hi - R.lo + 1)), m: Math.floor(Math.random() * 5), c: col ?? Math.floor(Math.random() * 6) };
   if (Math.random() < power) addPower(c);
   c.id = cardId(c);
   return c;
 }
-const cardName = c => `${RARITY[c.r].name} ${EMOJI[c.el]} ${c.num}` + (c.p ? ` ⚡${POWERS[c.p].name}` : '');
+const cardName = c => `${RARITY[c.r].name} ${COLORS[c.c].name} ${EMOJI[c.el]} ${c.num}` + (c.p ? ` ⚡${POWERS[c.p].name}` : '');
 
 // ---------- customization ----------
 const BAND_COLORS = [
@@ -88,32 +94,32 @@ const ITEMS = [
 
 // ---------- bosses ----------
 const BOSSES = [
-  { id: 'shadow', name: 'Shadow', belt: 0, dojo: 'classic', trick: 'shadow', title: 'Master of Secrets', color: '#b57bff',
+  { id: 'shadow', tend: { fire: .34, water: .33, snow: .33 }, name: 'Shadow', belt: 0, dojo: 'classic', trick: 'shadow', title: 'Master of Secrets', color: '#b57bff',
     taunt: "You'll never see my cards coming.", rule: 'Their cards stay face down, even after they play them. You only see who won each round.',
     look: { body: 0x0d0d14, band: 0x5b2a86, head: 'mask', headColor: 0x221133, eye: 0xc08bff, aura: 0x6a3fa0 } },
-  { id: 'blaze', name: 'Blaze', belt: 1, dojo: 'fire', trick: 'lava', title: 'The Living Flame', color: '#ff8a3a',
+  { id: 'blaze', tend: { fire: .6, water: .2, snow: .2 }, name: 'Blaze', belt: 1, dojo: 'fire', trick: 'lava', title: 'The Living Flame', color: '#ff8a3a',
     taunt: 'Hope you can jump. The floor is lava!', rule: 'Every 3 rounds lava rises. Tap fast (or mash Space) to jump out, or lose one of your won cards.',
     look: { body: 0x7a1a08, band: 0xff6a00, head: 'flames', aura: 0xff6a00 } },
-  { id: 'tide', name: 'Tide', belt: 2, dojo: 'water', trick: 'tide', title: 'Ruler of the Waves', color: '#4fd8ff',
+  { id: 'tide', tend: { fire: .2, water: .6, snow: .2 }, name: 'Tide', belt: 2, dojo: 'water', trick: 'tide', title: 'Ruler of the Waves', color: '#4fd8ff',
     taunt: "Let's see you find your cards after this!", rule: 'Every 2 rounds a wave washes across the mat and shuffles your hand around.',
     look: { body: 0x0c3a6b, band: 0x3fe0d0, back: 'cape', backColor: 0x1a8fd8 } },
-  { id: 'frostbite', name: 'Frostbite', belt: 3, dojo: 'snow', trick: 'freeze', title: 'The Ice Queen', color: '#bfeaff',
+  { id: 'frostbite', tend: { fire: .2, water: .2, snow: .6 }, name: 'Frostbite', belt: 3, dojo: 'snow', trick: 'freeze', title: 'The Ice Queen', color: '#bfeaff',
     taunt: 'Your cards are about to get very... cold.', rule: "Every round, one random card in your hand freezes and can't be played that round.",
     look: { body: 0x5a9fd0, band: 0xffffff, head: 'icecrown' } },
-  { id: 'mirror', name: 'Mirror', belt: 4, dojo: 'classic', trick: 'mirror', title: 'The Copycat', color: '#d9e2ec',
+  { id: 'mirror', tend: { fire: .34, water: .33, snow: .33 }, name: 'Mirror', belt: 4, dojo: 'classic', trick: 'mirror', title: 'The Copycat', color: '#d9e2ec',
     taunt: 'Anything you can do, I can do too.', rule: 'Half the time, Mirror copies the last card you played. Stay unpredictable!',
     look: { body: 0xc8d2de, band: 0x6d7480, metal: true, head: 'visor' } },
-  { id: 'storm', name: 'Storm', belt: 5, dojo: 'water', trick: 'storm', title: 'Bringer of Thunder', color: '#ffe14a',
+  { id: 'storm', tend: { fire: .2, water: .45, snow: .35 }, name: 'Storm', belt: 5, dojo: 'water', trick: 'storm', title: 'Bringer of Thunder', color: '#ffe14a',
     taunt: 'Feel the lightning!', rule: 'Before each round a meter swings. Hit Space (or tap) at the right moment. Perfect: your next card +2. Miss: −2.',
     look: { body: 0x3a4250, band: 0xffe14a, head: 'cloud' } },
-  { id: 'phantom', name: 'Phantom', belt: 6, dojo: 'snow', trick: 'phantom', title: 'The Vanishing Blade', color: '#7ff0e0',
+  { id: 'phantom', tend: { fire: .2, water: .3, snow: .5 }, name: 'Phantom', belt: 6, dojo: 'snow', trick: 'phantom', title: 'The Vanishing Blade', color: '#7ff0e0',
     taunt: "Now you see me... now you don't.", rule: 'Every 4 rounds Phantom tries to swap one of your won cards with theirs. Press the arrow shown on screen in time to dodge!',
     look: { body: 0xd8dce8, band: 0x16a3a3, ghost: true, back: 'katana' } },
-  { id: 'grandmaster', name: 'Grandmaster', belt: 7, dojo: 'fire', trick: 'all', title: 'Keeper of the Black Belt', color: '#ffd76a',
+  { id: 'grandmaster', tend: { fire: .4, water: .3, snow: .3 }, name: 'Grandmaster', belt: 7, dojo: 'fire', trick: 'all', title: 'Keeper of the Black Belt', color: '#ffd76a',
     taunt: 'I have mastered every trick. Have you?', rule: "Uses a different boss's trick every round: shadow, lava, tide, freeze, mirror, storm or phantom.",
     look: { body: 0x111111, band: 0xffc93a, head: 'helmet', back: 'cape', backColor: 0xb3121f } },
 ];
-const SENSEI = { id: 'sensei', name: 'Sensei', dojo: 'sensei', trick: 'none', title: 'The Final Master', color: '#e6d4ff',
+const SENSEI = { id: 'sensei', tend: { fire: .34, water: .33, snow: .33 }, name: 'Sensei', dojo: 'sensei', trick: 'none', title: 'The Final Master', color: '#e6d4ff',
   taunt: 'Show me everything you have learned, young one.', rule: 'Sensei reads your every move, blocks your sets and uses power cards perfectly. Beat him to become a Master.',
   look: { body: 0x55576a, band: 0xf4f4f4, head: 'senseihat', beard: true, brow: 0xf0f0f0 } };
 const TRICK_NAMES = { shadow: "Shadow's hidden cards", lava: "Blaze's lava", tide: "Tide's wave", freeze: "Frostbite's freeze",
@@ -148,15 +154,16 @@ const DOJO_LIST = ['classic', 'fire', 'water', 'snow'];
 const SAVE_KEY = 'ninjaPenguinSave';
 function starterDeck() {
   const cards = [];
+  let col = 0;
   for (const [el, c] of [['fire', 4], ['water', 4], ['snow', 3]]) {
-    for (let i = 0; i < c; i++) cards.push(genCard({ el, r: 0 }));
-    for (let i = 0; i < 2; i++) cards.push(genCard({ el, r: 1 }));
-    cards.push(genCard({ el, r: 2 }));
+    for (let i = 0; i < c; i++) cards.push(genCard({ el, r: 0, col: col++ % 6 }));
+    for (let i = 0; i < 2; i++) cards.push(genCard({ el, r: 1, col: col++ % 6 }));
+    cards.push(genCard({ el, r: 2, col: col++ % 6 }));
   }
   return cards;
 }
 function freshSave() {
-  const s = { v: 1, belt: 0, beltWins: 0, coll: {}, deck: [], packs: [], cust: { band: 'red', head: null, back: 'scarf' },
+  const s = { v: 1, colors: 1, belt: 0, beltWins: 0, coll: {}, deck: [], packs: [], cust: { band: 'red', head: null, back: 'scarf' },
     master: false, bosses: [], muted: false,
     stats: { wins: 0, losses: 0, draws: 0, streak: 0, best: 0, played: { fire: 0, snow: 0, water: 0 },
       dojo: { classic: 0, fire: 0, water: 0, snow: 0, sensei: 0 }, packs: 0 } };
@@ -178,6 +185,12 @@ if (!S || S.v !== 1) {
     for (let i = 0; i < S.belt; i++) S.packs.push('silver');
     welcomeBack = S.belt;
   }
+}
+// collections saved before colours existed are converted once (each old card keeps a fixed colour)
+if (!S.colors) {
+  const coll = {};
+  for (const id in S.coll) { const nid = cardFromId(id).id; coll[nid] = (coll[nid] || 0) + S.coll[id]; }
+  S.coll = coll; S.deck = S.deck.map(id => cardFromId(id).id); S.colors = 1;
 }
 const fresh = freshSave();
 S.stats = Object.assign(fresh.stats, S.stats || {});

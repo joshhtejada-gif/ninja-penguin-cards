@@ -22,7 +22,7 @@ function applyOpp() { setLook(oppPeng, opp.look); setBelt(oppPeng, opp.belt); }
 
 // ---------- game state ----------
 let state = 'menu', hand = [], oppHand = [], selIdx = 2, playerHist = [];
-let playerColl = [], oppColl = [], oppStreak = 0, timeLeft = MATCH_TIME;
+let playerColl = [], oppColl = [], oppStreak = 0, pickLeft = PICK_TIME, BF = null;
 let flipUsed = false, flipArmed = false, now = 0, sched = [], restartAt = 0, paused = false;
 let opp = makeOpp(), nextOpp = opp;
 let matchKind = 'normal', boss = null, round = 0, pile = [], usedPile = [];
@@ -31,16 +31,25 @@ let eff = newEff(), effNext = newEff(), trick = null, lastPlayed = null, stormMo
 function roundEmote(w, l) {
   if (w.act || w.down) return;
   pAct(w, pick(['fistpump', 'hop', 'bow', 'nod'])); setFace(w, 'smug', 1.6);
-  if (l === playerPeng && oppStreak >= 2) setFace(l, 'angry', 2);
+  if (l === playerPeng && oppNear()) setFace(l, 'angry', 2);
 }
 applyOpp();
 const schedule = (delay, fn) => sched.push({ t: now + delay, fn });
 
-const distinctR = (coll, el) => new Set(coll.filter(k => k.el === el).map(k => k.r)).size;
-const hasSet = coll => ELEMENTS.some(el => distinctR(coll, el) >= 3);
-const isClose = () => timeLeft < 20 ||
-  (Math.abs(playerColl.length - oppColl.length) <= 1 && playerColl.length + oppColl.length >= 3) ||
-  ELEMENTS.some(e => distinctR(playerColl, e) >= 2 || distinctR(oppColl, e) >= 2);
+// a set is 3 cards of one element in 3 different colours, or one fire, one water and one snow card in 3 different colours
+const distinctR = (coll, el) => new Set(coll.filter(k => k.el === el).map(k => k.c)).size;
+function setProgress(coll) { // 0-3: how much of the best possible set is already there
+  let best = 0;
+  for (const el of ELEMENTS) best = Math.max(best, Math.min(3, distinctR(coll, el)));
+  const by = ELEMENTS.map(el => [...new Set(coll.filter(k => k.el === el).map(k => k.c))]);
+  const mix = (used, i) => { if (i === 3) return 0; let b = mix(used, i + 1); for (const c of by[i]) if (!used.includes(c)) b = Math.max(b, 1 + mix([...used, c], i + 1)); return b; };
+  return Math.max(best, mix([], 0));
+}
+const hasSet = coll => setProgress(coll) >= 3;
+const isBossFight = () => matchKind !== 'normal';
+const oppNear = () => isBossFight() ? oppColl.length >= BOSS_WINS - 1 : setProgress(oppColl) >= 2;
+const meNear = () => isBossFight() ? playerColl.length >= BOSS_WINS - 1 : setProgress(playerColl) >= 2;
+const isClose = () => oppNear() || meNear() || (isBossFight() ? playerColl.length + oppColl.length >= 5 : playerColl.length + oppColl.length >= 6);
 
 // effective element and number of a card this round, after power effects
 function effCard(c, side) {
@@ -67,7 +76,7 @@ function aiPick(playerCard) {
   const hist = { fire: 1, snow: 1, water: 1 };
   playerHist.forEach(e => hist[e] += 1);
   playerHist.slice(-2).forEach(e => hist[e] += 1);
-  const needs = c => { const have = new Set(playerColl.filter(k => k.el === c.el).map(k => k.r)); return have.size >= 2 && !have.has(c.r) ? 3 : have.size === 1 && !have.has(c.r) ? .6 : 0; };
+  const needs = c => { if (isBossFight()) return playerColl.length >= BOSS_WINS - 1 ? 3 : .3; const before = setProgress(playerColl), after = setProgress([...playerColl, c]); return after >= 3 ? 3 : after > before ? .6 : 0; };
   let scen;
   if (opp.sensei && playerCard && Math.random() < .25) scen = [{ c: playerCard, w: 1 }];
   else if (opp.tier >= 2) {
@@ -81,8 +90,8 @@ function aiPick(playerCard) {
   const powerValue = c => {
     if (!c.p) return 0;
     if (c.p === 'discard') {
-      const byR = /^\d$/.test(c.pa), m = playerColl.filter(k => byR ? k.r === +c.pa : k.el === c.pa);
-      return m.length ? (m.some(k => distinctR(playerColl, k.el) >= 2) ? 1.2 : .6) : .05;
+      const byC = /^\d$/.test(c.pa), m = playerColl.filter(k => byC ? k.c === +c.pa : k.el === c.pa);
+      return m.length ? (meNear() ? 1.2 : .6) : .05;
     }
     if (c.p === 'block') return hand.filter(o => o.card.el === c.pa).length * .2;
     return c.p === 'low' ? .3 : c.p === 'minus' ? .4 : .3;
@@ -99,8 +108,9 @@ function aiPick(playerCard) {
       if (r < 0) win += s.w;
       else if (r > 0) lose += s.w * (1 + (opp.tier >= 2 ? needs(s.c) : 0)); // stopping the player's set matters a lot
     }
-    const have = new Set(oppColl.filter(k => k.el === c.el).map(k => k.r));
-    const setBonus = have.has(c.r) ? 0 : have.size === 2 ? 2 : have.size === 1 ? .6 : .25;
+    let setBonus;
+    if (isBossFight()) setBonus = oppColl.length >= BOSS_WINS - 1 ? 2 : .3;
+    else { const before = setProgress(oppColl), after = setProgress([...oppColl, c]); setBonus = after >= 3 ? 2 : after > before ? .6 : .1; }
     let s = win * (1 + setBonus + (opp.tier >= 1 ? powerValue(c) : 0)) - .6 * lose;
     if (opp.tier >= 2) s += close ? .05 * c.r : -.1 * c.r; // save rare cards for close rounds
     if (opp.tier >= 3 && c.p && win < .55) s -= .25; // Sensei doesn't waste power cards
@@ -150,8 +160,9 @@ function resize() { resizeRender(); layout(); }
 function layoutHand() {
   hand.forEach((o, i) => {
     const sel = i === selIdx && state === 'pick';
-    o.pos.set((i - (hand.length - 1) / 2) * 1.12 * L.s, L.handY + (sel ? .22 * L.s : 0), -D);
-    o.scale = L.s * (sel ? 1.08 : 1);
+    const n = hand.length, fit = n > 5 ? Math.min(1, (L.visW * .95 / L.s) / (n * 1.12)) : 1, sp = 1.12 * L.s * fit;
+    o.pos.set((i - (n - 1) / 2) * sp, L.handY - (1 - fit) * .3 * L.s + (sel ? .22 * L.s : 0), -D);
+    o.scale = L.s * fit * (sel ? 1.08 : 1);
     o.lit = sel && canPlay(o);
   });
 }
@@ -177,6 +188,42 @@ function drawPlayerCard() {
   if (i < 0 && usedPile.length) { pile.push(...shuffle(usedPile)); usedPile = []; i = pile.findIndex(c => cnt[c.el] < 3); }
   if (i < 0 && pile.length) i = 0;
   return i >= 0 ? pile.splice(i, 1)[0] : genCard({ el: pick(ELEMENTS.filter(e => cnt[e] < 3)), r: 0 });
+}
+// ---------- boss fights: 7-card loadouts, no refills, restocks of 4, 3, then 2 ----------
+function bossPool(B) {
+  const o = bossOpp(B), pool = [];
+  for (let i = 0; i < 26; i++) { let x = Math.random(), el = 'fire'; for (const e of ELEMENTS) { x -= B.tend[e]; if (x <= 0) { el = e; break; } } pool.push(genCard({ el, w: o.w, power: o.power })); }
+  return pool;
+}
+function bossPick(n) {
+  // the boss leans on its favourite element and its strongest cards, with a little variety
+  const pool = BF.pool.sort((a, b) => (b.num + (b.p ? 2 : 0) + rnd(0, 3)) - (a.num + (a.p ? 2 : 0) + rnd(0, 3)));
+  const out = pool.splice(0, n);
+  while (out.length < n) out.push(genCard({ el: pick(ELEMENTS), r: 0 }));
+  return out;
+}
+const restockSize = k => k === 0 ? LOADOUT : k === 1 ? 4 : k === 2 ? 3 : 2;
+function available(id) { const inHand = hand.filter(o => o.card.id === id).length; return (S.coll[id] || 0) - (BF.played[id] || 0) - inHand; }
+function applyLoadout(ids, flip) {
+  for (const id of ids) { const o = makeCard(cardFromId(id), true); fromDeck(o, 'p', L.s); hand.push(o); }
+  if (flip) { BF.hasFlip = true; flipUsed = false; flipEl.classList.remove('hide'); }
+  for (const c of bossPick(restockSize(BF.restock))) { const t = makeCard(c, false); fromDeck(t, 'o', L.os); oppHand.push(t); }
+  selIdx = Math.floor(hand.length / 2);
+  updateFlipUI(); updateHUD(); layoutHand(); layoutOpp();
+  if (BF.restock === 0) begin();
+  else { state = 'event'; schedule(.6, beginRound); }
+}
+function restock() {
+  BF.restock++;
+  announce(`RESTOCK #${BF.restock}`, '#7ffcff', `Pick ${restockSize(BF.restock)} new cards`);
+  state = 'loadout';
+  setTimeout(() => openLoadout(restockSize(BF.restock), true), 900);
+}
+function autoPlay() { // the pick timer ran out: a random card is played for you
+  const ok = hand.map((o, i) => i).filter(i => canPlay(hand[i]));
+  if (!ok.length) return;
+  showMsg("⏰ Time's up!", '#ff9a6a', 'A random card was played');
+  const i = pick(ok); selIdx = i; play(i);
 }
 function fromDeck(o, side, s) {
   const pile = deckPiles[side];
@@ -219,13 +266,15 @@ function startMatch2(kind, B, dj) {
   MS = { won: 0, lost: 0, ties: 0, best: 0, played: 0, ults: 0, powers: 0, oppHad2: false }; matchAchs = [];
   hand = []; oppHand = []; sched = []; playerHist = [];
   playerColl = []; oppColl = []; oppStreak = 0;
-  timeLeft = MATCH_TIME; flipUsed = false; flipArmed = false; opp.flipUsed = false;
+  pickLeft = PICK_TIME; flipUsed = false; flipArmed = false; opp.flipUsed = false;
+  BF = B ? { restock: 0, played: {}, oppUsed: [], pool: bossPool(B), hasFlip: false, flipSpent: false } : null;
   pile = shuffle(S.deck.map(cardFromId)); usedPile = [];
   round = 0; eff = newEff(); effNext = newEff(); trick = null; lastPlayed = null; stormMod = 0; ev = null; phantomT = 3; pStreak = 0; lostRounds = 0;
   fightTok++; attacking = false; DIM.target = 0; camReset(0);
   hideEv();
-  for (let i = 0; i < 5; i++) deal();
+  if (!B) for (let i = 0; i < 5; i++) deal();
   selIdx = 2;
+  flipEl.classList.toggle('hide', !!B);
   hudEl.style.visibility = bottomEl.style.visibility = 'visible';
   msgEl.classList.remove('show');
   updateHUD(); updateFlipUI();
@@ -258,6 +307,7 @@ function beginRound() {
   runSteps(steps, enterPick);
 }
 function enterPick() {
+  pickLeft = PICK_TIME;
   eff.pMod += stormMod; stormMod = 0;
   if (!hand.some(canPlay)) { eff.blockP = null; hand.forEach(o => o.frozen = false); }
   state = 'pick';
@@ -292,8 +342,9 @@ function play(i) {
   lastPlayed = mine.card;
   playerHist.push(mine.card.el);
   S.stats.played[mine.card.el]++; MS.played++;
+  if (BF) { BF.played[mine.card.id] = (BF.played[mine.card.id] || 0) + 1; BF.oppUsed.push(hidden ? { ...theirs.card, hidden: true } : theirs.card); }
   const pFlip = flipArmed;
-  if (pFlip) { flipArmed = false; flipUsed = true; }
+  if (pFlip) { flipArmed = false; flipUsed = true; if (BF) { BF.flipSpent = true; flipEl.classList.add('hide'); } }
   const oFlip = ai.flip;
   if (oFlip) opp.flipUsed = true;
   hand.forEach(h => { setOverlay(h, null); setBadge(h, null); });
@@ -332,11 +383,11 @@ function triggerPower(c, owner) {
   else if (c.p === 'block') { if (mine) effNext.blockO = c.pa; else effNext.blockP = c.pa; }
   else if (c.p === 'change') effNext.change = c.pa.split('>');
   else if (c.p === 'discard') {
-    const coll = mine ? oppColl : playerColl, byR = /^\d$/.test(c.pa);
-    const ms = coll.map((k, i) => ({ k, i })).filter(x => byR ? x.k.r === +c.pa : x.k.el === c.pa);
+    const coll = mine ? oppColl : playerColl, byC = /^\d$/.test(c.pa);
+    const ms = coll.map((k, i) => ({ k, i })).filter(x => byC ? x.k.c === +c.pa : x.k.el === c.pa);
     if (!ms.length) return ` · ⚡ ${P.name}: nothing to discard`;
     // throw away the card that hurts the most: one that is part of a set in progress
-    ms.sort((a, b) => distinctR(coll, b.k.el) - distinctR(coll, a.k.el) || b.k.r - a.k.r);
+    ms.sort((a, b) => setProgress(coll.filter((x, i) => i !== a.i)) - setProgress(coll.filter((x, i) => i !== b.i)) || b.k.r - a.k.r);
     const k = coll.splice(ms[0].i, 1)[0];
     const p = mine ? oppPeng : playerPeng;
     burst(new THREE.Vector3(p.baseX + p.offX, 1.6, 0), 30, [0xffffff, 0xff5b4b, 0x222222], { speed: 2.5, size: .08, life: .7 });
@@ -369,7 +420,7 @@ function resolve(mine, theirs, flip, hidden) {
   else why = `${EMOJI[we.el]} beats ${EMOJI[le.el]}${flip ? ' (flipped!)' : ''}`;
   const wp = won ? playerPeng : oppPeng, lp = won ? oppPeng : playerPeng;
   (won ? mine : theirs).scale = L.bs * 1.12;
-  const oppStreakBefore = oppStreak;
+  const oppNearBefore = oppNear();
   performAttack({ card: wc, el: hidden && !won ? 'shadow' : we.el, num: we.num, from: wp, to: lp, hidden: hidden && !won, onHit: () => {
     if (state !== 'reveal') return; // the match ended (quit) while the attack was flying
     if (won) {
@@ -390,8 +441,8 @@ function resolve(mine, theirs, flip, hidden) {
       if (wc.r >= 4) { MS.ults++; unlockAch('first_legend'); }
       if (pStreak >= 2) announce(`COMBO x${pStreak}!`, '#ffd76a', `${pStreak} rounds in a row`);
       else if (we.el !== le.el && le.num > we.num) announce('SUPER EFFECTIVE!', hex(ELHEX[we.el]), `${EMOJI[we.el]} beats a higher ${EMOJI[le.el]}`);
-      else if ((we.el === le.el && we.num - le.num === 1) || oppStreakBefore === 2) announce('CLOSE CALL!', '#ff9a6a', oppStreakBefore === 2 ? 'Streak broken!' : 'Won by a single point');
-    } else { pStreak = 0; lostRounds++; MS.lost++; if (oppStreak >= 2) MS.oppHad2 = true; }
+      else if ((we.el === le.el && we.num - le.num === 1) || oppNearBefore) announce('CLOSE CALL!', '#ff9a6a', oppNearBefore ? 'They were one card from winning!' : 'Won by a single point');
+    } else { pStreak = 0; lostRounds++; MS.lost++; if (oppNear()) MS.oppHad2 = true; }
     updateHUD();
     schedule(pw ? 2 : 1.3, () => finish(mine, theirs));
   } });
@@ -408,7 +459,8 @@ function finish(mine, theirs) {
   if (steps.length) state = 'event';
   runSteps(steps, () => {
     if (checkEnd()) return;
-    deal();
+    if (!BF) deal();
+    else if (!hand.length || !oppHand.length) return restock();
     layoutHand(); layoutOpp();
     beginRound();
   });
@@ -416,15 +468,13 @@ function finish(mine, theirs) {
 
 function checkEnd() {
   if (state === 'ending' || state === 'over' || state === 'cine') return true;
-  if (hasSet(playerColl)) return end('win', 'You collected a full set!');
-  if (hasSet(oppColl)) return end('lose', `${opp.name} collected a full set first.`);
-  if (oppStreak >= 3) return end('lose', `${opp.name} won 3 rounds in a row.`);
-  if (timeLeft <= 0) {
-    const p = playerColl.length, o = oppColl.length;
-    if (p > o) return end('win', "Time's up! You won more cards.");
-    if (o > p) return end('lose', `Time's up! ${opp.name} won more cards.`);
-    return end('draw', "Time's up! You both won the same number of cards.");
+  if (isBossFight()) {
+    if (playerColl.length >= BOSS_WINS) return end('win', `You won ${BOSS_WINS} rounds!`);
+    if (oppColl.length >= BOSS_WINS) return end('lose', `${opp.name} won ${BOSS_WINS} rounds.`);
+    return false;
   }
+  if (hasSet(playerColl)) return end('win', 'You completed a set!');
+  if (hasSet(oppColl)) return end('lose', `${opp.name} completed a set first.`);
   return false;
 }
 
